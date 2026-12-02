@@ -8,6 +8,8 @@ import diarios.modelo.Fato;
 import diarios.modelo.Relacao;
 import diarios.modelo.TipoFato;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 
 public class GrafoNormas {
 
@@ -23,9 +25,11 @@ public class GrafoNormas {
     };
 
     private final ArrayList<Relacao> arestas = new ArrayList<>();
+    private final HashSet<Relacao> jaVistas = new HashSet<>(); // procurar na lista ficaria lento
 
     public void limpar() {
         arestas.clear();
+        jaVistas.clear();
     }
 
     public void processar(ArrayList<Diario> diarios) {
@@ -38,7 +42,7 @@ public class GrafoNormas {
                     Relacao nova = new Relacao(ato.getIdentidade(),
                             classificar(d.getTextoLimpo(), ref.getInicio(), ref.getFim()),
                             ref.getValor(), ref.getInicio());
-                    if (!arestas.contains(nova)) {
+                    if (jaVistas.add(nova)) {
                         arestas.add(nova);
                     }
                 }
@@ -101,6 +105,18 @@ public class GrafoNormas {
 
     private String ultimos(String s, int n) {
         return s.length() > n ? s.substring(s.length() - n) : s;
+    }
+
+    /** Um grafo so com as relacoes que partem destes atos. */
+    public GrafoNormas recortar(Set<String> atos) {
+        GrafoNormas menor = new GrafoNormas();
+        for (Relacao r : arestas) {
+            if (atos.contains(r.getOrigem())) {
+                menor.arestas.add(r);
+                menor.jaVistas.add(r);
+            }
+        }
+        return menor;
     }
 
     public ArrayList<Relacao> getArestas() {

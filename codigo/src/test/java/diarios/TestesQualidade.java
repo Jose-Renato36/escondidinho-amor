@@ -1,12 +1,15 @@
 package diarios;
 
+import diarios.extratores.ExtratorCnpj;
 import diarios.modelo.Ato;
 import diarios.modelo.Contrato;
 import diarios.modelo.Diario;
+import diarios.modelo.Fato;
 import diarios.modelo.TipoFato;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -24,8 +27,8 @@ class TestesQualidade {
 
     // Pisos um pouco abaixo do medido: o teste falha se a qualidade piorar.
     private static final double PRECISAO_MINIMA = 0.95;
-    private static final double REVOCACAO_MINIMA = 0.75;
-    private static final double VALOR_CERTO_MINIMO = 0.80;
+    private static final double REVOCACAO_MINIMA = 0.95;
+    private static final double VALOR_CERTO_MINIMO = 0.95;
 
     private static Aplicacao app;
     /** identidade do ato -> "arquivo;posicao" */
@@ -65,6 +68,86 @@ class TestesQualidade {
     }
 
     @Test
+    @DisplayName("CNPJ quebrado em duas linhas e reconhecido, sem a quebra no valor")
+    void cnpjQuebradoEmDuasLinhas() {
+        String texto = "CNPJ: 23.929.719/0001-\n07. Valor";
+        ArrayList<Fato> achados = new ExtratorCnpj().extrair(texto);
+        assertEquals(1, achados.size());
+        assertEquals("23.929.719/0001-07", achados.get(0).getValor());
+        assertEquals("23.929.719/0001-\n07",
+                texto.substring(achados.get(0).getInicio(), achados.get(0).getFim()));
+        assertEquals(0, new ExtratorCnpj().extrair("23.929.719/0001- 07").size(), "so espaco nao e quebra");
+    }
+
+    @Test
+    @DisplayName("preco unitario nao vira valor do contrato")
+    void precoUnitarioNaoEContrato() {
+        // "R$ 6,28 R$ 8.792,00": o segundo e o total
+        assertEquals(8792.00, valorDe("00.874.929/0001-40"));
+        // tabela com varios itens: vale o "valor da adjudicacao", nao a linha mais proxima
+        assertEquals(191283.00, valorDe("26.395.502/0001-52"));
+    }
+
+    @Test
+    @DisplayName("o trecho 'onde se le' de uma retificacao nao conta")
+    void textoSubstituidoNaoConta() {
+        for (Contrato c : app.getPainel().getContratos()) {
+            assertFalse(c.getValor() == 76381.00, "valor antigo virou contrato: " + c);
+        }
+        assertEquals(63027.50, valorDe("23.929.719/0001-07"));
+    }
+
+    private static double valorDe(String cnpj) {
+        for (Contrato c : app.getPainel().getContratos()) {
+            if (c.getCnpj().equals(cnpj)) {
+                return c.getValor();
+            }
+        }
+        throw new AssertionError("sem contrato para " + cnpj);
+    }
+
+    @Test
+    @DisplayName("quem venceu varios lotes tem a soma deles")
+    void lotesSaoSomados() {
+        assertEquals(242524.83, valorDe("11.292.106/0001-22"), 0.001);
+        assertEquals(1227000.00, valorDe("45.203.145/0001-28"), 0.001);
+    }
+
+    @Test
+    @DisplayName("tabela de homologacao sem R$ e lida pela coluna homologado")
+    void tabelaDeHomologacao() {
+        assertEquals(552.00, valorDe("17.263.096/0001-83", "homologado"), 0.001);
+    }
+
+    @Test
+    @DisplayName("a mesma compra em ata e homologacao conta uma vez")
+    void compraPublicadaDuasVezes() {
+        int vezes = 0;
+        for (Contrato c : app.getPainel().getContratos()) {
+            if (c.getCnpj().equals("23.929.719/0001-07")) {
+                vezes++;
+                assertEquals(1, c.getOutrasPublicacoes().size());
+            }
+        }
+        assertEquals(1, vezes);
+    }
+
+    private static double valorDe(String cnpj, String comoContem) {
+        for (Contrato c : app.getPainel().getContratos()) {
+            if (c.getCnpj().equals(cnpj) && c.getComoFoiLido().contains(comoContem)) {
+                return c.getValor();
+            }
+        }
+        throw new AssertionError("sem contrato para " + cnpj);
+    }
+
+    @Test
+    @DisplayName("numero de oficio com formato parecido nao vira CNPJ")
+    void numeroDeOficioNaoECnpj() {
+        assertEquals(0, new ExtratorCnpj().extrair("Oficio 01891.002.804/2026-0001").size());
+    }
+
+    @Test
     @DisplayName("precisao e revocacao contra o gabarito")
     void medirContraOGabarito() throws IOException {
         Map<String, Set<Double>> esperados = new HashMap<>();
@@ -98,8 +181,12 @@ class TestesQualidade {
 
         Map<String, Set<Double>> achados = new HashMap<>();
         for (Contrato c : app.getPainel().getContratos()) {
-            achados.computeIfAbsent(ONDE.get(c.getIdentidadeAto()) + ";" + c.getCnpj(), k -> new HashSet<>())
-                    .add(c.getValor());
+            ArrayList<String> publicacoes = new ArrayList<>(c.getOutrasPublicacoes());
+            publicacoes.add(c.getIdentidadeAto());
+            for (String ato : publicacoes) {
+                achados.computeIfAbsent(ONDE.get(ato) + ";" + c.getCnpj(), k -> new HashSet<>())
+                        .add(c.getValor());
+            }
         }
 
         int certos = 0;

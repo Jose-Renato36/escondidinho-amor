@@ -17,12 +17,17 @@ public class ExportadorCsv {
 
     public static void escrever(Path destino, String[] cabecalho, List<String[]> linhas)
             throws IOException {
+        Files.writeString(destino, texto(cabecalho, linhas), StandardCharsets.UTF_8);
+    }
+
+    /** O conteudo do CSV, para quem entrega sem gravar arquivo (o painel no navegador). */
+    public static String texto(String[] cabecalho, List<String[]> linhas) {
         StringBuilder s = new StringBuilder(BOM);
         s.append(linha(cabecalho));
         for (String[] l : linhas) {
             s.append(linha(l));
         }
-        Files.writeString(destino, s.toString(), StandardCharsets.UTF_8);
+        return s.toString();
     }
 
     static String linha(String[] campos) {

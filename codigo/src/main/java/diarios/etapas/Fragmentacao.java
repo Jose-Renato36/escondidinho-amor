@@ -4,6 +4,7 @@ import diarios.extratores.Extrator;
 import diarios.modelo.Ato;
 import diarios.modelo.Diario;
 import java.util.ArrayList;
+import java.util.HashMap;
 
 public class Fragmentacao {
 
@@ -17,6 +18,10 @@ public class Fragmentacao {
     private static final int TITULO_MAXIMO = 120;
     private static final int PARAGRAFO_MINIMO = 60;
 
+    private static final String[] FIM_CORTADO = {
+        ",", " do", " da", " no", " na", " ao", " o", " a", " de", " e", " pelo", " pela", " à"
+    };
+
     private int candidatos = 0;
     private int descartados = 0;
 
@@ -27,13 +32,18 @@ public class Fragmentacao {
         ArrayList<String> especies = new ArrayList<>();
 
         int posicao = 0;
+        String anterior = "";
+        HashMap<String, Integer> vezes = new HashMap<>();
         for (String linha : texto.split("\n")) {
             String s = linha.trim();
-            String especie = especieDaLinha(s);
-            if (especie != null && s.length() <= TITULO_MAXIMO) {
+            String especie = s.length() <= TITULO_MAXIMO ? especieDaLinha(s) : null;
+            if (especie != null && !ehContinuacaoDeFrase(s, anterior)) {
                 inicios.add(posicao);
                 titulos.add(s);
                 especies.add(especie);
+            }
+            if (!s.isEmpty()) {
+                anterior = s;
             }
             posicao += linha.length() + 1;
         }
@@ -53,23 +63,33 @@ public class Fragmentacao {
             Ato novo = new Ato(diario.getMunicipio(), diario.getData(),
                     especies.get(i), numeroDoTitulo(titulos.get(i)),
                     titulos.get(i), bloco, comeco);
-            int repeticoes = contarIdentidade(diario, novo.getIdentidade());
-            if (repeticoes > 0) {
-                novo.desambiguar(repeticoes + 1);
+            int repeticoes = vezes.merge(novo.getIdentidade(), 1, Integer::sum);
+            if (repeticoes > 1) {
+                novo.desambiguar(repeticoes);
             }
             diario.adicionarAto(novo);
         }
         diario.registrarFragmentacao(candidatos, descartados);
     }
 
-    private int contarIdentidade(Diario diario, String identidade) {
-        int n = 0;
-        for (Ato a : diario.getAtos()) {
-            if (a.getIdentidade().startsWith(identidade)) {
-                n++;
+    /**
+     * "...conforme o art. 31, do / Decreto Municipal nº 15.113/2013." comeca uma linha com
+     * "Decreto", mas e o fim de uma frase. Titulo de verdade nao termina em virgula nem vem
+     * logo depois de uma linha cortada numa preposicao.
+     */
+    private boolean ehContinuacaoDeFrase(String linha, String anterior) {
+        if (linha.endsWith(",")) {
+            return true;
+        }
+        if (linha.equals(linha.toUpperCase())) {
+            return false;
+        }
+        for (String fim : FIM_CORTADO) {
+            if (anterior.endsWith(fim)) {
+                return true;
             }
         }
-        return n;
+        return false;
     }
 
     public int getCandidatos()  { return candidatos; }
@@ -92,6 +112,10 @@ public class Fragmentacao {
     }
 
     private String especieDaLinha(String linha) {
+        // quase nenhuma linha comeca com uma destas letras: descarta cedo, sem copiar o texto
+        if (linha.isEmpty() || "DLPREITAOC".indexOf(Character.toUpperCase(linha.charAt(0))) < 0) {
+            return null;
+        }
         // semAcento so conhece minusculas: aplicar em maiusculas deixava "RESOLUÇÃO" passar batido
         String s = Extrator.semAcento(linha.toLowerCase()).toUpperCase();
         for (String e : ESPECIES) {

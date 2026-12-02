@@ -28,6 +28,11 @@ public class Banco implements AutoCloseable {
 
     public Banco(String url) throws SQLException {
         this.conexao = DriverManager.getConnection(url);
+        // o banco e uma copia refeita a cada leitura: pode gravar sem esperar o disco confirmar
+        try (Statement st = conexao.createStatement()) {
+            st.execute("PRAGMA synchronous = NORMAL");
+            st.execute("PRAGMA journal_mode = WAL");
+        }
         criarTabelas();
     }
 
@@ -49,6 +54,7 @@ public class Banco implements AutoCloseable {
                     + "contratada TEXT, papel TEXT, valor REAL, processo TEXT, ato TEXT)");
             st.executeUpdate("CREATE TABLE IF NOT EXISTS empresas ("
                     + "cnpj TEXT PRIMARY KEY, json TEXT, consultado_em TEXT)");
+            st.executeUpdate("CREATE INDEX IF NOT EXISTS contratos_por_data ON contratos (data, municipio)");
             st.executeUpdate("CREATE TABLE IF NOT EXISTS relacoes ("
                     + "id INTEGER PRIMARY KEY AUTOINCREMENT, origem TEXT, acao TEXT, alvo TEXT)");
         }
@@ -174,6 +180,50 @@ public class Banco implements AutoCloseable {
     public synchronized ArrayList<Object[]> maioresFornecedores(int limite) throws SQLException {
         return consultar("SELECT cnpj, MAX(contratada), SUM(valor), COUNT(*) FROM contratos "
                 + "GROUP BY cnpj ORDER BY SUM(valor) DESC LIMIT " + Math.max(1, limite), 4);
+    }
+
+    /** Como valorPorMunicipio(), mas so com estes municipios e dentro do intervalo de datas. */
+    public synchronized ArrayList<Object[]> valorPorMunicipio(ArrayList<String> municipios, String de, String ate)
+            throws SQLException {
+        return filtrada("SELECT municipio, SUM(valor), COUNT(*) FROM contratos",
+                "GROUP BY municipio ORDER BY SUM(valor) DESC", 3, municipios, de, ate);
+    }
+
+    public synchronized ArrayList<Object[]> maioresFornecedores(int limite, ArrayList<String> municipios,
+                                                                String de, String ate) throws SQLException {
+        return filtrada("SELECT cnpj, MAX(contratada), SUM(valor), COUNT(*) FROM contratos",
+                "GROUP BY cnpj ORDER BY SUM(valor) DESC LIMIT " + Math.max(1, limite), 4, municipios, de, ate);
+    }
+
+    public synchronized ArrayList<Object[]> atosPorDecisao(ArrayList<String> municipios, String de, String ate)
+            throws SQLException {
+        return filtrada("SELECT decisao, COUNT(*) FROM atos",
+                "GROUP BY decisao ORDER BY COUNT(*) DESC", 2, municipios, de, ate);
+    }
+
+    /** Monta o WHERE com um "?" para cada municipio: os valores nunca entram no texto do SQL. */
+    private ArrayList<Object[]> filtrada(String selecao, String agrupamento, int colunas,
+                                         ArrayList<String> municipios, String de, String ate) throws SQLException {
+        ArrayList<Object[]> linhas = new ArrayList<>();
+        if (municipios.isEmpty()) {
+            return linhas;
+        }
+        String interrogacoes = "?" + ",?".repeat(municipios.size() - 1);
+        String sql = selecao + " WHERE data BETWEEN ? AND ? AND municipio IN (" + interrogacoes + ") "
+                + agrupamento;
+        try (PreparedStatement ps = conexao.prepareStatement(sql)) {
+            ps.setString(1, de);
+            ps.setString(2, ate);
+            for (int i = 0; i < municipios.size(); i++) {
+                ps.setString(i + 3, municipios.get(i));
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    linhas.add(lerLinha(rs, colunas));
+                }
+            }
+        }
+        return linhas;
     }
 
     /** Cada linha: decisao, quantidade. */

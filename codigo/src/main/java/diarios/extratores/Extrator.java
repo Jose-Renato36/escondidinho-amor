@@ -48,10 +48,25 @@ public abstract class Extrator {
         return true;
     }
 
+    private static final String COM_ACENTO = "çãáâàéêíóôõú";
+    private static final String SEM_ACENTO = "caaaaeeiooou";
+
+    /** Troca as letras minusculas acentuadas. Uma passada so: e chamado em textos enormes. */
     public static String semAcento(String s) {
-        return s.replace('ç', 'c').replace('ã', 'a').replace('á', 'a')
-                .replace('â', 'a').replace('à', 'a').replace('é', 'e')
-                .replace('ê', 'e').replace('í', 'i').replace('ó', 'o')
-                .replace('ô', 'o').replace('õ', 'o').replace('ú', 'u');
+        char[] letras = null;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c < 'à') {
+                continue;
+            }
+            int p = COM_ACENTO.indexOf(c);
+            if (p >= 0) {
+                if (letras == null) {
+                    letras = s.toCharArray();
+                }
+                letras[i] = SEM_ACENTO.charAt(p);
+            }
+        }
+        return letras == null ? s : new String(letras);
     }
 }

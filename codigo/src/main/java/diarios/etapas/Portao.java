@@ -21,11 +21,11 @@ public class Portao {
         int tamanho = ato.getTexto().trim().length();
         if (tamanho < TEXTO_MINIMO) {
             ato.decidir(Decisao.REJEITADO, "texto curto demais (" + tamanho
-                    + " caracteres, minimo " + TEXTO_MINIMO + ")");
+                    + " caracteres, mínimo " + TEXTO_MINIMO + ")");
             return;
         }
         if (ato.getEspecie().isEmpty()) {
-            ato.decidir(Decisao.REJEITADO, "sem especie identificada");
+            ato.decidir(Decisao.REJEITADO, "sem espécie identificada");
             return;
         }
 
@@ -37,29 +37,29 @@ public class Portao {
         boolean temNorma = !ato.getFatosDoTipo(TipoFato.REFERENCIA).isEmpty();
 
         if (total < FATOS_MINIMOS) {
-            ato.decidir(Decisao.DUVIDOSO, "poucos fatos extraidos (" + total + ")");
+            ato.decidir(Decisao.DUVIDOSO, "poucos dados encontrados (" + total + ")");
             return;
         }
         if (!temNumero && !temDinheiro && !temNorma) {
-            ato.decidir(Decisao.DUVIDOSO, "sem numero, sem valor/CNPJ e sem norma citada");
+            ato.decidir(Decisao.DUVIDOSO, "sem número, sem valor ou CNPJ e sem norma citada");
             return;
         }
         if (datas == 0) {
-            ato.decidir(Decisao.DUVIDOSO, "nenhuma data encontrada no ato");
+            ato.decidir(Decisao.DUVIDOSO, "nenhuma data encontrada");
             return;
         }
 
         StringBuilder porque = new StringBuilder("tem ");
         if (temNumero) {
-            porque.append("numero, ");
+            porque.append("número, ");
         }
         if (temDinheiro) {
-            porque.append("valor/CNPJ, ");
+            porque.append("valor ou CNPJ, ");
         }
         if (temNorma) {
             porque.append("norma citada, ");
         }
-        porque.append(datas).append(" data(s), ").append(total).append(" fatos");
+        porque.append(datas).append(" data(s) e ").append(total).append(" dados no total");
         ato.decidir(Decisao.ACEITO, porque.toString());
     }
 }

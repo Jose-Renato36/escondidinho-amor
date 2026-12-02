@@ -1,5 +1,7 @@
 package diarios.modelo;
 
+import java.util.ArrayList;
+
 public class Contrato {
 
     private final String municipio;
@@ -10,6 +12,10 @@ public class Contrato {
     private final double valor;
     private final String processo;
     private final String identidadeAto;
+
+    private final ArrayList<int[]> trechos = new ArrayList<>();
+    private final ArrayList<String> outrasPublicacoes = new ArrayList<>();
+    private String comoFoiLido = "";
 
     public Contrato(String municipio, String data, String cnpj, String contratada,
                     String papel, double valor, String processo, String identidadeAto) {
@@ -23,6 +29,18 @@ public class Contrato {
         this.identidadeAto = identidadeAto;
     }
 
+    /** Guarda de onde o valor saiu: posicoes no texto limpo do diario e a explicacao. */
+    public void anotarLeitura(ArrayList<int[]> posicoes, String como) {
+        trechos.clear();
+        trechos.addAll(posicoes);
+        comoFoiLido = como;
+    }
+
+    /** A mesma contratacao publicada em outro ato (ata e homologacao, por exemplo). */
+    public void tambemPublicadoEm(String identidade) {
+        outrasPublicacoes.add(identidade);
+    }
+
     public String getPapel() { return papel; }
 
     public String getMunicipio()     { return municipio; }
@@ -32,6 +50,9 @@ public class Contrato {
     public double getValor()         { return valor; }
     public String getProcesso()      { return processo; }
     public String getIdentidadeAto() { return identidadeAto; }
+    public String getComoFoiLido()   { return comoFoiLido; }
+    public ArrayList<int[]> getTrechos()             { return trechos; }
+    public ArrayList<String> getOutrasPublicacoes()  { return outrasPublicacoes; }
 
     public static String formatarReal(double v) {
         String s = String.format(java.util.Locale.ROOT, "%.2f", v);

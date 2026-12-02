@@ -29,6 +29,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 
 public class Aplicacao {
 
@@ -46,6 +47,7 @@ public class Aplicacao {
     private final Path arquivoRodadas = Paths.get(PASTA_ESTADO, "rodadas.txt");
 
     private ArrayList<Diario> diarios = new ArrayList<>();
+    private final HashMap<String, Diario> jaLidos = new HashMap<>(); // so processarPasta usa
     private Cobertura cobertura = new Cobertura();
     private PainelContratos painel = new PainelContratos();
     private GrafoNormas grafo = new GrafoNormas();
@@ -66,9 +68,16 @@ public class Aplicacao {
         fontes.atualizarAcervo(PASTA_DIARIOS);
     }
 
+    /** synchronized proprio (e nao "this") para nao travar a tela enquanto le. */
     public void processarPasta() {
+        synchronized (jaLidos) {
+            lerEAnalisar();
+        }
+    }
+
+    private void lerEAnalisar() {
         ArrayList<String> falhas = new ArrayList<>();
-        ArrayList<Diario> lidos = new Ingestao(PASTA_DIARIOS).lerTodos(falhas);
+        ArrayList<Diario> lidos = new Ingestao(PASTA_DIARIOS).lerTodos(falhas, jaLidos);
 
         ArrayList<Diario> novos = new ArrayList<>();
         Cobertura novaCobertura = new Cobertura();
@@ -77,18 +86,23 @@ public class Aplicacao {
         Portao portao = new Portao();
 
         for (Diario d : lidos) {
-            try {
-                limpeza.limpar(d);
-            } catch (DiarioIlegivelException e) {
-                novaCobertura.registrarRecusa(e.getArquivo(), e.getMessage(), e.getEvidencia());
-                novos.add(d);
-                continue;
-            }
-            new Fragmentacao().fragmentar(d);
-            extracao.extrair(d);
-            portao.avaliar(d);
-            novaCobertura.registrarProcessado(d);
             novos.add(d);
+            if (!d.isProcessado()) {
+                try {
+                    limpeza.limpar(d);
+                    new Fragmentacao().fragmentar(d);
+                    extracao.extrair(d);
+                    portao.avaliar(d);
+                } catch (DiarioIlegivelException e) {
+                    d.guardarEvidencia(e.getEvidencia());
+                }
+                d.concluir();
+            }
+            if (d.isUtilizavel()) {
+                novaCobertura.registrarProcessado(d);
+            } else {
+                novaCobertura.registrarRecusa(d.getArquivo(), d.getMotivoRecusa(), d.getEvidenciaRecusa());
+            }
         }
 
         PainelContratos novoPainel = new PainelContratos();
@@ -147,16 +161,16 @@ public class Aplicacao {
             if (falhasSeguidas >= FALHAS_SEGUIDAS_PARA_PARAR && i < alvo.size()) {
                 interrompida = "interrompida depois de " + FALHAS_SEGUIDAS_PARA_PARAR
                         + " falhas seguidas; " + (alvo.size() - i)
-                        + " fonte(s) ficaram para a proxima rodada";
+                        + " fonte(s) ficaram para a próxima rodada";
                 break;
             }
         }
         fontes.salvar();
 
-        progresso = "lendo e interpretando os diarios da pasta";
+        progresso = "lendo e interpretando os diários da pasta";
         processarPasta();
 
-        String obs = alvo.isEmpty() ? "nenhuma fonte ligada" : interrompida;
+        String obs = alvo.isEmpty() ? "nenhum município marcado" : interrompida;
         rodada.finalizar(agora(), obs);
         registrarRodada(rodada);
         return rodada;
@@ -168,11 +182,11 @@ public class Aplicacao {
         String ate = hoje.toString();
         Rodada rodada = new Rodada(agora(), "descoberta", DIAS_DESCOBERTA, desde, ate);
 
-        progresso = "perguntando a API quem publicou de " + desde + " a " + ate;
+        progresso = "perguntando quem publicou de " + desde + " a " + ate;
         try {
             ArrayList<Municipio> achados = coletor.descobrir(desde, ate);
             int novas = fontes.adicionarDescobertas(achados, agora());
-            rodada.finalizar(agora(), achados.size() + " municipio(s) com texto publicado, "
+            rodada.finalizar(agora(), achados.size() + " município(s) com texto publicado, "
                     + novas + " novo(s) na lista");
         } catch (ColetaException e) {
             rodada.finalizar(agora(), "falhou: " + e.getMessage());

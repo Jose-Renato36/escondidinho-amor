@@ -25,6 +25,9 @@ public class ExtratorData extends Extrator {
 
     private void acharNumericas(String texto, ArrayList<Fato> achados) {
         for (int i = 0; i < texto.length(); i++) {
+            if (!ehDigito(texto.charAt(i))) {
+                continue;
+            }
             if (casaMolde(texto, i, "99/99/9999")) {
                 achados.add(criar(texto.substring(i, i + 10), i, i + 10));
                 i += 9;

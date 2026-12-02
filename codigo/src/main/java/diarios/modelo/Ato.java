@@ -1,5 +1,6 @@
 package diarios.modelo;
 
+import diarios.extratores.Extrator;
 import java.util.ArrayList;
 
 public class Ato {
@@ -17,6 +18,8 @@ public class Ato {
     private Decisao decisao = Decisao.DUVIDOSO;
     private String motivo = "ainda nao avaliado";
     private String desambiguador = "";
+    private String assunto = null;
+    private String textoDeBusca = null;
 
     public Ato(String municipio, String dataDiario, String especie, String numero,
                String titulo, String texto, int posicaoNoDiario) {
@@ -60,6 +63,18 @@ public class Ato {
     public void decidir(Decisao decisao, String motivo) {
         this.decisao = decisao;
         this.motivo = motivo;
+    }
+
+    /** Preenchido por Assunto na primeira consulta; null enquanto ninguem perguntou. */
+    public String getAssunto()                 { return assunto; }
+    public void guardarAssunto(String assunto) { this.assunto = assunto; }
+
+    /** Titulo e texto em minusculas e sem acento, montado so se alguem fizer uma busca. */
+    public String getTextoDeBusca() {
+        if (textoDeBusca == null) {
+            textoDeBusca = Extrator.semAcento((titulo + "\n" + texto).toLowerCase());
+        }
+        return textoDeBusca;
     }
 
     public String getMunicipio()  { return municipio; }

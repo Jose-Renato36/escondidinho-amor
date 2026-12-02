@@ -13,16 +13,16 @@ import java.util.ArrayList;
 public class LeituraDoAto {
 
     private static final String[][] PESSOAL = {
-        {"exonera", "exoneracao"}, {"nomea", "nomeacao"}, {"nomeia", "nomeacao"},
-        {"designa", "designacao"}, {"aposentadoria", "aposentadoria"},
-        {"licenca", "concessao de licenca"}, {"ferias", "ferias"}
+        {"exonera", "exoneração"}, {"nomea", "nomeação"}, {"nomeia", "nomeação"},
+        {"designa", "designação"}, {"aposentadoria", "aposentadoria"},
+        {"licenca", "concessão de licença"}, {"ferias", "férias"}
     };
 
     private static final String[][] LICITACAO = {
-        {"homologa", "homologacao"}, {"adjudica", "adjudicacao"},
-        {"pregao", "pregao"}, {"dispensa de licitacao", "dispensa de licitacao"},
-        {"inexigibilidade", "inexigibilidade"}, {"chamamento publico", "chamamento publico"},
-        {"concorrencia", "concorrencia"}
+        {"homologa", "homologação"}, {"adjudica", "adjudicação"},
+        {"pregao", "pregão"}, {"dispensa de licitacao", "dispensa de licitação"},
+        {"inexigibilidade", "inexigibilidade"}, {"chamamento publico", "chamamento público"},
+        {"concorrencia", "concorrência"}
     };
 
     private final PainelContratos painel;
@@ -43,24 +43,35 @@ public class LeituraDoAto {
         } else if (assunto.equals(Assunto.NORMA)) {
             s.append(lerNorma(ato));
         } else if (assunto.equals(Assunto.PESSOAL)) {
-            s.append("Ato de pessoal: ").append(primeiraMarca(texto, PESSOAL, "movimentacao de servidor"))
+            s.append("Ato de pessoal: ").append(primeiraMarca(texto, PESSOAL, "movimentação de servidor"))
              .append(".");
         } else if (assunto.equals(Assunto.LICITACAO)) {
-            s.append("Ato de licitacao: ").append(primeiraMarca(texto, LICITACAO, "procedimento licitatorio"))
+            s.append("Ato de licitação: ").append(primeiraMarca(texto, LICITACAO, "procedimento licitatório"))
              .append(".");
         } else if (assunto.equals(Assunto.ORCAMENTO)) {
             s.append(lerOrcamento(ato));
+        } else if (assunto.equals(Assunto.NOTIFICACAO)) {
+            int multados = contratosDoAto(painel.getDescartados(), ato).size();
+            s.append("Notificação, intimação ou multa")
+             .append(multados > 0 ? " envolvendo " + multados + " CNPJ(s)" : "")
+             .append("; não conta como contratação.");
         } else {
             s.append("Ato sem categoria reconhecida; ").append(ato.getFatos().size())
-             .append(" fato(s) extraido(s).");
+             .append(" dado(s) encontrado(s).");
+        }
+
+        // um ato de outro assunto tambem pode mexer numa norma: isso nao pode sumir da leitura
+        ArrayList<String> mudancas = mudancas(ato);
+        if (!assunto.equals(Assunto.NORMA) && !mudancas.isEmpty()) {
+            s.append(" Também ").append(String.join(", ", mudancas)).append(".");
         }
 
         if (texto.contains("entra em vigor na data de sua publicacao")
                 || texto.contains("entra em vigor na data da sua publicacao")) {
-            s.append(" Vigora desde a publicacao (").append(dataDoDiario).append(").");
+            s.append(" Vale desde a publicação (").append(Rotulos.data(dataDoDiario)).append(").");
         }
         if (ato.getDecisao() == Decisao.DUVIDOSO) {
-            s.append(" Leitura com ressalva: ").append(ato.getMotivo()).append(".");
+            s.append(" Atenção: confira no texto, pois há ").append(ato.getMotivo()).append(".");
         }
         return s.toString();
     }
@@ -70,10 +81,15 @@ public class LeituraDoAto {
         if (doAto.isEmpty()) {
             ArrayList<Contrato> multas = contratosDoAto(painel.getDescartados(), ato);
             if (!multas.isEmpty()) {
-                return "Notificacao ou multa envolvendo " + multas.size()
-                        + " CNPJ(s); nao conta como contratacao.";
+                return "Notificação ou multa envolvendo " + multas.size()
+                        + " CNPJ(s); não conta como contratação.";
             }
-            return "Menciona empresa e valor, mas o papel de cada parte nao ficou claro.";
+            if (ato.getFatosDoTipo(TipoFato.CNPJ).isEmpty()) {
+                ArrayList<Fato> citados = ato.getFatosDoTipo(TipoFato.VALOR);
+                return "Contrato ou termo sem o CNPJ da empresa no texto, por isso não entra no total."
+                        + (citados.isEmpty() ? "" : " Primeiro valor citado: " + citados.get(0).getValor() + ".");
+            }
+            return "Menciona empresa e valor, mas não deu para confirmar uma contratação.";
         }
         double total = 0;
         for (Contrato c : doAto) {
@@ -90,7 +106,7 @@ public class LeituraDoAto {
             s.append("Contrata ").append(quem(principal)).append(" por ")
              .append(Contrato.formatarReal(total)).append(".");
         } else {
-            s.append(doAto.size()).append(" contratacoes somando ")
+            s.append(doAto.size()).append(" contratações somando ")
              .append(Contrato.formatarReal(total)).append("; a maior com ")
              .append(quem(principal)).append(".");
         }
@@ -102,29 +118,35 @@ public class LeituraDoAto {
 
     private String quem(Contrato c) {
         if (c.getContratada().startsWith("(")) {
-            return "a empresa de CNPJ " + c.getCnpj() + " (nome nao lido)";
+            return "a empresa de CNPJ " + c.getCnpj() + " (nome não identificado)";
         }
         return c.getContratada() + " (" + c.getCnpj() + ")";
     }
 
-    private String lerNorma(Ato ato) {
+    /** "altera Portaria nº 074", uma por norma que este ato mexe. */
+    private ArrayList<String> mudancas(Ato ato) {
         ArrayList<String> acoes = new ArrayList<>();
-        int citacoes = 0;
         for (Relacao r : grafo.getArestas()) {
-            if (!r.getOrigem().equals(ato.getIdentidade())) {
-                continue;
-            }
-            if (r.getAcao() == Acao.CITA) {
-                citacoes++;
-            } else {
-                String frase = r.getAcao().name().toLowerCase() + " " + r.getAlvo();
+            if (r.getOrigem().equals(ato.getIdentidade()) && r.getAcao() != Acao.CITA) {
+                String frase = Rotulos.acao(r.getAcao()) + " " + Rotulos.norma(r.getAlvo());
                 if (!acoes.contains(frase)) {
                     acoes.add(frase);
                 }
             }
         }
+        return acoes;
+    }
+
+    private String lerNorma(Ato ato) {
+        ArrayList<String> acoes = mudancas(ato);
+        int citacoes = 0;
+        for (Relacao r : grafo.getArestas()) {
+            if (r.getOrigem().equals(ato.getIdentidade()) && r.getAcao() == Acao.CITA) {
+                citacoes++;
+            }
+        }
         if (acoes.isEmpty()) {
-            return "Ato normativo que cria regra propria; cita " + citacoes
+            return "Ato normativo que cria regra própria; cita " + citacoes
                     + " norma(s) como fundamento.";
         }
         return "Ato normativo que " + String.join(", ", acoes) + ".";
@@ -133,9 +155,9 @@ public class LeituraDoAto {
     private String lerOrcamento(Ato ato) {
         ArrayList<Fato> valores = ato.getFatosDoTipo(TipoFato.VALOR);
         if (valores.isEmpty()) {
-            return "Ato orcamentario (credito ou dotacao), sem valor identificado.";
+            return "Ato de orçamento (crédito ou dotação), sem valor identificado.";
         }
-        return "Ato orcamentario movimentando " + valores.get(0).getValor() + ".";
+        return "Ato de orçamento que movimenta " + valores.get(0).getValor() + ".";
     }
 
     private ArrayList<Contrato> contratosDoAto(ArrayList<Contrato> lista, Ato ato) {

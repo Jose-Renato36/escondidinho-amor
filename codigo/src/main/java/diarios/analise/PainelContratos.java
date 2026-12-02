@@ -1,12 +1,14 @@
 package diarios.analise;
 
-import diarios.extratores.ExtratorValor;
+import diarios.extratores.ExtratorCnpj;
 import diarios.modelo.Ato;
 import diarios.modelo.Contrato;
 import diarios.modelo.Diario;
 import diarios.modelo.Fato;
 import diarios.modelo.TipoFato;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -48,13 +50,6 @@ public class PainelContratos {
 
     private static final int JANELA_PAPEL = 320;
 
-    // O fecho ("Belo Horizonte, 23 de marco de 2026", no comeco da linha) encerra uma publicacao.
-    // Um mesmo "ato" pode juntar varias, quando o titulo da seguinte nao e reconhecido.
-    private static final Pattern FECHO = Pattern.compile(
-            "^[ \\t]*\\p{Lu}[\\p{L} ]{2,40}(/[A-Z]{2})?, ?\\d{1,2} de "
-            + "(janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)"
-            + " de \\d{4}", Pattern.MULTILINE);
-
     private final ArrayList<Contrato> contratos = new ArrayList<>();
     private final ArrayList<Contrato> descartados = new ArrayList<>();
 
@@ -68,54 +63,61 @@ public class PainelContratos {
             if (!d.isUtilizavel()) {
                 continue;
             }
+            ArrayList<Integer> fechos = EscolhaDoValor.fechosDe(d.getTextoLimpo());
+            HashMap<String, Contrato> jaVistos = new HashMap<>();
             for (Ato ato : d.getAtos()) {
                 ArrayList<Fato> cnpjs = ato.getFatosDoTipo(TipoFato.CNPJ);
-                ArrayList<Fato> valores = ato.getFatosDoTipo(TipoFato.VALOR);
-                if (cnpjs.isEmpty() || valores.isEmpty()) {
+                if (cnpjs.isEmpty()) {
                     continue;
                 }
+                ArrayList<Fato> valores = ato.getFatosDoTipo(TipoFato.VALOR);
                 ArrayList<Fato> processos = ato.getFatosDoTipo(TipoFato.PROCESSO);
                 String processo = processos.isEmpty() ? "-" : processos.get(0).getValor();
 
+                EscolhaDoValor escolha = new EscolhaDoValor(d.getTextoLimpo(), fechos, ato, cnpjs, valores);
                 for (Fato cnpj : cnpjs) {
-                    Fato valor = maisProximo(d.getTextoLimpo(), valores, cnpj.getInicio());
+                    EscolhaDoValor.Escolha valor = escolha.substituido(cnpj) ? null : escolha.para(cnpj);
                     if (valor == null) {
                         continue;
                     }
                     String[] papelENome = papelENomeAntesDe(d.getTextoLimpo(), cnpj.getInicio());
+                    papelENome[1] = semCabecalhoDeTabela(papelENome[1]);
 
                     Contrato c = new Contrato(d.getMunicipio(), d.getData(),
                             cnpj.getValor(), papelENome[1], papelENome[0],
-                            ExtratorValor.paraNumero(valor.getValor()),
-                            processo, ato.getIdentidade());
+                            valor.getValor(), processo, ato.getIdentidade());
+                    c.anotarLeitura(valor.getTrechos(), valor.getComo());
 
-                    if (papelENome[0].equals(FORNECEDOR) || papelENome[0].equals(INDEFINIDO)) {
-                        contratos.add(c);
-                    } else {
+                    if (!papelENome[0].equals(FORNECEDOR) && !papelENome[0].equals(INDEFINIDO)) {
                         descartados.add(c);
+                        continue;
+                    }
+                    // mesma empresa, mesmo valor, mesmo diario, outro ato: ata e homologacao
+                    // da mesma compra. Conta uma vez e guarda onde mais saiu.
+                    String chave = c.getCnpj() + "|" + c.getValor();
+                    Contrato anterior = jaVistos.get(chave);
+                    if (anterior != null && !anterior.getIdentidadeAto().equals(c.getIdentidadeAto())) {
+                        anterior.tambemPublicadoEm(c.getIdentidadeAto());
+                    } else {
+                        jaVistos.put(chave, c);
+                        contratos.add(c);
                     }
                 }
             }
         }
     }
 
-    /** O valor mais perto do CNPJ dentro da mesma publicacao, ou null se ela nao traz valor. */
-    private Fato maisProximo(String texto, ArrayList<Fato> valores, int posicao) {
-        Fato melhor = null;
-        int menorDistancia = Integer.MAX_VALUE;
-        for (Fato v : valores) {
-            int d = Math.abs(v.getInicio() - posicao);
-            if (d < menorDistancia && !haFechoEntre(texto, posicao, v.getInicio())) {
-                menorDistancia = d;
-                melhor = v;
-            }
-        }
-        return melhor;
-    }
+    private static final String SEM_NOME = "(nao identificada)";
+    private static final int FIM_DO_TRECHO = 100;
 
-    private boolean haFechoEntre(String texto, int a, int b) {
-        Matcher m = FECHO.matcher(texto);
-        return m.find(Math.min(a, b)) && m.start() < Math.max(a, b);
+    // palavras de cabecalho de tabela que grudam no nome da primeira empresa da lista
+    private static final Pattern CABECALHO_NO_NOME = Pattern.compile(
+            "^.*\\b(Diferença|DIFERENÇA|Homologado|HOMOLOGADO|QUANTIDADE|UNITÁRIO|GLOBAL)\\b\\s*");
+
+    private String semCabecalhoDeTabela(String nome) {
+        // o espaco inseparavel dos PDFs escapa do trim()
+        String limpo = CABECALHO_NO_NOME.matcher(nome.replace('\u00a0', ' ')).replaceFirst("").trim();
+        return limpo.length() >= NOME_MINIMO ? limpo : SEM_NOME;
     }
 
     private String[] papelENomeAntesDe(String texto, int posicaoCnpj) {
@@ -133,9 +135,40 @@ public class PainelContratos {
             }
         }
         if (ultimaMarca < 0) {
-            return new String[] {INDEFINIDO, nomeAntesDe(texto, posicaoCnpj)};
+            return new String[] {INDEFINIDO, seFaltarNome(nomeAntesDe(texto, posicaoCnpj, de), janela)};
         }
-        return new String[] {papel, nomeDepoisDaMarca(janela, ultimaMarca)};
+        // numa lista de vencedoras a palavra vale para todas, mas o nome depois dela e o da
+        // primeira: se ha outro CNPJ no meio, o nome deste esta entre os dois
+        // no texto com as quebras de linha, para achar tambem o CNPJ quebrado
+        int outroCnpj = fimDoUltimoCnpj(texto.substring(de, posicaoCnpj));
+        if (outroCnpj > ultimaMarca) {
+            String entre = janela.substring(outroCnpj);
+            return new String[] {papel, seFaltarNome(nomeAntesDe(texto, posicaoCnpj, de + outroCnpj), entre)};
+        }
+        return new String[] {papel, seFaltarNome(nomeDepoisDaMarca(janela, ultimaMarca), janela)};
+    }
+
+    // o texto colado antes do CNPJ: "... Fulana Ltda - CNPJ nº " ou "destinada à OSC Fulana, CNPJ: "
+    private static final Pattern LIGACAO_ATE_O_CNPJ = Pattern.compile(
+            "[\\s,:(\\-–]*((inscrit\\p{L}* (no|sob) o )?(CPF/)?CNPJ(/MF)?( sob o)?( n[º°o.]*)?[\\s:]*)?$");
+    private static final Pattern NOME_COM_SUFIXO = Pattern.compile(
+            "((?:[\\p{Lu}0-9][\\p{L}0-9&.'-]*|e|de|do|da|em)(?: +(?:[\\p{Lu}0-9&][\\p{L}0-9&.'/-]*|e|de|do|da|em|-)){0,9}"
+            + " +(?:LTDA\\.?(?: ?- ?ME\\.?)?|Ltda\\.?|EIRELI|S/A|S\\.A\\.?))$");
+    private static final Pattern ENTIDADE = Pattern.compile("\\bOSC +([^,;]{4,90})$");
+
+    /** Quando as regras de papel nao acham nome, tenta o que esta encostado no CNPJ. */
+    private String seFaltarNome(String nome, String antesDoCnpj) {
+        if (!nome.equals(SEM_NOME)) {
+            return nome;
+        }
+        String limpo = LIGACAO_ATE_O_CNPJ.matcher(antesDoCnpj).replaceFirst("").replaceAll(" +", " ");
+        Matcher entidade = ENTIDADE.matcher(limpo);
+        if (entidade.find()) {
+            return limparBordas(entidade.group(1));
+        }
+        // so o final interessa; procurar no trecho inteiro sai caro
+        Matcher comSufixo = NOME_COM_SUFIXO.matcher(limpo.substring(Math.max(0, limpo.length() - FIM_DO_TRECHO)));
+        return comSufixo.find() ? comSufixo.group(1).trim() : SEM_NOME;
     }
 
     private String nomeDepoisDaMarca(String janela, int marca) {
@@ -146,10 +179,13 @@ public class PainelContratos {
         while (i < janela.length() && (janela.charAt(i) == ':' || janela.charAt(i) == ' ')) {
             i++;
         }
-        String resto = janela.substring(Math.min(i, janela.length()));
+        // "Item 01 – Fulana Ltda" e "(licitante vencedora): Fulana": o nome vem depois disso
+        String resto = janela.substring(Math.min(i, janela.length()))
+                .replaceFirst("^\\([^)]*\\)\\s*:?\\s*", "")
+                .replaceFirst("^(?i)(item|itens|lote)s? [\\d ,ae]+[–-]\\s*", "");
 
         int corte = resto.length();
-        String[] paradas = {",", ";", " sito", " SITO", " inscrit", " INSCRIT",
+        String[] paradas = {",", ";", " (", " sito", " SITO", " inscrit", " INSCRIT",
                             "CNPJ", "cnpj", " – ", " - "};
         for (String parada : paradas) {
             int p = resto.indexOf(parada);
@@ -159,7 +195,7 @@ public class PainelContratos {
         }
         String nome = limparBordas(resto.substring(0, corte));
         return nome.length() >= NOME_MINIMO && nome.length() <= NOME_MAXIMO
-                ? nome : "(nao identificada)";
+                ? nome : SEM_NOME;
     }
 
     private String limparBordas(String s) {
@@ -186,8 +222,13 @@ public class PainelContratos {
         return (itemDeLista || pedacoDePalavra) ? nome.substring(espaco + 1).trim() : nome;
     }
 
-    private String nomeAntesDe(String texto, int posicaoCnpj) {
-        int de = Math.max(0, posicaoCnpj - JANELA_NOME);
+    private int fimDoUltimoCnpj(String janela) {
+        ArrayList<Fato> outros = new ExtratorCnpj().extrair(janela);
+        return outros.isEmpty() ? -1 : outros.get(outros.size() - 1).getFim();
+    }
+
+    private String nomeAntesDe(String texto, int posicaoCnpj, int limite) {
+        int de = Math.max(limite, posicaoCnpj - JANELA_NOME);
         String antes = texto.substring(de, posicaoCnpj).replace('\n', ' ');
         String maiusculo = antes.toUpperCase();
 
@@ -217,13 +258,13 @@ public class PainelContratos {
             corte = Math.max(corte, ateMarca.lastIndexOf(sep));
         }
         String nome = (corte >= 0 ? ateMarca.substring(corte + 1) : ateMarca).trim();
-        while (!nome.isEmpty() && ",- ".indexOf(nome.charAt(nome.length() - 1)) >= 0) {
+        while (!nome.isEmpty() && ",- (".indexOf(nome.charAt(nome.length() - 1)) >= 0) {
             nome = nome.substring(0, nome.length() - 1).trim();
         }
         nome = limparBordas(nome);
         boolean aceitavel = nome.length() >= NOME_MINIMO && nome.length() <= NOME_MAXIMO
                 && pareceRazaoSocial(nome);
-        return aceitavel ? nome : "(nao identificada)";
+        return aceitavel ? nome : SEM_NOME;
     }
 
     private boolean terminaAqui(String texto, int posicao) {
@@ -267,6 +308,22 @@ public class PainelContratos {
             }
         }
         return letras > 0 && (maiusculas * 100 / letras) >= MAIUSCULAS_MINIMAS;
+    }
+
+    /** Um painel so com o que veio destes atos (usado pelos filtros de estado e periodo). */
+    public PainelContratos recortar(Set<String> atos) {
+        PainelContratos menor = new PainelContratos();
+        for (Contrato c : contratos) {
+            if (atos.contains(c.getIdentidadeAto())) {
+                menor.contratos.add(c);
+            }
+        }
+        for (Contrato c : descartados) {
+            if (atos.contains(c.getIdentidadeAto())) {
+                menor.descartados.add(c);
+            }
+        }
+        return menor;
     }
 
     public ArrayList<Contrato> getContratos() {

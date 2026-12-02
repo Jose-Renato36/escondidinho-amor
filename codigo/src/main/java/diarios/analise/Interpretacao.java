@@ -57,7 +57,7 @@ public class Interpretacao {
             }
         }
         if (atos == 0) {
-            resumo = "Nenhum ato pode ser lido no periodo.";
+            resumo = "Nenhum ato pôde ser lido no período.";
             return;
         }
 
@@ -69,22 +69,26 @@ public class Interpretacao {
         int normasAtingidas = grafo.maisAlteradas().size();
 
         StringBuilder s = new StringBuilder();
-        s.append("Em ").append(periodo).append(", ");
-        s.append(municipios.size() == 1 ? municipios.get(0) : municipios.size() + " municipios");
-        s.append(" publicou ").append(atos).append(" atos. ");
+        s.append(periodo.contains(" a ") ? "De " : "Em ").append(periodo).append(", ");
+        if (municipios.size() == 1) {
+            s.append(Rotulos.municipio(municipios.get(0))).append(" publicou ");
+        } else {
+            s.append(municipios.size()).append(" municípios publicaram ");
+        }
+        s.append(atos).append(" atos. ");
 
         if (contratacoes > 0) {
             s.append("Em ").append(atosDeContrato)
-             .append(atosDeContrato == 1 ? " deles ha " : " deles ha ")
-             .append(contratacoes).append(contratacoes == 1 ? " contratacao" : " contratacoes")
+             .append(" deles há ")
+             .append(contratacoes).append(contratacoes == 1 ? " contratação" : " contratações")
              .append(", somando ").append(Contrato.formatarReal(painel.total())).append(". ");
         }
         if (operacoes > 0) {
-            s.append(operacoes).append(operacoes == 1 ? " alteracao atinge " : " alteracoes atingem ")
+            s.append(operacoes).append(operacoes == 1 ? " mudança atinge " : " mudanças atingem ")
              .append(normasAtingidas)
              .append(normasAtingidas == 1 ? " norma anterior. " : " normas anteriores. ");
         } else {
-            s.append("Nenhuma norma anterior foi tocada. ");
+            s.append("Nenhuma norma anterior foi alterada. ");
         }
         resumo = s.toString().trim();
     }
@@ -124,18 +128,16 @@ public class Interpretacao {
         int gastoPct = (contratacao + licitacao) * 100 / total;
         int normaPct = norma * 100 / total;
         String tipo = gastoPct > normaPct * 3
-                ? "um diario de EXECUCAO, nao de legislacao"
-                : "um diario com peso legislativo relevante";
+                ? "mais sobre execução de gastos do que sobre leis"
+                : "um período com peso legislativo relevante";
 
         achados.add(new Achado(Achado.LEITURA,
-                "O que este diario e",
-                "E " + tipo + ": " + gastoPct + "% dos atos tratam de gastar dinheiro "
-                + "(contrato ou licitacao) e " + normaPct + "% mexem em norma. "
-                + "Quem acompanha a prefeitura por aqui esta vendo, sobretudo, "
-                + "para onde o dinheiro vai.",
-                "de " + total + " atos: " + contratacao + " contratacoes, " + licitacao
-                + " licitacoes, " + pessoal + " pessoal, " + norma + " normas, "
-                + orcamento + " orcamento"));
+                "Do que tratam as publicações",
+                "É " + tipo + ": " + gastoPct + "% dos atos tratam de gastar dinheiro "
+                + "(contrato ou licitação) e " + normaPct + "% mudam alguma norma.",
+                "De " + total + " atos: " + contratacao + " de contratação, " + licitacao
+                + " de licitação, " + pessoal + " de pessoal, " + norma + " normas e "
+                + orcamento + " de orçamento."));
     }
 
     private void concentracaoDeGasto(PainelContratos painel) {
@@ -149,22 +151,21 @@ public class Interpretacao {
         StringBuilder nomes = new StringBuilder();
         for (int i = 0; i < 3; i++) {
             top3 += ranking.get(i).getTotal();
-            nomes.append(i > 0 ? ", " : "").append(ranking.get(i).getNome());
+            nomes.append(i > 0 ? ", " : "").append(Rotulos.empresa(ranking.get(i).getNome()));
         }
         int pct = (int) Math.round(top3 * 100 / total);
 
         String leitura = pct >= CONCENTRACAO_ALTA
-                ? "O gasto do periodo esta CONCENTRADO: tres empresas ficam com a "
-                  + "maior parte do valor, enquanto as outras " + (ranking.size() - 3)
-                  + " dividem o resto."
-                : "O gasto do periodo esta DISTRIBUIDO entre os " + ranking.size()
-                  + " fornecedores: nenhum trio domina o valor.";
+                ? "O gasto está concentrado: três empresas ficam com a maior parte do "
+                  + "valor e as outras " + (ranking.size() - 3) + " dividem o resto."
+                : "O gasto está distribuído entre " + ranking.size()
+                  + " empresas: nenhum trio domina o valor.";
 
         achados.add(new Achado(pct >= CONCENTRACAO_ALTA ? Achado.ATENCAO : Achado.LEITURA,
-                "Concentracao do gasto",
-                leitura + " Os tres maiores somam " + pct + "% do total.",
-                nomes + " = " + Contrato.formatarReal(top3) + " de "
-                + Contrato.formatarReal(total)));
+                "Concentração do gasto",
+                leitura + " As três maiores somam " + pct + "% do total.",
+                nomes + ": " + Contrato.formatarReal(top3) + " de "
+                + Contrato.formatarReal(total) + "."));
     }
 
     private void contratoDominante(PainelContratos painel) {
@@ -186,13 +187,11 @@ public class Interpretacao {
         }
 
         achados.add(new Achado(Achado.ATENCAO,
-                "Um contrato pesa mais que todos os outros",
-                "Um unico contrato responde por " + pct + "% de tudo que foi contratado "
-                + "no periodo. Os outros " + (contratos.size() - 1)
-                + " contratos somados valem menos que ele.",
-                maior.getContratada() + " (" + maior.getCnpj() + ") = "
-                + Contrato.formatarReal(maior.getValor()) + ", processo "
-                + maior.getProcesso()));
+                "Um contrato se destaca",
+                "Um único contrato responde por " + pct + "% de tudo que foi contratado "
+                + "no período, entre " + contratos.size() + " contratações.",
+                Rotulos.empresa(maior.getContratada()) + " (" + maior.getCnpj() + "): "
+                + Contrato.formatarReal(maior.getValor()) + "."));
     }
 
     private void fornecedorRepetido(PainelContratos painel) {
@@ -203,17 +202,16 @@ public class Interpretacao {
 
         StringBuilder lista = new StringBuilder();
         for (Fornecedor r : repetidos) {
-            lista.append(lista.length() > 0 ? "; " : "").append(r.getNome()).append(" ")
-                 .append(r.getContratos()).append("x");
+            lista.append(lista.length() > 0 ? "; " : "").append(Rotulos.empresa(r.getNome()))
+                 .append(" (").append(r.getContratos()).append(" contratos)");
         }
 
         achados.add(new Achado(Achado.ATENCAO,
                 "Fornecedor que se repete",
                 repetidos.size() + (repetidos.size() == 1 ? " fornecedor aparece" : " fornecedores aparecem")
-                + " em tres ou mais contratos do mesmo periodo. Isso tem explicacao "
-                + "legitima (ata de registro de precos, fornecedor unico de um insumo) "
-                + "e nao e acusacao de nada - e o lugar onde vale a pena olhar o "
-                + "processo original.",
+                + " em três ou mais contratos do mesmo período. Isso tem explicação "
+                + "legítima (ata de registro de preços, fornecedor único de um insumo) "
+                + "e não é acusação: é um lugar onde vale olhar o processo original.",
                 lista.toString()));
     }
 
@@ -234,11 +232,10 @@ public class Interpretacao {
         }
 
         achados.add(new Achado(Achado.LIMITE,
-                "Contrato sem processo identificado",
-                pct + "% das contratacoes nao trazem numero de processo no texto "
-                + "publicado. Sem ele nao da para ligar o contrato a licitacao que o "
-                + "originou - nem pelo programa, nem por uma pessoa lendo o diario.",
-                semProcesso + " de " + contratos.size() + " contratacoes"));
+                "Contratos sem número de processo",
+                pct + "% das contratações não têm número de processo identificado. Sem "
+                + "ele é difícil ligar o contrato à licitação que o originou.",
+                semProcesso + " de " + contratos.size() + " contratações."));
     }
 
     private void papeisSeparados(PainelContratos painel) {
@@ -249,14 +246,12 @@ public class Interpretacao {
         }
 
         achados.add(new Achado(Achado.LIMITE,
-                "Nem todo CNPJ com valor ao lado e um contrato",
-                (prefeitura + notificados) + " CNPJs apareciam junto de um valor mas nao "
-                + "entram no total contratado: " + prefeitura + " sao o proprio orgao "
-                + "municipal aplicando multa, e " + notificados + " sao empresas sendo "
-                + "multadas. Somar tudo daria um numero maior e errado - multa nao e "
-                + "compra, e o orgao nao e fornecedor de si mesmo.",
-                "separados pelo papel escrito antes do CNPJ: NOTIFICANTE, NOTIFICADO, "
-                + "CONTRATADA, DETENTORA"));
+                "Multas não entram no total",
+                (prefeitura + notificados) + " CNPJs apareciam perto de um valor, mas não "
+                + "são contratações: " + prefeitura + " são do próprio órgão municipal e "
+                + notificados + " são de empresas multadas ou notificadas.",
+                "O programa decide pela palavra escrita antes do CNPJ, como "
+                + "\"notificado\" ou \"contratada\"."));
     }
 
     private void normasDesatualizadas(GrafoNormas grafo) {
@@ -269,19 +264,16 @@ public class Interpretacao {
         int mostrar = Math.min(5, mexidas.size());
         for (int i = 0; i < mostrar; i++) {
             lista.append(lista.length() > 0 ? "; " : "")
-                 .append(mexidas.get(i)[0]).append(" (").append(mexidas.get(i)[1]).append("x)");
+                 .append(Rotulos.norma(mexidas.get(i)[0]));
         }
 
         achados.add(new Achado(Achado.LEITURA,
-                "Normas que mudaram de texto",
+                "Normas que mudaram",
                 mexidas.size() + (mexidas.size() == 1
                         ? " norma anterior foi alterada, revogada ou prorrogada"
                         : " normas anteriores foram alteradas, revogadas ou prorrogadas")
-                + " neste periodo. Quem estiver "
-                + "trabalhando com a versao antiga do texto esta desatualizado, e nao "
-                + "tem como saber disso lendo so a norma original - a mudanca esta no "
-                + "diario, nao nela.",
-                lista.toString()));
+                + " neste período. Quem usa a versão antiga pode estar desatualizado.",
+                lista + "."));
     }
 
     private void buracosDeCobertura(Cobertura cobertura) {
@@ -291,12 +283,10 @@ public class Interpretacao {
         int pct = cobertura.getRecusados() * 100 / cobertura.getLidos();
 
         achados.add(new Achado(Achado.LIMITE,
-                "O que nao deu para ler",
-                pct + "% dos diarios do periodo nao puderam ser lidos - sao PDFs "
-                + "escaneados, sem texto por baixo. Tudo que este relatorio diz vale "
-                + "para os outros " + (100 - pct) + "%. Nao e que nao houve publicacao "
-                + "nesses dias: e que o programa nao consegue enxerga-la.",
-                cobertura.getRecusados() + " de " + cobertura.getLidos() + " diarios"));
+                "Diários que não deu para ler",
+                pct + "% dos diários não puderam ser lidos porque são PDFs escaneados, sem "
+                + "texto. Houve publicação nesses dias; o programa só não consegue lê-la.",
+                cobertura.getRecusados() + " de " + cobertura.getLidos() + " diários."));
     }
 
     private void oQueNaoFoiEntendido(ArrayList<Diario> diarios, Cobertura cobertura) {
@@ -329,16 +319,14 @@ public class Interpretacao {
         StringBuilder lista = new StringBuilder();
         for (int i = 0; i < motivos.size(); i++) {
             lista.append(lista.length() > 0 ? "; " : "")
-                 .append(vezes.get(i)).append("x ").append(motivos.get(i));
+                 .append(vezes.get(i)).append(" com ").append(motivos.get(i));
         }
 
         achados.add(new Achado(Achado.LIMITE,
-                "O que o programa ainda nao trata",
-                pct + "% dos atos ficaram em duvida. Eles nao foram descartados nem "
-                + "contados como certos: estao separados, com o motivo de cada um. "
-                + "Esta e a lista do que falta melhorar, e ela so existe porque o "
-                + "portao tem tres saidas em vez de duas.",
-                lista.toString()));
+                "Atos que vale conferir",
+                pct + "% dos atos ficaram marcados como \"Conferir\": o programa leu, mas "
+                + "faltaram dados para confiar. Cada um mostra o motivo.",
+                lista + "."));
     }
 
     private int contarAtosDoAssunto(ArrayList<Diario> diarios, String assunto) {
@@ -373,9 +361,9 @@ public class Interpretacao {
             }
         }
         if (menor == null) {
-            return "periodo vazio";
+            return "período vazio";
         }
-        return menor.equals(maior) ? menor : menor + " a " + maior;
+        return menor.equals(maior) ? Rotulos.data(menor) : Rotulos.data(menor) + " a " + Rotulos.data(maior);
     }
 
 

@@ -2,9 +2,12 @@ package diarios.analise;
 
 import diarios.extratores.Extrator;
 import diarios.modelo.Ato;
-import diarios.modelo.Fato;
 import diarios.modelo.TipoFato;
 
+/**
+ * Do que trata um ato. O titulo manda quando e claro ("Extrato do contrato", "Notificacao");
+ * so depois o programa procura palavras no texto.
+ */
 public class Assunto {
 
     public static final String CONTRATACAO = "CONTRATACAO";
@@ -12,16 +15,32 @@ public class Assunto {
     public static final String NORMA = "NORMA";
     public static final String ORCAMENTO = "ORCAMENTO";
     public static final String LICITACAO = "LICITACAO";
+    public static final String NOTIFICACAO = "NOTIFICACAO";
     public static final String OUTRO = "OUTRO";
 
+    private static final String[] TITULO_NOTIFICACAO = {
+        "notificacao", "ato de notificacao", "termo de intimacao", "edital de notificacao",
+        "edital autos", "edital de intimacao"
+    };
+
+    private static final String[] TITULO_CONTRATO = {
+        "contrato", "aditivo", "apostila", "patrocinio", "execucao cultural", "ajuste de contas",
+        "convenio", "termo de fomento", "termo de colaboracao", "ata de registro de precos"
+    };
+
+    private static final String[] TITULO_LICITACAO = {
+        "pregao", "licitacao", "homologacao", "adjudicacao", "chamamento publico",
+        "dispensa eletronica", "concorrencia"
+    };
+
     private static final String[] MARCAS_PESSOAL = {
-        "nomear", "nomeia", "exonerar", "exonera", "designar", "designa",
-        "conceder licenca", "aposentadoria", "cargo em comissao", "servidor"
+        "nomear", "nomeia", "nomeado", "exonerar", "exonera", "designar", "designa", "designado",
+        "conceder licenca", "aposentadoria", "cargo em comissao", "ferias regulamentares"
     };
 
     private static final String[] MARCAS_ORCAMENTO = {
         "credito adicional", "credito suplementar", "credito especial",
-        "abre credito", "dotacao orcamentaria", "suplementacao"
+        "abre credito", "suplementacao"
     };
 
     private static final String[] MARCAS_LICITACAO = {
@@ -34,13 +53,40 @@ public class Assunto {
         "fica revogad", "ficam revogad", "nova redacao", "decreta:", "resolve:"
     };
 
+    /** Calcula uma vez por ato: as telas perguntam isso o tempo todo. */
     public static String de(Ato ato) {
-        String texto = Extrator.semAcento(ato.getTexto().toLowerCase());
-        String especie = ato.getEspecie();
+        String assunto = ato.getAssunto();
+        if (assunto == null) {
+            assunto = classificar(ato);
+            ato.guardarAssunto(assunto);
+        }
+        return assunto;
+    }
 
+    private static String classificar(Ato ato) {
+        String titulo = Extrator.semAcento(ato.getTitulo().toLowerCase());
+        String especie = ato.getEspecie();
         boolean temDinheiro = !ato.getFatosDoTipo(TipoFato.VALOR).isEmpty();
         boolean temEmpresa = !ato.getFatosDoTipo(TipoFato.CNPJ).isEmpty();
 
+        for (String comeco : TITULO_NOTIFICACAO) {
+            if (titulo.startsWith(comeco)) {
+                return NOTIFICACAO;
+            }
+        }
+        boolean extratoOuTermo = titulo.startsWith("extrato") || titulo.startsWith("termo");
+        if (extratoOuTermo && contem(titulo, TITULO_CONTRATO)) {
+            return CONTRATACAO;
+        }
+        if (contem(titulo, TITULO_LICITACAO)) {
+            return LICITACAO;
+        }
+
+        String texto = Extrator.semAcento(ato.getTexto().toLowerCase());
+        // "notificado:" e o jeito das multas; a palavra solta aparece em muita portaria
+        if (texto.contains("notificado:") && (texto.contains("multa") || texto.contains("penalidade"))) {
+            return NOTIFICACAO;
+        }
         if (temEmpresa && temDinheiro) {
             return CONTRATACAO;
         }
@@ -54,7 +100,7 @@ public class Assunto {
             return LICITACAO;
         }
         if (contem(texto, MARCAS_NORMA)
-                && (especie.equals("DECRETO") || especie.equals("LEI")
+                && (especie.equals("DECRETO") || especie.equals("LEI") || especie.equals("RESOLUCAO")
                     || especie.equals("LEI COMPLEMENTAR") || especie.equals("PORTARIA"))) {
             return NORMA;
         }
