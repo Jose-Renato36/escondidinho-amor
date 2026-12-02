@@ -258,7 +258,7 @@ antes e depois.)
 
 ### Exercício B — deixar o portão mais rígido
 Em `Portao.java`, mude `FATOS_MINIMOS = 2` para `3`. **Resultado medido:**
-o diário de BH passa de **66 aceitos / 30 duvidosos** para **58 aceitos / 38
+o diário de BH passa de **71 aceitos / 30 duvidosos** para **63 aceitos / 38
 duvidosos**. Mostre no painel ("Reler a pasta", depois de recompilar). *Por que isso é bom de mostrar:*
 comprova que o limite é um parâmetro, e que o número de "duvidosos" responde
 a ele.
@@ -285,8 +285,13 @@ diga onde ligaria o resultado em `AbaGraficos` (um novo gráfico no `atualizar()
   reprocessar tudo, e é o que alimenta os gráficos.
 - **O que acontece se o diário vier vazio?** `Limpeza` lança
   `DiarioIlegivelException`, o diário é recusado com motivo e o programa segue.
-- **Como você sabe que o programa acerta?** 29 testes JUnit 5 sobre diários reais, mais
-  a página do ato, que mostra cada fato com o trecho original.
+- **Como você sabe que o programa acerta?** 32 testes JUnit 5 sobre diários reais; um deles
+  compara as contratações com um gabarito anotado à mão (precisão 18/18, revocação 18/23, valor certo
+  15/18, medidos nos mesmos diários usados para corrigir as regras). E a página do ato mostra cada
+  fato com o trecho original.
+- **O que é o "fecho"?** A linha "Belo Horizonte, 23 de março de 2026" encerra uma publicação. O
+  `PainelContratos` não pareia um CNPJ com um valor que está do outro lado dessa linha, porque um
+  "ato" pode juntar várias publicações quando o título da seguinte não é reconhecido.
 - **Quais são as limitações?** Só foi validado com diários de texto; PDF
   escaneado não é lido (precisaria de OCR); alguns nomes de empresa não são
   identificados; 31% dos atos ficam em dúvida, e isso aparece no painel.

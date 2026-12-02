@@ -1,0 +1,54 @@
+# Gabarito: o que cada ato com CNPJ realmente diz, lido a mao no texto.
+# ANOTADO PELO CLAUDE em 02/12/2026. O GRUPO PRECISA CONFERIR antes de citar os numeros na arguicao.
+#
+# Uma linha por (ato, empresa contratada). Ato sem contratacao: cnpj = "-".
+# E contratacao quando a publicacao registra contrato, aditivo, apostila, compra, adjudicacao,
+# homologacao, patrocinio ou repasse em favor do CNPJ E informa o valor.
+# Nao e: registro cadastral, designacao de fiscal, multa, notificacao, licenca, prorrogacao sem valor.
+# valores: todos os aceitaveis (cada lote ou o total), separados por "|".
+# posicao: inicio do ato no texto limpo (Ato.getPosicao()).
+arquivo;posicao;cnpj;valores;observacao
+belo-horizonte_2026-03-25.txt;9881;-;;licenca classista e prorrogacao de ata de registro de precos sem valor
+belo-horizonte_2026-03-25.txt;13923;-;;apostila sem CNPJ da contratada e listas de registro cadastral (SUCAF)
+belo-horizonte_2026-03-25.txt;37771;38.680.138/0001-51;59504.93;aditivo Gesmaq
+belo-horizonte_2026-03-25.txt;46069;-;;resolucao do CMAS: inscricao de entidades
+belo-horizonte_2026-03-25.txt;51043;-;;anexo de portaria de parceria, sem valor
+belo-horizonte_2026-03-25.txt;58782;-;;convalidacao sem valor
+belo-horizonte_2026-03-25.txt;59534;-;;aditivo so de prazo, sem valor
+belo-horizonte_2026-03-25.txt;60058;13.630.795/0001-63;700000.00;patrocinio
+belo-horizonte_2026-03-25.txt;64532;54.173.169/0001-72;50000.00;termo de fomento por emenda
+belo-horizonte_2026-03-25.txt;64532;16.604.369/0001-43;60000.00;termo de fomento por emenda
+belo-horizonte_2026-03-25.txt;85704;-;;notificacao de pendencia; o valor perto e repasse do FUNDEB, de outra publicacao
+belo-horizonte_2026-03-25.txt;89345;-;;cancelamento de licenca ambiental; o valor acima e aditivo de uma creche sem CNPJ
+belo-horizonte_2026-03-25.txt;108531;14.293.669/0001-23;301098.31;apostila de reajuste
+belo-horizonte_2026-03-25.txt;108531;06.981.180/0001-16;10078.95;contratacao direta CEMIG
+belo-horizonte_2026-03-25.txt;121272;13.857.945/0001-76;7523.40|5428.82|12952.22;homologacoes em tabela, valores sem "R$"
+belo-horizonte_2026-03-25.txt;121272;17.185.679/0001-33;4714.55|1799.14|6513.69;homologacoes em tabela, valores sem "R$"
+belo-horizonte_2026-03-25.txt;121272;17.263.096/0001-83;552.00;homologacao em tabela, valor sem "R$"
+belo-horizonte_2026-03-25.txt;142768;-;;designacao de fiscal; CNPJ e da propria URBEL
+belo-horizonte_2026-03-25.txt;145627;19.147.579/0001-48;1402785.00;extrato de contrato
+belo-horizonte_2026-03-25.txt;188275;-;;designacao de fiscais; CNPJ e das unidades da prefeitura
+belo-horizonte_2026-03-25.txt;196947;-;;convalidacao e adjudicacoes tornadas sem efeito
+belo-horizonte_2026-03-25.txt;250897;26.395.502/0001-52;191283.00;adjudicacao; ha precos unitarios na tabela
+belo-horizonte_2026-03-25.txt;258329;-;;designacao de fiscais
+belo-horizonte_2026-03-25.txt;260009;-;;designacao e notificacao de advertencia
+belo-horizonte_2026-03-25.txt;263233;-;;multa
+belo-horizonte_2026-03-25.txt;265663;-;;multa
+belo-horizonte_2026-03-25.txt;268170;-;;multa
+belo-horizonte_2026-03-25.txt;270678;-;;multas e julgamentos
+belo-horizonte_2026-03-25.txt;281739;23.929.719/0001-07;63027.50|216117.15;retificacao de adjudicacao; CNPJ quebrado em duas linhas
+belo-horizonte_2026-03-25.txt;281739;13.008.903/0001-60;15210.00;adjudicacao
+belo-horizonte_2026-03-25.txt;281739;11.069.669/0001-56;12400.00;adjudicacao
+belo-horizonte_2026-03-25.txt;286762;17.263.096/0001-83;31220.00;extrato de contrato
+belo-horizonte_2026-03-25.txt;288271;53.289.244/0001-00;38710.00;aditivo de prazo com valor total
+belo-horizonte_2026-03-25.txt;298210;00.874.929/0001-40;8792.00;aditivo; o preco unitario e 6,28
+recife_2026-09-29.txt;159032;-;;sindicancia; "CNPJ" achado dentro de numero de oficio
+recife_2026-09-29.txt;159900;-;;sindicancia; "CNPJ" achado dentro de numero de oficio
+recife_2026-09-29.txt;163572;39.790.382/0001-30;8367.00;ajuste de contas (indenizacao por compra)
+recife_2026-09-29.txt;166548;-;;fundo municipal citado em resolucao
+recife_2026-09-29.txt;171857;24.658.170/0001-26;91999.50|58867.50|4694.64|155561.64;lotes; CNPJ quebrado em duas linhas
+recife_2026-09-29.txt;171857;11.292.106/0001-22;58999.98|56999.96|29900.00|19000.00|18279.99|2349.90|5200.00|9000.00|3295.00|39500.00|242524.83;lotes
+recife_2026-09-29.txt;171857;34.333.903/0001-06;8600.00|35400.00|44000.00;lotes
+recife_2026-09-29.txt;171857;19.935.184/0001-00;100000.00;lote unico
+recife_2026-09-29.txt;171857;45.203.145/0001-28;920250.00|306750.00|1227000.00;dois lotes
+recife_2026-09-29.txt;183299;-;;designacao de fiscal, sem valor

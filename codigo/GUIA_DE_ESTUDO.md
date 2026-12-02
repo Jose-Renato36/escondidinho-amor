@@ -13,7 +13,7 @@ oficial) em informação organizada.
 ```
    diário (.txt)                          o que sai
    ─────────────                          ──────────
-   16.338 linhas misturadas    ──▶  96 atos separados
+   16.338 linhas misturadas    ──▶  101 atos separados
                                      ├─ cada um com datas, valores, CNPJs
                                      ├─ cada um com uma nota (aceito/duvidoso/rejeitado)
                                      └─ e uma frase dizendo o que ele faz
@@ -258,7 +258,7 @@ No IntelliJ, use o **Debug**:
 
 Faça isso com `limpeza.limpar(d)`, depois `fragmentar(d)`, depois
 `extracao.extrair(d)`. Em cada passo olhe `d.getAtos()` crescer: primeiro vazio,
-depois com 96 atos, depois cada ato com seus fatos.
+depois com 101 atos, depois cada ato com seus fatos.
 
 **Atalhos que salvam a vida:**
 - `Ctrl + clique` num nome → vai pra onde ele foi escrito

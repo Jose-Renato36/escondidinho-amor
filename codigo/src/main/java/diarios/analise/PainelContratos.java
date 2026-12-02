@@ -7,6 +7,8 @@ import diarios.modelo.Diario;
 import diarios.modelo.Fato;
 import diarios.modelo.TipoFato;
 import java.util.ArrayList;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class PainelContratos {
 
@@ -46,6 +48,13 @@ public class PainelContratos {
 
     private static final int JANELA_PAPEL = 320;
 
+    // O fecho ("Belo Horizonte, 23 de marco de 2026", no comeco da linha) encerra uma publicacao.
+    // Um mesmo "ato" pode juntar varias, quando o titulo da seguinte nao e reconhecido.
+    private static final Pattern FECHO = Pattern.compile(
+            "^[ \\t]*\\p{Lu}[\\p{L} ]{2,40}(/[A-Z]{2})?, ?\\d{1,2} de "
+            + "(janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)"
+            + " de \\d{4}", Pattern.MULTILINE);
+
     private final ArrayList<Contrato> contratos = new ArrayList<>();
     private final ArrayList<Contrato> descartados = new ArrayList<>();
 
@@ -69,7 +78,10 @@ public class PainelContratos {
                 String processo = processos.isEmpty() ? "-" : processos.get(0).getValor();
 
                 for (Fato cnpj : cnpjs) {
-                    Fato valor = maisProximo(valores, cnpj.getInicio());
+                    Fato valor = maisProximo(d.getTextoLimpo(), valores, cnpj.getInicio());
+                    if (valor == null) {
+                        continue;
+                    }
                     String[] papelENome = papelENomeAntesDe(d.getTextoLimpo(), cnpj.getInicio());
 
                     Contrato c = new Contrato(d.getMunicipio(), d.getData(),
@@ -87,17 +99,23 @@ public class PainelContratos {
         }
     }
 
-    private Fato maisProximo(ArrayList<Fato> valores, int posicao) {
-        Fato melhor = valores.get(0);
+    /** O valor mais perto do CNPJ dentro da mesma publicacao, ou null se ela nao traz valor. */
+    private Fato maisProximo(String texto, ArrayList<Fato> valores, int posicao) {
+        Fato melhor = null;
         int menorDistancia = Integer.MAX_VALUE;
         for (Fato v : valores) {
             int d = Math.abs(v.getInicio() - posicao);
-            if (d < menorDistancia) {
+            if (d < menorDistancia && !haFechoEntre(texto, posicao, v.getInicio())) {
                 menorDistancia = d;
                 melhor = v;
             }
         }
         return melhor;
+    }
+
+    private boolean haFechoEntre(String texto, int a, int b) {
+        Matcher m = FECHO.matcher(texto);
+        return m.find(Math.min(a, b)) && m.start() < Math.max(a, b);
     }
 
     private String[] papelENomeAntesDe(String texto, int posicaoCnpj) {

@@ -92,7 +92,8 @@ public class Fragmentacao {
     }
 
     private String especieDaLinha(String linha) {
-        String s = Extrator.semAcento(linha.toUpperCase());
+        // semAcento so conhece minusculas: aplicar em maiusculas deixava "RESOLUÇÃO" passar batido
+        String s = Extrator.semAcento(linha.toLowerCase()).toUpperCase();
         for (String e : ESPECIES) {
             if (!s.startsWith(e)) {
                 continue;

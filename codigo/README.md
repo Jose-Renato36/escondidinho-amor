@@ -64,8 +64,13 @@ testar.bat     roda os testes (no Maven: mvn test)
 ### Pelo Maven (se tiver instalado)
 
 ```
-mvn package                                  gera target/diarios-oficiais-1.0.jar
-java -jar target/diarios-oficiais-1.0.jar    abre o painel
+mvn -f codigo/pom.xml test                   roda os testes
+mvn -f codigo/pom.xml compile exec:java      abre o painel
+```
+
+Rode na **raiz do repositório**: o programa lê `dados/` a partir da pasta atual.
+
+```
 ```
 
 Opções da linha de comando: `--sem-coleta`, `--sem-navegador`, `--porta=9090`.
@@ -167,9 +172,27 @@ situação cadastral que não é ativa, empresa aberta há menos de 12 meses, va
 acima do capital social, e três ou mais contratos. Cada sinal diz **o que isso não prova**: é um lugar
 onde vale olhar, nunca uma acusação.
 
-> Caso real: no diário de Belo Horizonte de 25/03/2026 a mesma associação aparece com os CNPJs
-> `10.987.990/0001-66` e `10.897.990/0001-66`. Só o segundo passa na conferência: o primeiro é troca
-> de dígitos no próprio Diário Oficial.
+> Caso real: no diário de Belo Horizonte de 25/03/2026 uma resolução do CMAS corrige ("onde se lê /
+> leia-se") o CNPJ de uma associação: de `10.987.990/0001-66` para `10.897.990/0001-66`. Só o segundo
+> passa na conferência de dígitos. Ela não é contratada, então não aparece na aba Empresas.
+
+### Quanto o programa acerta
+
+Medido por `TestesQualidade` contra `src/test/resources/gabarito.csv` (os 34 atos com CNPJ dos
+diários que vêm junto):
+
+| medida | resultado |
+|---|---|
+| precisão (contratação apontada que existe) | 18 de 18 |
+| revocação (contratação existente que foi achada) | 18 de 23 |
+| valor certo, entre as achadas | 15 de 18 |
+
+Leia com cuidado: as regras foram corrigidas olhando **estes mesmos diários**, então os números não
+valem como previsão para diários novos. O gabarito foi anotado pelo Claude e **precisa ser conferido
+pelo grupo**.
+
+Erros que sobraram: valores em tabela sem `R$` (3 contratações perdidas), CNPJ quebrado em duas
+linhas (2 perdidas) e preço unitário ou valor de outro lote no lugar do total (3 valores errados).
 
 **CSV (`persistencia/ExportadorCsv.java`).** Separador `;` e UTF-8 com BOM, que é o que
 o Excel em português espera. Campos com `;` ou aspas são protegidos.
@@ -251,9 +274,9 @@ aracaju_2026-03-11.txt          RECUSADO
 
 belo-horizonte_2026-03-25.txt   PROCESSADO
    limpeza      : 16.338 linhas → 5.478 removidas como lixo
-   fragmentação : 225 títulos candidatos → 129 descartados → 96 atos
-   portão       : ACEITO 66 · DUVIDOSO 30 · REJEITADO 0
-   contratações : 19, somando R$ 8.323.312,07
+   fragmentação : 233 títulos candidatos → 132 descartados → 101 atos
+   portão       : ACEITO 71 · DUVIDOSO 30 · REJEITADO 0
+   contratações : 13, somando R$ 2.681.079,57
    grafo        : 6 alterações reais sobre 4 portarias
 ```
 
@@ -316,7 +339,7 @@ um título cria 30 atos vazios ali, e a partir daí toda contagem do programa
 mente.
 
 A regra: título só vira ato se houver corpo de texto depois dele. No diário de
-BH isso descarta **129 dos 225** títulos candidatos.
+BH isso descarta **132 dos 233** títulos candidatos.
 
 Perder um ato é ruim; inventar 30 é pior, porque o erro não aparece — vira
 número no relatório.

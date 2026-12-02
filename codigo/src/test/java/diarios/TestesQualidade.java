@@ -1,0 +1,142 @@
+package diarios;
+
+import diarios.modelo.Ato;
+import diarios.modelo.Contrato;
+import diarios.modelo.Diario;
+import diarios.modelo.TipoFato;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Quanto o PainelContratos acerta, medido nos diarios reais contra o gabarito.csv. */
+class TestesQualidade {
+
+    // Pisos um pouco abaixo do medido: o teste falha se a qualidade piorar.
+    private static final double PRECISAO_MINIMA = 0.95;
+    private static final double REVOCACAO_MINIMA = 0.75;
+    private static final double VALOR_CERTO_MINIMO = 0.80;
+
+    private static Aplicacao app;
+    /** identidade do ato -> "arquivo;posicao" */
+    private static final Map<String, String> ONDE = new HashMap<>();
+
+    @BeforeAll
+    static void processarOsDiarios() {
+        java.util.Locale.setDefault(java.util.Locale.forLanguageTag("pt-BR"));
+        app = new Aplicacao();
+        app.processarPasta();
+        for (Diario d : app.getDiarios()) {
+            for (Ato a : d.getAtos()) {
+                ONDE.put(a.getIdentidade(), d.getArquivo() + ";" + a.getPosicao());
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("resolucao com acento vira ato proprio e nao empresta o R$ 145,00 do extrato")
+    void tituloComAcentoSeparaOAto() {
+        boolean achou = app.getDiarios().stream().flatMap(d -> d.getAtos().stream())
+                .anyMatch(a -> a.getTitulo().startsWith("RESOLUÇÃO CMAS-BH Nº 028/2026"));
+        assertTrue(achou, "a resolucao do CMAS deve ser um ato separado");
+        for (Contrato c : app.getPainel().getContratos()) {
+            assertFalse(c.getValor() == 145.0, "valor/hora de outro ato virou contrato: " + c);
+            assertFalse(c.getCnpj().equals("10.987.990/0001-66"), "associacao inscrita virou contratada");
+        }
+    }
+
+    @Test
+    @DisplayName("valor depois do fecho de uma publicacao nao e pareado com CNPJ de antes")
+    void fechoSeparaPublicacoes() {
+        for (Contrato c : app.getPainel().getContratos()) {
+            assertFalse(c.getCnpj().equals("39.316.457/0001-45"), "notificacao virou contrato: " + c);
+            assertFalse(c.getCnpj().equals("60.860.087/0031-14"), "cancelamento de licenca virou contrato: " + c);
+        }
+    }
+
+    @Test
+    @DisplayName("precisao e revocacao contra o gabarito")
+    void medirContraOGabarito() throws IOException {
+        Map<String, Set<Double>> esperados = new HashMap<>();
+        Set<String> atosAnotados = new HashSet<>();
+        for (String linha : lerGabarito().split("\\R")) {
+            if (linha.isBlank() || linha.startsWith("#") || linha.startsWith("arquivo;")) {
+                continue;
+            }
+            String[] campo = linha.split(";", -1);
+            atosAnotados.add(campo[0] + ";" + campo[1]);
+            if (campo[2].equals("-")) {
+                continue;
+            }
+            Set<Double> valores = new HashSet<>();
+            for (String v : campo[3].split("\\|")) {
+                valores.add(Double.parseDouble(v));
+            }
+            esperados.put(campo[0] + ";" + campo[1] + ";" + campo[2], valores);
+        }
+
+        // se a limpeza ou a fragmentacao mudarem, o gabarito precisa ser revisto
+        Set<String> atosComCnpj = new HashSet<>();
+        for (Diario d : app.getDiarios()) {
+            for (Ato a : d.getAtos()) {
+                if (!a.getFatosDoTipo(TipoFato.CNPJ).isEmpty()) {
+                    atosComCnpj.add(d.getArquivo() + ";" + a.getPosicao());
+                }
+            }
+        }
+        assertEquals(atosAnotados, atosComCnpj, "gabarito desatualizado: atos com CNPJ mudaram");
+
+        Map<String, Set<Double>> achados = new HashMap<>();
+        for (Contrato c : app.getPainel().getContratos()) {
+            achados.computeIfAbsent(ONDE.get(c.getIdentidadeAto()) + ";" + c.getCnpj(), k -> new HashSet<>())
+                    .add(c.getValor());
+        }
+
+        int certos = 0;
+        int comValorCerto = 0;
+        for (Map.Entry<String, Set<Double>> a : achados.entrySet()) {
+            Set<Double> aceitos = esperados.get(a.getKey());
+            if (aceitos == null) {
+                System.out.println("falso positivo: " + a.getKey() + " " + a.getValue());
+                continue;
+            }
+            certos++;
+            if (aceitos.containsAll(a.getValue())) {
+                comValorCerto++;
+            } else {
+                System.out.println("valor errado: " + a.getKey() + " " + a.getValue());
+            }
+        }
+        for (String chave : esperados.keySet()) {
+            if (!achados.containsKey(chave)) {
+                System.out.println("nao achou: " + chave);
+            }
+        }
+
+        double precisao = (double) certos / achados.size();
+        double revocacao = (double) certos / esperados.size();
+        double valorCerto = (double) comValorCerto / certos;
+        System.out.printf("precisao %d/%d = %.2f | revocacao %d/%d = %.2f | valor certo %d/%d = %.2f%n",
+                certos, achados.size(), precisao, certos, esperados.size(), revocacao,
+                comValorCerto, certos, valorCerto);
+        assertTrue(precisao >= PRECISAO_MINIMA, "precisao caiu: " + precisao);
+        assertTrue(revocacao >= REVOCACAO_MINIMA, "revocacao caiu: " + revocacao);
+        assertTrue(valorCerto >= VALOR_CERTO_MINIMO, "acerto de valor caiu: " + valorCerto);
+    }
+
+    private static String lerGabarito() throws IOException {
+        try (InputStream entrada = TestesQualidade.class.getResourceAsStream("/gabarito.csv")) {
+            return new String(entrada.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+}
