@@ -4,29 +4,42 @@
     -fx-background-color: -color-bg-subtle;
     -fx-border-color: -color-border-default;
     -fx-border-width: 0 1 0 0;
-    -fx-padding: 20 14 16 14;
+    -fx-padding: 18 12 14 12;
 }
 .marca { -fx-font-size: 18px; -fx-font-weight: bold; }
 .nav {
     -fx-background-color: transparent;
     -fx-background-radius: 8;
     -fx-alignment: CENTER_LEFT;
-    -fx-padding: 9 14;
+    -fx-padding: 9 12;
     -fx-cursor: hand;
+    -fx-graphic-text-gap: 12;
 }
 .nav:hover { -fx-background-color: -color-bg-inset; }
+/* contorno so para quem navega pelo teclado, para nao parecer uma segunda selecao */
+.nav:focus-visible { -fx-border-color: -color-accent-emphasis; -fx-border-radius: 8; }
+.nav:focused { -fx-background-insets: 0; }
 .nav:selected {
     -fx-background-color: -color-accent-subtle;
     -fx-text-fill: -color-accent-fg;
     -fx-font-weight: bold;
 }
+.icone { -fx-fill: -color-fg-muted; }
+.nav:selected .icone { -fx-fill: -color-accent-fg; }
 
 .cabecalho {
-    -fx-padding: 16 24;
+    -fx-padding: 14 24 12 24;
     -fx-border-color: -color-border-default;
     -fx-border-width: 0 0 1 0;
 }
 .pagina { -fx-background-color: -color-bg-default; }
+
+.barra-filtros {
+    -fx-padding: 10 24;
+    -fx-background-color: -color-bg-subtle;
+    -fx-border-color: -color-border-default;
+    -fx-border-width: 0 0 1 0;
+}
 
 .sub { -fx-text-fill: -color-fg-muted; }
 
@@ -35,11 +48,21 @@
     -fx-border-color: -color-border-default;
     -fx-border-radius: 10;
     -fx-background-radius: 10;
-    -fx-padding: 14 18;
+    -fx-padding: 14 16;
 }
+.tile { -fx-cursor: hand; }
+.tile:hover { -fx-border-color: -color-accent-emphasis; -fx-background-color: -color-bg-subtle; }
+.tile:focus-visible { -fx-border-color: -color-accent-emphasis; -fx-border-width: 2; }
 .tile-numero { -fx-font-size: 26px; -fx-font-weight: bold; }
-.tile-nome { -fx-text-fill: -color-fg-muted; }
+.tile-acao { -fx-text-fill: -color-accent-fg; -fx-font-size: 12px; -fx-padding: 6 0 0 0; }
 .cartao-titulo { -fx-font-weight: bold; -fx-font-size: 14px; }
+.valor-grande { -fx-font-size: 28px; -fx-font-weight: bold; }
+
+.faixa-aviso { -fx-background-color: -color-warning-subtle; -fx-border-color: -color-warning-muted; }
+.borda-aviso  { -fx-border-width: 1 1 1 4; -fx-border-color: -color-border-default -color-border-default -color-border-default -color-warning-emphasis; }
+.borda-ok     { -fx-border-width: 1 1 1 4; -fx-border-color: -color-border-default -color-border-default -color-border-default -color-accent-emphasis; }
+.borda-neutra { -fx-border-width: 1 1 1 4; -fx-border-color: -color-border-default -color-border-default -color-border-default -color-fg-subtle; }
+.borda-ruim   { -fx-border-width: 1 1 1 4; -fx-border-color: -color-border-default -color-border-default -color-border-default -color-danger-emphasis; }
 
 .chip {
     -fx-background-radius: 20;
@@ -50,9 +73,31 @@
 .chip-ok    { -fx-background-color: -color-success-subtle; -fx-text-fill: -color-success-fg; }
 .chip-aviso { -fx-background-color: -color-warning-subtle; -fx-text-fill: -color-warning-fg; }
 .chip-ruim  { -fx-background-color: -color-danger-subtle;  -fx-text-fill: -color-danger-fg; }
-.chip-neutro{ -fx-background-color: -color-bg-inset;       -fx-text-fill: -color-fg-muted; }
+.chip-neutro{ -fx-background-color: -color-bg-inset;       -fx-text-fill: -color-fg-default; }
 
 .ficha-rotulo { -fx-text-fill: -color-fg-muted; }
 .ficha-valor  { -fx-font-weight: bold; }
 
-.chart-bar { -fx-bar-fill: -color-accent-emphasis; }
+.trecho { -fx-fill: -color-fg-default; }
+.trecho-destaque { -fx-fill: -color-accent-fg; -fx-underline: true; }
+
+/* barras dos graficos: um so tom, porque e uma so medida */
+.linha-barra { -fx-background-color: transparent; -fx-padding: 5 8; -fx-background-radius: 6; -fx-cursor: hand; }
+.linha-barra:hover, .linha-barra:focus-visible { -fx-background-color: -color-bg-subtle; }
+.barra-cheia { -fx-background-color: -color-accent-emphasis; -fx-background-radius: 0 4 4 0; }
+
+.faixa-aceito    { -fx-background-color: -color-success-emphasis; }
+.faixa-duvidoso  { -fx-background-color: -color-warning-emphasis; }
+.faixa-rejeitado { -fx-background-color: -color-danger-emphasis; }
+
+.table-view .table-cell { -fx-alignment: CENTER_LEFT; }
+
+/* notebook comum (por exemplo 1366x768): menos folga para sobrar espaco para o conteudo */
+.compacta .cabecalho { -fx-padding: 8 20 6 20; }
+.compacta .barra-filtros { -fx-padding: 6 20; }
+.compacta .lateral { -fx-padding: 12 10 10 10; }
+.compacta .nav { -fx-padding: 7 12; }
+.compacta .cartao { -fx-padding: 10 14; }
+.compacta .tile { -fx-padding: 10 14; }
+.compacta .tile-numero { -fx-font-size: 23px; }
+.compacta .valor-grande { -fx-font-size: 24px; }

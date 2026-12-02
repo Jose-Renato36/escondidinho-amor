@@ -5,98 +5,154 @@ import atlantafx.base.theme.PrimerDark;
 import atlantafx.base.theme.PrimerLight;
 import atlantafx.base.theme.Styles;
 import diarios.Aplicacao;
+import diarios.analise.Rotulos;
 import diarios.empresas.ClienteBrasilApi;
 import diarios.empresas.ServicoEmpresas;
+import diarios.modelo.Contrato;
 import diarios.persistencia.Banco;
 import diarios.servidor.Servidor;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import javafx.application.Application;
 import javafx.concurrent.Task;
-import javafx.geometry.Insets;
+import javafx.geometry.Rectangle2D;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.SVGPath;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
 
 /**
  * Janela desktop (JavaFX). Usa a mesma Aplicacao do painel web: a logica de leitura,
  * analise e coleta nao foi duplicada, so ganhou outra tela.
  */
-public class Janela extends Application {
+public class Janela extends Application implements Navegador {
 
     private static final int PORTA_WEB = 8080;
+
+    // desenhos simples de 16x16 para reconhecer cada tela de relance
+    private static final String ICONE_INICIO = "M8 1 L15 7 H13 V15 H9.5 V10.5 H6.5 V15 H3 V7 H1 Z";
+    private static final String ICONE_CONTRATOS = "M3 1 H10 L13 4 V15 H3 Z M5 7 H11 V8.5 H5 Z M5 10.5 H11 V12 H5 Z";
+    private static final String ICONE_EMPRESAS = "M2 15 V2 H9 V6 H14 V15 Z M4 4 H7 V5.5 H4 Z M4 7.5 H7 V9 H4 Z M4 11 H7 V12.5 H4 Z M10.5 8 H12.5 V9.5 H10.5 Z M10.5 11 H12.5 V12.5 H10.5 Z";
+    private static final String ICONE_ATOS = "M1 3 H15 V5 H1 Z M1 7 H15 V9 H1 Z M1 11 H10 V13 H1 Z";
+    private static final String ICONE_NORMAS = "M7 1 H9 V3 H14 V4.5 H9 V13 H12 V15 H4 V13 H7 V4.5 H2 V3 H7 Z M0 10 L3 5 L6 10 Z M10 10 L13 5 L16 10 Z";
+    private static final String ICONE_GRAFICOS = "M1 15 V8 H4 V15 Z M6.5 15 V1 H9.5 V15 Z M12 15 V5 H15 V15 Z";
+    private static final String ICONE_BUSCAR = "M7 1 H9 V8 L11.5 5.5 L13 7 L8 12 L3 7 L4.5 5.5 L7 8 Z M2 13 H14 V15 H2 Z";
+    private static final String ICONE_AJUDA = "M8 0 A8 8 0 1 0 8.01 0 Z M7 11 H9 V13 H7 Z M5 6 C5 2 11 2 11 6 C11 8 9 8 9 10 H7 C7 7.5 9 7.500 9 6 C9 4.500 7 4.500 7 6 Z";
 
     private final Aplicacao app = new Aplicacao();
     private final ArrayList<Aba> abas = new ArrayList<>();
     private Banco banco;
     private Servidor servidorWeb;
 
-    private final Label status = new Label("lendo os diários da pasta…");
+    private AbaContratos contratos;
+    private AbaEmpresas empresas;
+    private AbaAtos atos;
+    private AbaColeta coleta;
+    private AbaGraficos graficos;
+    private Acervo acervo;
+    private BarraDeFiltros filtros;
+
+    private final Label status = new Label();
+    private final ProgressIndicator girando = new ProgressIndicator();
     private final Label tituloDaPagina = new Label();
+    private final Label descricaoDaPagina = new Label();
     private final StackPane area = new StackPane();
     private final ToggleGroup menu = new ToggleGroup();
+    private Aba atual;
+    private boolean carregado = false;
+    private java.util.List<diarios.modelo.Diario> mostrados = null; // o que as telas exibem
 
     @Override
     public void start(Stage palco) {
         abrirBanco();
         setUserAgentStylesheet(new PrimerLight().getUserAgentStylesheet());
+        Rotulos.conhecer(app.getFontes().todas());
 
-        abas.add(new AbaResumo(app));
-        abas.add(new AbaGraficos(banco));
-        abas.add(new AbaAtos(app));
-        abas.add(new AbaContratos(app));
-        abas.add(new AbaEmpresas(app, new ServicoEmpresas(banco, new ClienteBrasilApi())));
-        abas.add(new AbaNormas(app));
-        abas.add(new AbaColeta(app, this::reprocessarSemLer));
+        ServicoEmpresas servico = new ServicoEmpresas(banco, new ClienteBrasilApi());
+        acervo = new Acervo(app, servico);
+        filtros = new BarraDeFiltros(app, acervo, this::atualizarTelas);
+        graficos = new AbaGraficos(banco, acervo, this);
+        contratos = new AbaContratos(app, acervo, this);
+        empresas = new AbaEmpresas(app, servico, acervo, this);
+        atos = new AbaAtos(app, acervo);
+        coleta = new AbaColeta(app, this::reprocessarSemLer);
+
+        abas.add(new AbaResumo(app, acervo, this));
+        abas.add(contratos);
+        abas.add(empresas);
+        abas.add(atos);
+        abas.add(new AbaNormas(acervo, this));
+        abas.add(graficos);
+        abas.add(coleta);
+        abas.add(new AbaAjuda());
 
         BorderPane raiz = new BorderPane();
         raiz.setLeft(montarLateral());
         raiz.setCenter(montarPagina());
 
-        Scene cena = new Scene(raiz, 1240, 800);
+        Rectangle2D util = Screen.getPrimary().getVisualBounds();
+        TamanhoDaJanela tamanho = TamanhoDaJanela.para(util.getWidth(), util.getHeight());
+        if (tamanho.isMaximizada()) {
+            raiz.getStyleClass().add("compacta");
+        }
+        Scene cena = new Scene(raiz, tamanho.getLargura(), tamanho.getAltura());
         cena.getStylesheets().add(Estilo.css());
-        palco.setTitle("Diários Oficiais — análise de atos municipais");
-        palco.setMinWidth(980);
-        palco.setMinHeight(620);
+        registrarAtalhos(cena);
+        palco.setTitle("Diários Oficiais — o que as prefeituras publicaram");
+        palco.setMinWidth(tamanho.getLarguraMinima());
+        palco.setMinHeight(tamanho.getAlturaMinima());
         palco.setScene(cena);
+        palco.setMaximized(tamanho.isMaximizada());
         palco.show();
+        // uma busca feita pelo navegador muda os dados: ao voltar para a janela, redesenha
+        palco.focusedProperty().addListener((o, antes, focada) -> {
+            if (focada && carregado && !app.isOcupado() && app.getDiarios() != mostrados) {
+                reprocessarSemLer();
+            }
+        });
 
-        ((ToggleButton) menu.getToggles().get(0)).fire();
-        executar("lendo e interpretando os diários da pasta…", true);
+        irPara(abas.get(0));
+        executar("Lendo os diários…", true);
     }
 
     private VBox montarLateral() {
         Label marca = new Label("Diários Oficiais");
         marca.getStyleClass().add("marca");
-        Label sub = new Label("atos municipais, lidos por regra");
+        Label sub = new Label("gastos e normas das cidades");
         sub.getStyleClass().addAll("sub", Styles.TEXT_SMALL);
 
-        VBox lateral = new VBox(4, marca, sub, espaco(14));
+        VBox lateral = new VBox(3, marca, sub, espaco(14));
         lateral.getStyleClass().add("lateral");
-        lateral.setPrefWidth(230);
-        lateral.setMinWidth(230);
+        lateral.setPrefWidth(214);
+        lateral.setMinWidth(214);
 
-        for (Aba aba : abas) {
-            ToggleButton item = new ToggleButton(aba.getTitulo());
+        String[] icones = {ICONE_INICIO, ICONE_CONTRATOS, ICONE_EMPRESAS, ICONE_ATOS, ICONE_NORMAS,
+            ICONE_GRAFICOS, ICONE_BUSCAR, ICONE_AJUDA};
+        for (int i = 0; i < abas.size(); i++) {
+            Aba aba = abas.get(i);
+            ToggleButton item = new ToggleButton(aba.getTitulo(), icone(icones[i]));
             item.getStyleClass().add("nav");
             item.setMaxWidth(Double.MAX_VALUE);
             item.setToggleGroup(menu);
-            item.setOnAction(e -> {
-                if (!item.isSelected()) {
-                    item.setSelected(true); // clicar no item ja marcado nao desmarca
-                }
-                mostrar(aba);
-            });
+            item.setUserData(aba);
+            item.setOnAction(e -> irPara(aba));
+            Estilo.dica(item, aba.getDescricao() + "  (Ctrl+" + (i + 1) + ")");
             lateral.getChildren().add(item);
         }
 
@@ -107,39 +163,131 @@ public class Janela extends Application {
         escuro.selectedProperty().addListener((o, antes, agora) -> setUserAgentStylesheet(
                 agora ? new PrimerDark().getUserAgentStylesheet() : new PrimerLight().getUserAgentStylesheet()));
 
-        Button web = new Button("Abrir painel web");
+        Button web = Estilo.botao("Abrir no navegador", this::abrirPainelWeb);
         web.setMaxWidth(Double.MAX_VALUE);
-        web.getStyleClass().add(Styles.BUTTON_OUTLINED);
-        web.setOnAction(e -> abrirPainelWeb());
 
         lateral.getChildren().addAll(folga, escuro, espaco(6), web);
         return lateral;
     }
 
+    private static Node icone(String desenho) {
+        SVGPath p = new SVGPath();
+        p.setContent(desenho);
+        p.setFillRule(javafx.scene.shape.FillRule.EVEN_ODD);
+        p.getStyleClass().add("icone");
+        StackPane caixa = new StackPane(p);
+        caixa.setMinSize(18, 18);
+        caixa.setPrefSize(18, 18);
+        return caixa;
+    }
+
     private BorderPane montarPagina() {
-        tituloDaPagina.getStyleClass().add(Styles.TITLE_2);
-        status.getStyleClass().add("sub");
-        Region folga = new Region();
-        HBox.setHgrow(folga, Priority.ALWAYS);
-        HBox cabecalho = new HBox(12, tituloDaPagina, folga, status);
+        tituloDaPagina.getStyleClass().add(Styles.TITLE_3);
+        descricaoDaPagina.getStyleClass().add("sub");
+        descricaoDaPagina.setWrapText(true);
+        status.getStyleClass().addAll("sub", Styles.TEXT_SMALL);
+        status.setMinWidth(Region.USE_PREF_SIZE);
+        girando.setPrefSize(18, 18);
+        girando.managedProperty().bind(girando.visibleProperty());
+
+        VBox titulos = new VBox(2, tituloDaPagina, descricaoDaPagina);
+        HBox.setHgrow(titulos, Priority.ALWAYS);
+        HBox andamento = new HBox(8, girando, status);
+        andamento.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
+        HBox cabecalho = new HBox(16, titulos, andamento);
         cabecalho.getStyleClass().add("cabecalho");
         cabecalho.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
 
         area.getStyleClass().add("pagina");
         BorderPane pagina = new BorderPane(area);
-        pagina.setTop(cabecalho);
+        filtros.managedProperty().bind(filtros.visibleProperty());
+        pagina.setTop(new VBox(cabecalho, filtros));
         return pagina;
     }
 
-    private void mostrar(Aba aba) {
+    private void registrarAtalhos(Scene cena) {
+        KeyCode[] numeros = {KeyCode.DIGIT1, KeyCode.DIGIT2, KeyCode.DIGIT3, KeyCode.DIGIT4,
+            KeyCode.DIGIT5, KeyCode.DIGIT6, KeyCode.DIGIT7, KeyCode.DIGIT8};
+        for (int i = 0; i < abas.size() && i < numeros.length; i++) {
+            Aba aba = abas.get(i);
+            cena.getAccelerators().put(new KeyCodeCombination(numeros[i], KeyCombination.SHORTCUT_DOWN),
+                    () -> irPara(aba));
+        }
+        cena.getAccelerators().put(new KeyCodeCombination(KeyCode.F, KeyCombination.SHORTCUT_DOWN), () -> {
+            if (atual != null) {
+                atual.focarBusca();
+            }
+        });
+    }
+
+    /** Troca de tela e mantem o menu marcando onde a pessoa esta, venha ela de onde vier. */
+    private void irPara(Aba aba) {
+        atual = aba;
+        for (javafx.scene.control.Toggle t : menu.getToggles()) {
+            if (t.getUserData() == aba) {
+                t.setSelected(true);
+            }
+        }
+        filtros.setVisible(aba != coleta && !(aba instanceof AbaAjuda));
         tituloDaPagina.setText(aba.getTitulo());
-        area.getChildren().setAll(aba.getConteudo());
+        descricaoDaPagina.setText(aba.getDescricao());
+        if (carregado || aba instanceof AbaAjuda) {
+            area.getChildren().setAll(aba.getConteudo());
+        } else {
+            area.getChildren().setAll(Estilo.vazio("Lendo os diários…", "Isso leva alguns segundos.", null));
+        }
+    }
+
+    @Override
+    public void abrirContratos(Contrato selecionado) {
+        irPara(contratos);
+        if (selecionado != null) {
+            contratos.selecionar(selecionado);
+        }
+    }
+
+    @Override
+    public void abrirEmpresas(String cnpj) {
+        irPara(empresas);
+        if (cnpj != null) {
+            empresas.selecionar(cnpj);
+        }
+    }
+
+    @Override
+    public void abrirAtos(String identidade) {
+        irPara(atos);
+        if (identidade != null) {
+            atos.selecionar(identidade);
+        }
+    }
+
+    @Override
+    public void abrirColeta(String uf) {
+        irPara(coleta);
+        coleta.mostrarEstado(uf);
+    }
+
+    @Override
+    public void filtrarEstado(String uf) {
+        filtros.escolherEstado(uf);
+    }
+
+    @Override
+    public void limparFiltros() {
+        filtros.limparTudo();
+    }
+
+    /** O filtro mudou: todas as telas se redesenham com o novo recorte. */
+    private void atualizarTelas() {
+        for (Aba a : abas) {
+            a.atualizar();
+        }
     }
 
     private static Region espaco(double altura) {
         Region r = new Region();
         r.setMinHeight(altura);
-        r.setPadding(new Insets(0));
         return r;
     }
 
@@ -158,45 +306,71 @@ public class Janela extends Application {
 
     /** A coleta ja processou a pasta sozinha; aqui so grava no banco e redesenha. */
     private void reprocessarSemLer() {
-        executar("atualizando o banco e as telas…", false);
+        executar("Atualizando as telas…", false);
     }
 
     /** Roda o trabalho pesado fora da thread da interface e so depois mexe nas telas. */
     private void executar(String mensagem, boolean lerPasta) {
         status.setText(mensagem);
+        girando.setVisible(true);
         Task<Void> tarefa = new Task<>() {
             @Override
-            protected Void call() throws Exception {
+            protected Void call() {
                 if (lerPasta) {
                     app.processarPasta();
                 }
-                banco.salvar(app.getDiarios(), app.getPainel(), app.getGrafo());
                 return null;
             }
         };
         tarefa.setOnSucceeded(e -> {
-            for (Aba a : abas) {
-                a.atualizar();
-            }
-            status.setText(app.getCobertura().getTotalAtos() + " atos · "
-                    + app.getPainel().getContratos().size() + " contratações · atualizado em "
-                    + app.getUltimoProcessamento());
+            Rotulos.conhecer(app.getFontes().todas());
+            acervo.recarregar();
+            carregado = true;
+            mostrados = app.getDiarios();
+            empresas.esquecerFichas(); // consultas feitas no navegador passam a aparecer
+            filtros.recarregar(); // redesenha todas as telas
+            irPara(atual);
+            girando.setVisible(false);
+            status.setText("Atualizado em " + Rotulos.dataHora(app.getUltimoProcessamento()));
+            guardarNoBanco();
         });
         tarefa.setOnFailed(e -> {
-            status.setText("erro: " + tarefa.getException().getMessage());
-            new Alert(Alert.AlertType.ERROR, String.valueOf(tarefa.getException())).show();
+            girando.setVisible(false);
+            status.setText("Não foi possível ler os diários");
+            Alert erro = new Alert(Alert.AlertType.ERROR,
+                    "Feche o programa e abra de novo. Se o erro continuar, envie esta mensagem ao grupo:\n\n"
+                    + tarefa.getException());
+            erro.setHeaderText("Não foi possível ler os diários");
+            erro.show();
         });
         Thread t = new Thread(tarefa, "processamento");
         t.setDaemon(true);
         t.start();
     }
 
+    /** Grava depois que a tela ja apareceu: a pessoa nao espera o disco. So os graficos usam o banco. */
+    private void guardarNoBanco() {
+        Task<Void> gravacao = new Task<>() {
+            @Override
+            protected Void call() throws SQLException {
+                banco.salvar(app.getDiarios(), app.getPainel(), app.getGrafo());
+                return null;
+            }
+        };
+        gravacao.setOnSucceeded(e -> graficos.atualizar());
+        gravacao.setOnFailed(e -> status.setText("Gráficos indisponíveis: não consegui gravar o banco"));
+        Thread t = new Thread(gravacao, "banco");
+        t.setDaemon(true);
+        t.start();
+    }
+
     private void abrirPainelWeb() {
         if (servidorWeb == null) {
-            servidorWeb = new Servidor(app);
+            servidorWeb = new Servidor(app, banco);
             if (!servidorWeb.iniciar(PORTA_WEB)) {
                 servidorWeb = null;
-                new Alert(Alert.AlertType.ERROR, "Não consegui abrir o painel web.").show();
+                new Alert(Alert.AlertType.ERROR, "Não consegui abrir o painel no navegador. "
+                        + "Talvez o programa já esteja aberto em outra janela.").show();
                 return;
             }
         }

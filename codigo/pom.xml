@@ -99,6 +99,14 @@
                 <version>0.0.8</version>
                 <configuration>
                     <mainClass>diarios.desktop.Janela</mainClass>
+                    <!-- programa pequeno: coletor de lixo simples e memoria devolvida ao Windows -->
+                    <options>
+                        <option>-XX:+UseSerialGC</option>
+                        <option>-Xms16m</option>
+                        <option>-Xmx768m</option>
+                        <option>-XX:MinHeapFreeRatio=15</option>
+                        <option>-XX:MaxHeapFreeRatio=35</option>
+                    </options>
                     <!-- como nos testes: o programa le dados/ a partir da raiz do repositorio -->
                     <workingDirectory>${project.basedir}/..</workingDirectory>
                 </configuration>

@@ -1,18 +1,23 @@
 package diarios.desktop;
 
 import diarios.Aplicacao;
+import diarios.analise.Assunto;
+import diarios.analise.Rotulos;
+import diarios.etapas.Privacidade;
+import diarios.extratores.Extrator;
 import diarios.modelo.Ato;
 import diarios.modelo.Decisao;
 import diarios.modelo.Diario;
 import diarios.modelo.Fato;
-import diarios.analise.Assunto;
+import diarios.modelo.TipoFato;
 import java.util.ArrayList;
-import javafx.scene.Node;
+import java.util.List;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
 import javafx.geometry.Insets;
+import javafx.scene.Node;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -22,79 +27,95 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TitledPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
-/** Todos os atos, com filtro por texto, decisao e municipio, e o detalhe do ato selecionado. */
+/** Todos os atos, com busca e filtros, e o detalhe do ato escolhido: resumo primeiro, texto depois. */
 public class AbaAtos implements Aba {
 
-    private static final String TODOS = "(todos)";
+    private static final String TITULO = "Atos publicados";
+    private static final String TODOS_ASSUNTOS = "Todos os assuntos";
+    private static final String TODAS_SITUACOES = "Qualquer situação";
 
     private final Aplicacao app;
-    private static final String TITULO = "Atos";
-
-    private Node conteudo;
+    private final Acervo acervo;
     private final ObservableList<Ato> todos = FXCollections.observableArrayList();
     private final FilteredList<Ato> filtrados = new FilteredList<>(todos, a -> true);
     private final TableView<Ato> tabela = new TableView<>();
-    private final TextField busca = new TextField();
-    private final ComboBox<String> decisao = new ComboBox<>();
-    private final ComboBox<String> municipio = new ComboBox<>();
+    private final TextField busca = Estilo.busca("Buscar uma palavra no título ou no texto");
+    private final ComboBox<String> assunto = new ComboBox<>();
+    private final ComboBox<String> situacao = new ComboBox<>();
     private final Label contagem = new Label();
     private final VBox detalhe = new VBox(12);
+    private final Node conteudo;
 
-    public AbaAtos(Aplicacao app) {
+    AbaAtos(Aplicacao app, Acervo acervo) {
         this.app = app;
+        this.acervo = acervo;
 
-        busca.setPromptText("filtrar por palavra no título ou no texto");
-        HBox.setHgrow(busca, Priority.ALWAYS);
-        decisao.setItems(FXCollections.observableArrayList(TODOS, Decisao.ACEITO.name(), Decisao.DUVIDOSO.name(),
-                Decisao.REJEITADO.name()));
-        decisao.setValue(TODOS);
-        municipio.setValue(TODOS);
-        busca.textProperty().addListener((o, a, b) -> aplicarFiltro());
-        decisao.valueProperty().addListener((o, a, b) -> aplicarFiltro());
-        municipio.valueProperty().addListener((o, a, b) -> aplicarFiltro());
-        HBox barra = new HBox(8, busca, new Label("decisão"), decisao, new Label("município"),
-                municipio, contagem);
-        barra.setPadding(new Insets(10));
+        assunto.setItems(FXCollections.observableArrayList(TODOS_ASSUNTOS,
+                Rotulos.assunto(Assunto.CONTRATACAO), Rotulos.assunto(Assunto.LICITACAO),
+                Rotulos.assunto(Assunto.PESSOAL), Rotulos.assunto(Assunto.NORMA),
+                Rotulos.assunto(Assunto.ORCAMENTO), Rotulos.assunto(Assunto.NOTIFICACAO),
+                Rotulos.assunto(Assunto.OUTRO)));
+        situacao.setItems(FXCollections.observableArrayList(TODAS_SITUACOES,
+                Rotulos.situacao(Decisao.ACEITO), Rotulos.situacao(Decisao.DUVIDOSO),
+                Rotulos.situacao(Decisao.REJEITADO)));
+        limparFiltros();
+        Estilo.aoDigitar(busca, this::filtrar);
+        assunto.valueProperty().addListener((o, a, b) -> filtrar());
+        situacao.valueProperty().addListener((o, a, b) -> filtrar());
 
-        montarColunas();
+        HBox linhaBusca = new HBox(8, busca);
+        FlowPane filtros = new FlowPane(8, 8, assunto, situacao,
+                Estilo.botao("Limpar", this::limparFiltros));
+        contagem.getStyleClass().add("sub");
+        VBox barra = new VBox(8, linhaBusca, filtros, contagem);
+        barra.setPadding(new Insets(12));
+
+        montarTabela();
+        VBox.setVgrow(tabela, Priority.ALWAYS);
+        VBox esquerda = new VBox(barra, tabela);
+
+        detalhe.setPadding(new Insets(18));
+        ScrollPane rolagem = new ScrollPane(detalhe);
+        rolagem.setFitToWidth(true);
+        mostrar(null);
+
+        SplitPane divisao = new SplitPane(esquerda, rolagem);
+        divisao.setDividerPositions(0.6);
+        conteudo = divisao;
+    }
+
+    private void montarTabela() {
+        Tabelas.preparar(tabela, Estilo.vazio("Nenhum ato encontrado",
+                "Tente outra palavra ou limpe os filtros.", Estilo.botao("Limpar filtros", this::limparFiltros)));
+        TableColumn<Ato, String> titulo = Tabelas.duasLinhas("Publicação", 300,
+                a -> a.getTitulo(),
+                a -> Rotulos.municipio(a.getMunicipio()) + " · " + Rotulos.data(a.getDataDiario()));
+        TableColumn<Ato, String> sobre = Tabelas.texto("Assunto", 105, a -> Rotulos.assunto(Assunto.de(a)));
+        sobre.setMinWidth(100);
+        sobre.setMaxWidth(120);
+        TableColumn<Ato, String> leitura = Tabelas.texto("Situação", 105, a -> a.getDecisao().name());
+        leitura.setMinWidth(105);
+        leitura.setMaxWidth(120);
+        leitura.setCellFactory(c -> new TableCell<>() {
+            @Override
+            protected void updateItem(String item, boolean vazio) {
+                super.updateItem(item, vazio);
+                setGraphic(vazio || item == null ? null : Estilo.chipDaSituacao(Decisao.valueOf(item)));
+            }
+        });
+        tabela.getColumns().addAll(List.of(titulo, sobre, leitura));
+        // a publicacao e o que se le primeiro e fica com toda a largura que sobrar
+        tabela.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         SortedList<Ato> ordenados = new SortedList<>(filtrados);
         ordenados.comparatorProperty().bind(tabela.comparatorProperty());
         tabela.setItems(ordenados);
         tabela.getSelectionModel().selectedItemProperty().addListener((o, a, b) -> mostrar(b));
-
-        detalhe.setPadding(new Insets(16));
-        ScrollPane rolagemDoDetalhe = new ScrollPane(detalhe);
-        rolagemDoDetalhe.setFitToWidth(true);
-        mostrar(null);
-
-        SplitPane divisao = new SplitPane(tabela, rolagemDoDetalhe);
-        divisao.setOrientation(javafx.geometry.Orientation.VERTICAL);
-        divisao.setDividerPositions(0.42);
-        VBox.setVgrow(divisao, Priority.ALWAYS);
-        conteudo = new VBox(barra, divisao);
-    }
-
-    private void montarColunas() {
-        TableColumn<Ato, String> cMun = Tabelas.texto("Município", 125, Ato::getMunicipio);
-        TableColumn<Ato, String> cData = Tabelas.texto("Data", 105, Ato::getDataDiario);
-        TableColumn<Ato, String> cEsp = Tabelas.texto("Espécie", 120, Ato::getEspecie);
-        TableColumn<Ato, String> cNum = Tabelas.texto("Nº", 70, Ato::getNumero);
-        TableColumn<Ato, String> cDec = Tabelas.<Ato>texto("Decisão", 100, a -> a.getDecisao().name());
-        cDec.setCellFactory(c -> new TableCell<>() {
-            @Override
-            protected void updateItem(String item, boolean vazio) {
-                super.updateItem(item, vazio);
-                setText(vazio ? null : item);
-                setStyle(vazio ? "" : "-fx-text-fill: " + Estilo.corDaDecisao(Decisao.valueOf(item)) + "; -fx-font-weight: bold;");
-            }
-        });
-        TableColumn<Ato, String> cTit = Tabelas.<Ato>texto("Título", 520, a -> Estilo.cortar(a.getTitulo(), 140));
-        tabela.getColumns().addAll(java.util.List.of(cMun, cData, cEsp, cNum, cDec, cTit));
     }
 
     @Override
@@ -103,130 +124,138 @@ public class AbaAtos implements Aba {
     }
 
     @Override
+    public String getDescricao() {
+        return "Cada publicação do diário, com um resumo em frase simples e o texto original.";
+    }
+
+    @Override
     public Node getConteudo() {
         return conteudo;
     }
 
     @Override
-    public void atualizar() {
-        ArrayList<Ato> lista = new ArrayList<>();
-        ArrayList<String> municipios = new ArrayList<>();
-        municipios.add(TODOS);
-        for (Diario d : app.getDiarios()) {
-            lista.addAll(d.getAtos());
-            if (!d.getAtos().isEmpty() && !municipios.contains(d.getMunicipio())) {
-                municipios.add(d.getMunicipio());
-            }
-        }
-        String escolhido = municipio.getValue();
-        todos.setAll(lista);
-        municipio.setItems(FXCollections.observableArrayList(municipios));
-        municipio.setValue(municipios.contains(escolhido) ? escolhido : TODOS);
-        aplicarFiltro();
+    public void focarBusca() {
+        busca.requestFocus();
     }
 
-    private void aplicarFiltro() {
-        String palavra = busca.getText() == null ? "" : busca.getText().trim().toLowerCase();
-        String dec = decisao.getValue();
-        String mun = municipio.getValue();
+    @Override
+    public void atualizar() {
+        ArrayList<Ato> lista = new ArrayList<>();
+        for (Diario d : acervo.visao().getDiarios()) {
+            lista.addAll(d.getAtos());
+        }
+        todos.setAll(lista);
+        filtrar();
+        if (tabela.getSelectionModel().getSelectedItem() == null && !tabela.getItems().isEmpty()) {
+            tabela.getSelectionModel().select(0);
+        }
+    }
+
+    /** Vindo de outra tela: limpa os filtros para o ato aparecer e o seleciona. */
+    void selecionar(String identidade) {
+        limparFiltros();
+        Ato a = acervo.ato(identidade);
+        if (a != null) {
+            tabela.getSelectionModel().select(a);
+            tabela.scrollTo(a);
+            mostrar(a);
+        }
+    }
+
+    private void limparFiltros() {
+        busca.clear();
+        assunto.setValue(TODOS_ASSUNTOS);
+        situacao.setValue(TODAS_SITUACOES);
+        filtrar(); // na hora: quem chamou vai procurar o ato na lista
+    }
+
+    private void filtrar() {
+        String[] palavras = Extrator.semAcento(busca.getText().trim().toLowerCase()).split("\\s+");
+        String sobre = assunto.getValue();
+        String leitura = situacao.getValue();
         filtrados.setPredicate(a ->
-                (dec == null || TODOS.equals(dec) || dec.equals(a.getDecisao().name()))
-                && (mun == null || TODOS.equals(mun) || mun.equals(a.getMunicipio()))
-                && (palavra.isEmpty()
-                    || a.getTitulo().toLowerCase().contains(palavra)
-                    || a.getTexto().toLowerCase().contains(palavra)));
-        contagem.setText(filtrados.size() + " de " + todos.size() + " atos");
+                (sobre == null || TODOS_ASSUNTOS.equals(sobre) || sobre.equals(Rotulos.assunto(Assunto.de(a))))
+                && (leitura == null || TODAS_SITUACOES.equals(leitura)
+                    || leitura.equals(Rotulos.situacao(a.getDecisao())))
+                && temTodas(a, palavras));
+        contagem.setText("Mostrando " + filtrados.size() + " de " + Rotulos.plural(todos.size(), "ato", "atos"));
+    }
+
+    /** Sem diferenca de acento ou maiuscula, e com todas as palavras digitadas, em qualquer ordem. */
+    private static boolean temTodas(Ato a, String[] palavras) {
+        for (String p : palavras) {
+            if (!p.isEmpty() && !a.getTextoDeBusca().contains(p)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private void mostrar(Ato a) {
         detalhe.getChildren().clear();
         if (a == null) {
-            Label dica = new Label("Selecione um ato para ver o que ele faz e a prova de cada fato.");
-            dica.getStyleClass().add("sub");
-            detalhe.getChildren().add(dica);
+            detalhe.getChildren().add(Estilo.vazio("Escolha uma publicação",
+                    "O resumo, os dados encontrados e o texto original aparecem aqui.", null));
             return;
         }
-        Label titulo = new Label(a.getTitulo());
+        Label titulo = Estilo.texto(Privacidade.mascararCpf(a.getTitulo()));
         titulo.getStyleClass().add("title-4");
-        titulo.setWrapText(true);
 
-        FlowPane chips = new FlowPane(8, 8);
-        chips.getChildren().addAll(
-                Estilo.chip(a.getDecisao().name(), tipoDoChip(a.getDecisao())),
-                Estilo.chip(a.getEspecie(), "neutro"),
-                Estilo.chip(Assunto.de(a), "neutro"));
+        FlowPane chips = new FlowPane(8, 8,
+                Estilo.chipDaSituacao(a.getDecisao()),
+                Estilo.chip(Rotulos.tipoDeAto(a.getEspecie()), "neutro"),
+                Estilo.chip(Rotulos.assunto(Assunto.de(a)), "neutro"));
 
-        Diario dono = donoDe(a);
+        Diario dono = acervo.diarioDe(a);
         detalhe.getChildren().addAll(titulo, chips,
-                cartao("O que este ato faz", app.leitor().ler(a, a.getDataDiario())),
-                cartao("Decisão do portão", a.getMotivo()),
-                fatos(a, dono),
-                textoDoAto(a));
-    }
-
-    private static String tipoDoChip(Decisao d) {
-        return switch (d) {
-            case ACEITO -> "ok";
-            case DUVIDOSO -> "aviso";
-            case REJEITADO -> "ruim";
-        };
-    }
-
-    private Diario donoDe(Ato a) {
-        for (Diario d : app.getDiarios()) {
-            if (d.getAtos().contains(a)) {
-                return d;
-            }
-        }
-        return null;
-    }
-
-    private static Node cartao(String titulo, String texto) {
-        Label t = new Label(titulo);
-        t.getStyleClass().add("cartao-titulo");
-        Label corpo = new Label(texto);
-        corpo.setWrapText(true);
-        VBox caixa = new VBox(6, t, corpo);
-        caixa.getStyleClass().add("cartao");
-        return caixa;
-    }
-
-    /** Cada fato com o trecho do diario de onde ele saiu: a prova de que nao foi inventado. */
-    private static Node fatos(Ato a, Diario dono) {
-        Label t = new Label("Fatos extraídos (" + a.getFatos().size() + ")");
-        t.getStyleClass().add("cartao-titulo");
-        VBox caixa = new VBox(8, t);
-        caixa.getStyleClass().add("cartao");
-        if (a.getFatos().isEmpty()) {
-            Label vazio = new Label("Nenhum fato extraído.");
-            vazio.getStyleClass().add("sub");
-            caixa.getChildren().add(vazio);
-        }
-        for (Fato f : a.getFatos()) {
-            Label valor = new Label(f.getValor());
-            valor.getStyleClass().add("ficha-valor");
-            HBox linha = new HBox(10, Estilo.chip(f.getTipo().name(), "neutro"), valor);
-            linha.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-            caixa.getChildren().add(linha);
-            if (dono != null) {
-                Label prova = new Label("…" + f.provar(dono.getTextoLimpo(), 60).replace('\n', ' ') + "…");
-                prova.getStyleClass().add("sub");
-                prova.setWrapText(true);
-                caixa.getChildren().add(prova);
-            }
-        }
-        return caixa;
+                Estilo.cartao(Estilo.titulo("Em resumo"),
+                        Estilo.texto(app.leitor().ler(a, a.getDataDiario()))),
+                textoDoAto(a),
+                dados(a, dono),
+                criterio(a));
     }
 
     private static Node textoDoAto(Ato a) {
-        Label t = new Label("Texto do ato");
-        t.getStyleClass().add("cartao-titulo");
-        TextArea texto = new TextArea(a.getTexto());
+        TextArea texto = new TextArea(Privacidade.mascararCpf(a.getTexto()));
         texto.setEditable(false);
         texto.setWrapText(true);
-        texto.setPrefRowCount(10);
-        VBox caixa = new VBox(6, t, texto);
-        caixa.getStyleClass().add("cartao");
-        return caixa;
+        texto.setPrefRowCount(12);
+        return Estilo.cartao(Estilo.titulo("Texto original"), texto);
+    }
+
+    /** Os dados agrupados por tipo, cada um com o trecho de onde saiu: a prova de que nao foi inventado. */
+    private static Node dados(Ato a, Diario dono) {
+        VBox caixa = new VBox(8);
+        for (TipoFato tipo : TipoFato.values()) {
+            ArrayList<Fato> fatos = a.getFatosDoTipo(tipo);
+            if (fatos.isEmpty()) {
+                continue;
+            }
+            VBox lista = new VBox(8);
+            for (Fato f : fatos) {
+                String valor = tipo == TipoFato.REFERENCIA ? Rotulos.norma(f.getValor()) : f.getValor();
+                Label v = Estilo.texto(valor);
+                v.getStyleClass().add("ficha-valor");
+                lista.getChildren().add(v);
+                if (dono != null) {
+                    lista.getChildren().add(Estilo.discreto("…"
+                            + Privacidade.mascararCpf(f.provar(dono.getTextoLimpo(), 60)) + "…"));
+                }
+            }
+            TitledPane grupo = new TitledPane(Rotulos.tipoDeFato(tipo) + " (" + fatos.size() + ")", lista);
+            grupo.setExpanded(tipo == TipoFato.VALOR || tipo == TipoFato.CNPJ);
+            grupo.setAnimated(false);
+            caixa.getChildren().add(grupo);
+        }
+        if (caixa.getChildren().isEmpty()) {
+            caixa.getChildren().add(Estilo.discreto("Nenhum dado encontrado neste ato."));
+        }
+        return Estilo.cartao(Estilo.titulo("Dados encontrados"), caixa);
+    }
+
+    private static Node criterio(Ato a) {
+        return Estilo.cartao(Estilo.titulo("Por que \"" + Rotulos.situacao(a.getDecisao()) + "\"?"),
+                Estilo.texto(Rotulos.explicacao(a.getDecisao())),
+                Estilo.discreto("Neste ato: " + a.getMotivo() + "."));
     }
 }

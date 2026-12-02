@@ -1,35 +1,38 @@
 package diarios.desktop;
 
+import diarios.analise.Rotulos;
+import diarios.modelo.Contrato;
 import diarios.modelo.Decisao;
 import diarios.persistencia.Banco;
 import java.sql.SQLException;
-import javafx.scene.Node;
-import javafx.collections.FXCollections;
+import java.util.ArrayList;
 import javafx.geometry.Insets;
-import javafx.scene.chart.BarChart;
-import javafx.scene.chart.CategoryAxis;
-import javafx.scene.chart.NumberAxis;
-import javafx.scene.chart.PieChart;
-import javafx.scene.chart.XYChart;
-import javafx.scene.control.Label;
+import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /** Graficos alimentados por consultas SQL no banco (GROUP BY), nao por lacos em Java. */
 public class AbaGraficos implements Aba {
 
     private static final int FORNECEDORES_NO_GRAFICO = 8;
-
-    private final Banco banco;
     private static final String TITULO = "Gráficos";
 
-    private Node conteudo;
-    private final VBox caixa = new VBox(18);
-    private final Label aviso = new Label();
+    private final Banco banco;
+    private final Acervo acervo;
+    private final Navegador navegador;
+    private final VBox caixa = new VBox(16);
+    private final Node conteudo;
 
-    public AbaGraficos(Banco banco) {
+    AbaGraficos(Banco banco, Acervo acervo, Navegador navegador) {
         this.banco = banco;
-        caixa.setPadding(new Insets(18));
+        this.acervo = acervo;
+        this.navegador = navegador;
+        caixa.setPadding(new Insets(20, 24, 24, 24));
+        caixa.setMaxWidth(1100);
         ScrollPane rolagem = new ScrollPane(caixa);
         rolagem.setFitToWidth(true);
         conteudo = rolagem;
@@ -41,6 +44,11 @@ public class AbaGraficos implements Aba {
     }
 
     @Override
+    public String getDescricao() {
+        return "Compare valores num relance. Passe o mouse numa barra para ver mais.";
+    }
+
+    @Override
     public Node getConteudo() {
         return conteudo;
     }
@@ -49,72 +57,90 @@ public class AbaGraficos implements Aba {
     public void atualizar() {
         caixa.getChildren().clear();
         try {
-            caixa.getChildren().addAll(
-                    titulo("Decisão do portão sobre cada ato"), graficoDeDecisoes(),
-                    titulo("Valor contratado por município (R$ mil)"), graficoPorMunicipio(),
-                    titulo("Maiores fornecedores (R$ mil, somados por CNPJ)"), graficoDeFornecedores());
+            ArrayList<String> onde = acervo.municipiosDaVisao();
+            String de = acervo.periodo().getDe();
+            String ate = acervo.periodo().getAte();
+            if (banco.valorPorMunicipio(onde, de, ate).isEmpty()) {
+                caixa.getChildren().add(Estilo.vazio("Sem contratações para comparar",
+                        "Mude o filtro no alto da tela ou busque mais diários.",
+                        Estilo.botaoPrincipal("Buscar diários", () -> navegador.abrirColeta(acervo.uf()))));
+                return;
+            }
+            caixa.getChildren().addAll(porMunicipio(banco.valorPorMunicipio(onde, de, ate)),
+                    porEmpresa(banco.maioresFornecedores(FORNECEDORES_NO_GRAFICO, onde, de, ate)),
+                    qualidade(banco.atosPorDecisao(onde, de, ate)));
         } catch (SQLException e) {
-            aviso.setText("Não consegui consultar o banco: " + e.getMessage());
-            caixa.getChildren().add(aviso);
+            caixa.getChildren().add(Estilo.vazio("Não consegui montar os gráficos",
+                    "Feche o programa, abra de novo e tente outra vez. Detalhe: " + e.getMessage(), null));
         }
     }
 
-    private static Label titulo(String texto) {
-        Label l = new Label(texto);
-        l.getStyleClass().add("cartao-titulo");
-        return l;
+    private Node porMunicipio(ArrayList<Object[]> linhas) {
+        VBox cartao = cartao("Valor contratado por município", "Soma das contratações encontradas.");
+        double maior = numero(linhas.get(0)[1]);
+        for (Object[] linha : linhas) {
+            int quantas = (int) numero(linha[2]);
+            cartao.getChildren().add(Estilo.barra(Rotulos.municipio(String.valueOf(linha[0])),
+                    Contrato.formatarReal(numero(linha[1])), numero(linha[1]) / maior,
+                    Rotulos.plural(quantas, "contratação", "contratações"), () -> navegador.abrirContratos(null)));
+        }
+        return cartao;
     }
 
-    private PieChart graficoDeDecisoes() throws SQLException {
-        PieChart pizza = new PieChart();
-        for (Object[] linha : banco.atosPorDecisao()) {
-            PieChart.Data fatia = new PieChart.Data(linha[0] + " (" + linha[1] + ")",
-                    ((Number) linha[1]).doubleValue());
-            String cor = Estilo.corDaDecisao(Decisao.valueOf(String.valueOf(linha[0])));
-            fatia.nodeProperty().addListener((o, antigo, no) -> no.setStyle("-fx-pie-color: " + cor + ";"));
-            pizza.getData().add(fatia);
+    private Node porEmpresa(ArrayList<Object[]> linhas) {
+        VBox cartao = cartao("Empresas com maior valor", "Somado por CNPJ. Clique para ver a empresa.");
+        double maior = numero(linhas.get(0)[2]);
+        for (Object[] linha : linhas) {
+            String cnpj = String.valueOf(linha[0]);
+            String lido = linha[1] == null ? null : String.valueOf(linha[1]);
+            cartao.getChildren().add(Estilo.barra(acervo.nomeDaEmpresa(cnpj, lido),
+                    Contrato.formatarReal(numero(linha[2])), numero(linha[2]) / maior,
+                    "CNPJ " + cnpj + " · " + Rotulos.plural((int) numero(linha[3]), "contratação", "contratações"),
+                    () -> navegador.abrirEmpresas(cnpj)));
         }
-        pizza.setLegendVisible(false);
-        pizza.setLabelsVisible(true);
-        pizza.setPrefHeight(280);
-        pizza.setMinHeight(280);
-        return pizza;
+        return cartao;
     }
 
-    private BarChart<String, Number> graficoPorMunicipio() throws SQLException {
-        CategoryAxis x = new CategoryAxis();
-        NumberAxis y = new NumberAxis();
-        BarChart<String, Number> barras = new BarChart<>(x, y);
-        barras.setLegendVisible(false);
-        barras.setCategoryGap(90);
-        XYChart.Series<String, Number> serie = new XYChart.Series<>();
-        for (Object[] linha : banco.valorPorMunicipio()) {
-            serie.getData().add(new XYChart.Data<>(String.valueOf(linha[0]),
-                    ((Number) linha[1]).doubleValue() / 1000.0));
+    /** Uma barra dividida: quanto da leitura e confiavel, com a contagem escrita embaixo. */
+    private Node qualidade(ArrayList<Object[]> linhas) {
+        VBox cartao = cartao("Quanto da leitura é confiável",
+                "Atos marcados como \"Conferir\" têm poucos dados: leia o original antes de usar.");
+        double total = 0;
+        for (Object[] linha : linhas) {
+            total += numero(linha[1]);
         }
-        barras.setData(FXCollections.observableArrayList(java.util.List.of(serie)));
-        barras.setPrefHeight(300);
-        barras.setMinHeight(300);
-        return barras;
+        GridPane faixa = new GridPane();
+        faixa.setHgap(2);
+        GridPane legenda = new GridPane();
+        legenda.setHgap(20);
+        int coluna = 0;
+        for (Object[] linha : linhas) {
+            Decisao d = Decisao.valueOf(String.valueOf(linha[0]));
+            double parte = numero(linha[1]) * 100 / total;
+            ColumnConstraints largura = new ColumnConstraints();
+            largura.setPercentWidth(parte);
+            faixa.getColumnConstraints().add(largura);
+            Region pedaco = new Region();
+            pedaco.getStyleClass().add("faixa-" + d.name().toLowerCase());
+            pedaco.setPrefHeight(18);
+            GridPane.setHgrow(pedaco, Priority.ALWAYS);
+            faixa.add(pedaco, coluna, 0);
+            legenda.add(Estilo.chipDaSituacao(d), coluna, 0);
+            legenda.add(Estilo.discreto(Rotulos.plural((int) numero(linha[1]), "ato", "atos")
+                    + " (" + Math.round(parte) + "%)"), coluna, 1);
+            coluna++;
+        }
+        cartao.getChildren().addAll(faixa, legenda);
+        return cartao;
     }
 
-    private BarChart<Number, String> graficoDeFornecedores() throws SQLException {
-        NumberAxis x = new NumberAxis();
-        CategoryAxis y = new CategoryAxis();
-        BarChart<Number, String> barras = new BarChart<>(x, y);
-        barras.setLegendVisible(false);
-        barras.setCategoryGap(14);
-        XYChart.Series<Number, String> serie = new XYChart.Series<>();
-        java.util.ArrayList<Object[]> linhas = banco.maioresFornecedores(FORNECEDORES_NO_GRAFICO);
-        for (int i = linhas.size() - 1; i >= 0; i--) {
-            Object[] linha = linhas.get(i);
-            String nome = linha[1] == null ? String.valueOf(linha[0]) : String.valueOf(linha[1]);
-            serie.getData().add(new XYChart.Data<>(((Number) linha[2]).doubleValue() / 1000.0,
-                    Estilo.cortar(nome, 34)));
-        }
-        barras.setData(FXCollections.observableArrayList(java.util.List.of(serie)));
-        barras.setPrefHeight(380);
-        barras.setMinHeight(380);
-        return barras;
+    private static VBox cartao(String titulo, String explicacao) {
+        VBox c = Estilo.cartao(Estilo.titulo(titulo), Estilo.discreto(explicacao));
+        c.setSpacing(4);
+        return c;
+    }
+
+    private static double numero(Object valor) {
+        return ((Number) valor).doubleValue();
     }
 }

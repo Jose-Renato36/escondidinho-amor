@@ -6,5 +6,5 @@ if not exist "_sistema\java\bin\java.exe" (
   pause
   exit /b 1
 )
-"_sistema\java\bin\java.exe" -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -jar "_sistema\diarios.jar" %*
+"_sistema\java\bin\java.exe" -XX:+UseSerialGC -Xms16m -Xmx768m -XX:MinHeapFreeRatio=15 -XX:MaxHeapFreeRatio=35 -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -jar "_sistema\diarios.jar" %*
 pause
