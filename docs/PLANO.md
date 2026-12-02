@@ -27,7 +27,7 @@ Há duas interfaces sobre o mesmo núcleo: o painel web e a janela JavaFX.
 | Janela JavaFX | 7 telas, tema claro/escuro (AtlantaFX), detalhe do ato com a prova de cada fato |
 | Empresas | Validação de CNPJ, ficha da Receita via BrasilAPI com cache no SQLite, coluna de sinais |
 | Banco | SQLite (`dados/saida/diarios.db`) com atos, contratos, relações e cache de empresas |
-| Qualidade | 29 testes JUnit 5, rodando no GitHub Actions |
+| Qualidade | 32 testes JUnit 5, rodando no GitHub Actions |
 | Pacote | Zip portátil para Windows (Java embutido com JavaFX), montado por script |
 
 **Dados reais de teste:** diários de Belo Horizonte (25/03/2026), Recife (29/09/2026, com edição
@@ -35,7 +35,7 @@ extra) e Aracaju (recusado: PDF escaneado), em `dados/diarios/`.
 
 ### Limites conhecidos (importam para o que vem a seguir)
 
-1. **Falsos positivos de contrato.** Nem todo "CNPJ com valor ao lado" é contrato. Exemplo real:
+1. **Falsos positivos de contrato** (descrição de antes da correção de 02/12/2026; ver Fase A). Nem todo "CNPJ com valor ao lado" é contrato. Exemplo real:
    no diário de BH, o ato "Extrato do Quinto Termo Aditivo" tem 4.583 caracteres e, ao que tudo indica
    (hipótese, **não verificada a fundo**), inclui texto de outro ato, a inscrição de uma associação; o
    programa pareou o CNPJ da associação com `R$ 145,00` (que parece ser valor por hora de outro
@@ -320,9 +320,11 @@ explicar sem olhar.
 ## 10. Roadmap em fases (com critério de aceite)
 
 ### Fase A: base confiável (1 a 2 semanas de trabalho)
-- [ ] Gabarito de 30+ atos e teste de precisão/revocação (5.1). **Aceite:** teste com limites; número no README.
-- [ ] Corrigir o falso positivo do `R$ 145,00` (5.2). **Aceite:** teste novo com o trecho real.
-- [ ] Coletar amostras reais das APIs e commitar em `docs/amostras/` (ver README de lá).
+- [x] Gabarito de 30+ atos e teste de precisão/revocação (5.1). **Aceite:** teste com limites; número no README. (Falta o grupo conferir o gabarito.)
+- [x] Corrigir o falso positivo do `R$ 145,00` (5.2). **Aceite:** teste novo com o trecho real.
+      Causa: `RESOLUÇÃO` com acento não era reconhecida como título. Apareceram e foram corrigidos dois
+      falsos positivos maiores (R$ 4,2 milhões e R$ 1,4 milhão), pareados através do fecho de uma publicação.
+- [x] Coletar amostras reais das APIs (ver `amostras/ACHADOS.md`; CEIS e portal de BH não coletados).
 - [ ] Rodar o pacote no Windows e registrar o resultado.
 - [ ] Arquivo de configuração e limpeza de código morto (seção 6, itens baratos).
 

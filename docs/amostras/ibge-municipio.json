@@ -1,0 +1,40 @@
+{
+ "id": 3106200,
+ "nome": "Belo Horizonte",
+ "microrregiao": {
+  "id": 31030,
+  "nome": "Belo Horizonte",
+  "mesorregiao": {
+   "id": 3107,
+   "nome": "Metropolitana de Belo Horizonte",
+   "UF": {
+    "id": 31,
+    "sigla": "MG",
+    "nome": "Minas Gerais",
+    "regiao": {
+     "id": 3,
+     "sigla": "SE",
+     "nome": "Sudeste"
+    }
+   }
+  }
+ },
+ "regiao-imediata": {
+  "id": 310001,
+  "nome": "Belo Horizonte",
+  "regiao-intermediaria": {
+   "id": 3101,
+   "nome": "Belo Horizonte",
+   "UF": {
+    "id": 31,
+    "sigla": "MG",
+    "nome": "Minas Gerais",
+    "regiao": {
+     "id": 3,
+     "sigla": "SE",
+     "nome": "Sudeste"
+    }
+   }
+  }
+ }
+}

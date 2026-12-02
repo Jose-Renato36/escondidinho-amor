@@ -1,0 +1,29 @@
+{
+ "total_gazettes": 4,
+ "gazettes": [
+  {
+   "territory_id": "3106200",
+   "date": "2026-03-20",
+   "scraped_at": "2026-03-20T03:51:23.052423",
+   "url": "https://data.queridodiario.ok.org.br/3106200/2026-03-20/b0d77b3c3d8cc1bc8c1f9ce1a0696a6f49e36cc5.pdf",
+   "territory_name": "Belo Horizonte",
+   "state_code": "MG",
+   "excerpts": [],
+   "edition": "7463",
+   "is_extra_edition": false,
+   "txt_url": "https://data.queridodiario.ok.org.br/3106200/2026-03-20/b0d77b3c3d8cc1bc8c1f9ce1a0696a6f49e36cc5.txt"
+  },
+  {
+   "territory_id": "3106200",
+   "date": "2026-03-21",
+   "scraped_at": "2026-03-21T04:14:18.068941",
+   "url": "https://data.queridodiario.ok.org.br/3106200/2026-03-21/15fd88ef04eb3b177c3269e25243d0e1f6473e5d.pdf",
+   "territory_name": "Belo Horizonte",
+   "state_code": "MG",
+   "excerpts": [],
+   "edition": "7464",
+   "is_extra_edition": false,
+   "txt_url": "https://data.queridodiario.ok.org.br/3106200/2026-03-21/15fd88ef04eb3b177c3269e25243d0e1f6473e5d.txt"
+  }
+ ]
+}

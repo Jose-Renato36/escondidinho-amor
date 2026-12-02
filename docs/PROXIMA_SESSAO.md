@@ -6,8 +6,12 @@ Claude Code rodando na máquina do grupo. O plano completo está em [`PLANO.md`]
 ## 1. Estado em uma frase
 A janela JavaFX, o banco SQLite, a aba Empresas (BrasilAPI com cache), os sinais de atenção, os 29
 testes e o pacote portátil para Windows estão prontos e na branch `claude/adoring-carson-hqanl6`.
-**Nada disso foi testado fora de um ambiente Linux sem internet**: a próxima sessão, rodando na máquina
-de vocês, é a primeira que pode testar a rede de verdade e o Windows.
+
+**Em 02/12/2026**, numa máquina Windows com internet: testes passando, janela e BrasilAPI reais
+funcionando, amostras das APIs coletadas (`amostras/ACHADOS.md`) e a primeira parte da Fase A feita
+(gabarito e correção dos falsos positivos). Esse trabalho está na branch `fase-a/base-confiavel`.
+**Falta:** o grupo conferir o gabarito, testar o pacote para Windows e baixar um diário novo pela
+coleta.
 
 ## 2. Preparar a máquina
 - JDK **17 ou mais novo** (`java -version`) e Maven 3.9+ (`mvn -v`). O IntelliJ já traz o Maven.
@@ -17,26 +21,30 @@ de vocês, é a primeira que pode testar a rede de verdade e o Windows.
   cd escondidinho-amor
   git checkout claude/adoring-carson-hqanl6
   ```
-- Rodar os testes (esperado: **29 testes, 0 falhas**):
+- Rodar os testes (esperado: **32 testes, 0 falhas**):
   ```
   cd codigo
   mvn test
   ```
 - Abrir a janela: `mvn javafx:run` (ou, no IntelliJ, rodar `diarios.desktop.Abrir`).
-- Abrir o painel web: `mvn exec:java` (classe `diarios.servidor.Servidor`, abre `localhost:8080`).
+- Abrir o painel web, na raiz do repositório: `mvn -f codigo/pom.xml compile exec:java` (classe
+  `diarios.servidor.Servidor`, abre `localhost:8080`).
 
 > Os testes leem `dados/diarios/` na **raiz do repositório** (o surefire já está configurado para isso).
 > O programa grava `dados/saida/diarios.db` e `dados/estado/*`, que não vão para o git (`.gitignore`).
 
 ## 3. Primeiras tarefas (nesta ordem)
 1. **Conferir o que nunca foi testado** (cada item é rápido):
-   - [ ] `mvn javafx:run` abre a janela? As 7 telas carregam? O modo escuro funciona?
-   - [ ] Na aba **Empresas**, clicar em um fornecedor com CNPJ válido e em *Consultar na Receita*:
+   - [x] `mvn javafx:run` abre a janela? As 7 telas carregam? O modo escuro funciona?
+         (Lia a pasta errada e abria vazia; corrigido no `pom.xml`.)
+   - [x] Na aba **Empresas**, clicar em um fornecedor com CNPJ válido e em *Consultar na Receita*:
      funciona com a BrasilAPI real? Os campos aparecem (razão social, situação, abertura, capital)?
      Se algum campo vier vazio, **salvar a resposta** (item 2) e ajustar `Empresa.java`.
    - [ ] Pacote para Windows: baixar o artifact do workflow *empacotar* (aba Actions) ou montar com o
      script, extrair e abrir `ABRIR_JANELA.bat`. Anotar o resultado, inclusive mensagens de erro.
    - [ ] Coleta online: aba **Coleta e fontes** → *Coletar agora* com Belo Horizonte ligada.
+         (Em 02/12 a API respondeu, mas não tem BH depois de 25/03/2026: deu `SEM_EDICAO`. Falta ver um
+         download completo com outro município.)
 2. **Coletar amostras reais das APIs** seguindo [`amostras/README.md`](amostras/README.md) e commitar os
    JSON em `docs/amostras/`. Elas definem o desenho dos clientes do PNCP, do IBGE e do CEIS.
 3. **Escolher o ponto de partida do plano**: a recomendação é a Fase A do `PLANO.md` (gabarito e

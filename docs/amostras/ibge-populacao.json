@@ -1,0 +1,27 @@
+[
+ {
+  "id": "9324",
+  "variavel": "População residente estimada",
+  "unidade": "Pessoas",
+  "resultados": [
+   {
+    "classificacoes": [],
+    "series": [
+     {
+      "localidade": {
+       "id": "3106200",
+       "nivel": {
+        "id": "N6",
+        "nome": "Município"
+       },
+       "nome": "Belo Horizonte (MG)"
+      },
+      "serie": {
+       "2026": "2415451"
+      }
+     }
+    ]
+   }
+  ]
+ }
+]
