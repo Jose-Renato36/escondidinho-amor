@@ -1,0 +1,27 @@
+name: empacotar
+
+# Monta o pacote portatil para Windows (Java embutido com JavaFX) e publica o zip como artifact.
+# Roda sob demanda: Actions > empacotar > Run workflow. Nao roda a cada push porque baixa ~260 MB.
+# ATENCAO: este workflow ainda nao foi executado no GitHub. Se falhar, corrigir aqui.
+on:
+  workflow_dispatch:
+
+jobs:
+  pacote:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Montar o pacote
+        run: |
+          chmod +x codigo/empacotar/montar-pacote-windows.sh
+          codigo/empacotar/montar-pacote-windows.sh "$RUNNER_TEMP/pacote"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: projeto-diarios-javafx
+          path: ${{ runner.temp }}/pacote/projeto-diarios-javafx.zip
+          retention-days: 14

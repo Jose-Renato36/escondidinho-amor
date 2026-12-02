@@ -1,0 +1,97 @@
+# Para a próxima sessão (leia isto primeiro)
+
+Este arquivo é o ponto de partida de quem continuar o trabalho, seja uma pessoa ou uma nova sessão do
+Claude Code rodando na máquina do grupo. O plano completo está em [`PLANO.md`](PLANO.md).
+
+## 1. Estado em uma frase
+A janela JavaFX, o banco SQLite, a aba Empresas (BrasilAPI com cache), os sinais de atenção, os 29
+testes e o pacote portátil para Windows estão prontos e na branch `claude/adoring-carson-hqanl6`.
+**Nada disso foi testado fora de um ambiente Linux sem internet**: a próxima sessão, rodando na máquina
+de vocês, é a primeira que pode testar a rede de verdade e o Windows.
+
+## 2. Preparar a máquina
+- JDK **17 ou mais novo** (`java -version`) e Maven 3.9+ (`mvn -v`). O IntelliJ já traz o Maven.
+- Clonar e entrar na branch:
+  ```
+  git clone https://github.com/Jose-Renato36/escondidinho-amor.git
+  cd escondidinho-amor
+  git checkout claude/adoring-carson-hqanl6
+  ```
+- Rodar os testes (esperado: **29 testes, 0 falhas**):
+  ```
+  cd codigo
+  mvn test
+  ```
+- Abrir a janela: `mvn javafx:run` (ou, no IntelliJ, rodar `diarios.desktop.Abrir`).
+- Abrir o painel web: `mvn exec:java` (classe `diarios.servidor.Servidor`, abre `localhost:8080`).
+
+> Os testes leem `dados/diarios/` na **raiz do repositório** (o surefire já está configurado para isso).
+> O programa grava `dados/saida/diarios.db` e `dados/estado/*`, que não vão para o git (`.gitignore`).
+
+## 3. Primeiras tarefas (nesta ordem)
+1. **Conferir o que nunca foi testado** (cada item é rápido):
+   - [ ] `mvn javafx:run` abre a janela? As 7 telas carregam? O modo escuro funciona?
+   - [ ] Na aba **Empresas**, clicar em um fornecedor com CNPJ válido e em *Consultar na Receita*:
+     funciona com a BrasilAPI real? Os campos aparecem (razão social, situação, abertura, capital)?
+     Se algum campo vier vazio, **salvar a resposta** (item 2) e ajustar `Empresa.java`.
+   - [ ] Pacote para Windows: baixar o artifact do workflow *empacotar* (aba Actions) ou montar com o
+     script, extrair e abrir `ABRIR_JANELA.bat`. Anotar o resultado, inclusive mensagens de erro.
+   - [ ] Coleta online: aba **Coleta e fontes** → *Coletar agora* com Belo Horizonte ligada.
+2. **Coletar amostras reais das APIs** seguindo [`amostras/README.md`](amostras/README.md) e commitar os
+   JSON em `docs/amostras/`. Elas definem o desenho dos clientes do PNCP, do IBGE e do CEIS.
+3. **Escolher o ponto de partida do plano**: a recomendação é a Fase A do `PLANO.md` (gabarito e
+   correção do falso positivo de `R$ 145,00`), antes de qualquer cruzamento.
+
+## 4. Mapa do código (o que mexer onde)
+```
+codigo/src/main/java/diarios/
+  modelo/        Ato, Fato, Contrato, Diario, Relacao, Achado + enums Decisao, Acao, TipoFato
+  etapas/        Limpeza, Fragmentacao, Portao, Ingestao, Extracao (+ PaginaHtml, Visualizador: ver PLANO 6)
+  extratores/    Extrator (abstrata) e as filhas: Valor, Cnpj, Data, Processo, Referencia
+  analise/       PainelContratos, Fornecedor, GrafoNormas, Interpretacao, LeituraDoAto,
+                 SinaisDaEmpresa, Cobertura, Assunto
+  coleta/        Coletor (Querido Diário), Fontes, Rodada, Json (Jackson)
+  empresas/      Cnpj, Empresa, ClienteBrasilApi, ServicoEmpresas   <- padrão para novas fontes
+  persistencia/  Banco (SQLite), ExportadorCsv
+  desktop/       Janela, Abrir, Aba (interface) + AbaResumo/Graficos/Atos/Contratos/Empresas/Normas/Coleta,
+                 Estilo, Tabelas  (CSS em src/main/resources/diarios/desktop/estilo.css)
+  servidor/      painel web (HttpServer do JDK)
+codigo/src/test/java/diarios/   Testes.java (pipeline, extratores, banco) e TestesEmpresas.java
+codigo/empacotar/               script e atalhos .bat do pacote para Windows
+dados/diarios/                  diários reais usados pelos testes
+```
+O fluxo central está em `Aplicacao.processarPasta()`. Todo cliente de API novo deve seguir o molde de
+`empresas/`: URL base injetável pelo construtor, pausa entre chamadas, `ColetaException` com a causa,
+leitura **tolerante** do JSON, cache no banco e teste contra um `HttpServer` local.
+
+## 5. Convenções do projeto
+- Código e comentários em **português**; poucos comentários, só onde explicam o *porquê*.
+- **Todo comportamento novo tem teste** JUnit 5 (arquivos `Testes*.java`, o surefire pega `**/Testes*.java`).
+- Comparar enums com `==`. Cuidado: `texto.equals(Decisao.ACEITO)` **compila e é sempre falso**.
+- `Banco` é compartilhado entre threads: os métodos públicos são `synchronized`; manter assim.
+- Trabalho pesado na janela roda em `Task`; a tela só é alterada na thread do JavaFX.
+- Sinais de atenção sempre dizem **o que não provam**. Nunca texto de acusação.
+- Strings da janela **com acento**; os textos antigos de `Interpretacao`/painel web estão sem acento
+  (unificar é uma tarefa do `PLANO.md`).
+- Dados pessoais: CPF sempre mascarado (`Privacidade`); nome de sócio de empresa só com decisão do grupo.
+- Mensagens de commit descrevem o porquê; commits e PRs só quando o grupo pedir.
+
+## 6. Armadilhas já encontradas
+- `java.net.useSystemProxies` e o proxy do ambiente podem atrapalhar chamadas locais em testes;
+  os clientes usam `ProxySelector.getDefault()`.
+- No Windows, `curl` pode ser alias do PowerShell: use `curl.exe`.
+- O Java do pacote é montado com `jlink` e **precisa dos módulos** `java.se`, `jdk.httpserver`,
+  `jdk.unsupported`, `jdk.crypto.ec` (HTTPS), `jdk.localedata` (formato pt-BR) e `javafx.controls`.
+- O JavaFX avisa "Unsupported JavaFX configuration" quando roda pelo classpath: é só um aviso.
+- Se a coleta falhar com `Tunnel failed, got: 403`, é bloqueio de rede (proxy), não bug do programa.
+
+## 7. Decisões pendentes (do grupo)
+Ver a seção 11 do `PLANO.md` (perguntas para o professor). Em especial: se integração com PNCP/Receita
+conta como "aplicação nova" e se mostrar nome de sócios é aceitável.
+
+## 8. Mensagem sugerida para abrir a próxima sessão
+> Estou continuando o projeto de análise de diários oficiais (repositório `Jose-Renato36/escondidinho-amor`,
+> branch `claude/adoring-carson-hqanl6`). Leia `docs/PROXIMA_SESSAO.md` e `docs/PLANO.md`. Comece
+> rodando `mvn test` em `codigo/` e depois a Fase A do plano: [descreva o que quer]. Já coletei as amostras
+> de API em `docs/amostras/` (ou: ainda não coletei, me ajude a coletar). Esta máquina é Windows e tem
+> internet, então pode testar a BrasilAPI e o PNCP de verdade.

@@ -24,6 +24,9 @@ números e as mesmas frases. Nenhuma interpretação usa IA.
 
 ---
 
+> **Vai continuar o projeto?** Leia [../docs/PROXIMA_SESSAO.md](../docs/PROXIMA_SESSAO.md) e o
+> plano de evolução em [../docs/PLANO.md](../docs/PLANO.md).
+
 > **Quer entender o código?** Leia o [GUIA_DE_ESTUDO.md](GUIA_DE_ESTUDO.md): a ordem
 > certa de leitura, com os trechos reais e um plano de estudo.
 
