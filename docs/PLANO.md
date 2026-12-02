@@ -27,7 +27,7 @@ Há duas interfaces sobre o mesmo núcleo: o painel web e a janela JavaFX.
 | Janela JavaFX | 7 telas, tema claro/escuro (AtlantaFX), detalhe do ato com a prova de cada fato |
 | Empresas | Validação de CNPJ, ficha da Receita via BrasilAPI com cache no SQLite, coluna de sinais |
 | Banco | SQLite (`dados/saida/diarios.db`) com atos, contratos, relações e cache de empresas |
-| Qualidade | 32 testes JUnit 5, rodando no GitHub Actions |
+| Qualidade | 52 testes JUnit 5, rodando no GitHub Actions |
 | Pacote | Zip portátil para Windows (Java embutido com JavaFX), montado por script |
 
 **Dados reais de teste:** diários de Belo Horizonte (25/03/2026), Recife (29/09/2026, com edição
@@ -353,7 +353,7 @@ explicar sem olhar.
 ## 11. Perguntas para o professor
 
 1. Integração com serviço oficial externo (PNCP, Receita) **conta como "aplicação nova"**?
-2. Precisa ficar **só na janela JavaFX**, ou o painel web continua sendo avaliado?
+2. O JavaFX é obrigatório (confirmado pelo grupo). Falta saber: o painel no navegador também é avaliado?
 3. Há limite de bibliotecas ou alguma que ele queira ver (ou evitar)?
 4. Mostrar nome de sócios (pessoas físicas) é aceitável no trabalho, ou só dados de empresa?
 5. Quanto vale a parte de "explicar o código" em relação ao produto final?

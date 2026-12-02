@@ -10,8 +10,14 @@ testes e o pacote portátil para Windows estão prontos e na branch `claude/ador
 **Em 02/12/2026**, numa máquina Windows com internet: testes passando, janela e BrasilAPI reais
 funcionando, amostras das APIs coletadas (`amostras/ACHADOS.md`) e a primeira parte da Fase A feita
 (gabarito e correção dos falsos positivos). Esse trabalho está na branch `fase-a/base-confiavel`.
-**Falta:** o grupo conferir o gabarito, testar o pacote para Windows e baixar um diário novo pela
-coleta.
+Depois disso a janela foi redesenhada com foco em usabilidade e a leitura de contratos melhorou
+(precisão, revocação e valor 24/24 no gabarito, o que **não** vale para diário novo), e o programa
+ficou mais rápido e leve, com filtro por estado, município e período.
+**Falta:** o grupo conferir o gabarito, medir num diário novo, testar o pacote para Windows e baixar
+um diário novo pela coleta.
+
+**O JavaFX é obrigatório no trabalho** (informado em 02/12/2026): a janela é a interface principal.
+O navegador é uma segunda forma de ver os mesmos dados e deve ficar com as mesmas telas.
 
 ## 2. Preparar a máquina
 - JDK **17 ou mais novo** (`java -version`) e Maven 3.9+ (`mvn -v`). O IntelliJ já traz o Maven.
@@ -21,7 +27,7 @@ coleta.
   cd escondidinho-amor
   git checkout claude/adoring-carson-hqanl6
   ```
-- Rodar os testes (esperado: **32 testes, 0 falhas**):
+- Rodar os testes (esperado: **52 testes, 0 falhas**):
   ```
   cd codigo
   mvn test
@@ -56,15 +62,16 @@ codigo/src/main/java/diarios/
   modelo/        Ato, Fato, Contrato, Diario, Relacao, Achado + enums Decisao, Acao, TipoFato
   etapas/        Limpeza, Fragmentacao, Portao, Ingestao, Extracao (+ PaginaHtml, Visualizador: ver PLANO 6)
   extratores/    Extrator (abstrata) e as filhas: Valor, Cnpj, Data, Processo, Referencia
-  analise/       PainelContratos, Fornecedor, GrafoNormas, Interpretacao, LeituraDoAto,
+  analise/       PainelContratos, EscolhaDoValor, Prova, Rotulos, Visao, Periodo, Fornecedor, GrafoNormas, Interpretacao, LeituraDoAto,
                  SinaisDaEmpresa, Cobertura, Assunto
   coleta/        Coletor (Querido Diário), Fontes, Rodada, Json (Jackson)
   empresas/      Cnpj, Empresa, ClienteBrasilApi, ServicoEmpresas   <- padrão para novas fontes
   persistencia/  Banco (SQLite), ExportadorCsv
-  desktop/       Janela, Abrir, Aba (interface) + AbaResumo/Graficos/Atos/Contratos/Empresas/Normas/Coleta,
-                 Estilo, Tabelas  (CSS em src/main/resources/diarios/desktop/estilo.css)
-  servidor/      painel web (HttpServer do JDK)
-codigo/src/test/java/diarios/   Testes.java (pipeline, extratores, banco) e TestesEmpresas.java
+  desktop/       Janela, Abrir, Aba e Navegador (interfaces) + AbaResumo/Graficos/Atos/Contratos/Empresas/
+                 Normas/Coleta/Ajuda, Acervo, BarraDeFiltros, Estilo, Tabelas  (estilo.css e glossario.txt)
+  servidor/      painel no navegador (HttpServer do JDK): Servidor, Moldura, Pedido, Contexto, Html e
+                 uma classe Pagina por tela (estilo.css e app.js em resources/diarios/web)
+codigo/src/test/java/diarios/   Testes, TestesEmpresas, TestesQualidade (gabarito), TestesInterface, TestesFiltros
 codigo/empacotar/               script e atalhos .bat do pacote para Windows
 dados/diarios/                  diários reais usados pelos testes
 ```
@@ -79,8 +86,8 @@ leitura **tolerante** do JSON, cache no banco e teste contra um `HttpServer` loc
 - `Banco` é compartilhado entre threads: os métodos públicos são `synchronized`; manter assim.
 - Trabalho pesado na janela roda em `Task`; a tela só é alterada na thread do JavaFX.
 - Sinais de atenção sempre dizem **o que não provam**. Nunca texto de acusação.
-- Strings da janela **com acento**; os textos antigos de `Interpretacao`/painel web estão sem acento
-  (unificar é uma tarefa do `PLANO.md`).
+- Textos para pessoas **com acento** e sem código interno: traduza com `Rotulos`. Parte do painel web
+  antigo ainda está sem acento.
 - Dados pessoais: CPF sempre mascarado (`Privacidade`); nome de sócio de empresa só com decisão do grupo.
 - Mensagens de commit descrevem o porquê; commits e PRs só quando o grupo pedir.
 

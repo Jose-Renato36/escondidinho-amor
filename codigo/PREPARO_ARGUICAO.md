@@ -129,13 +129,41 @@ isso. Não decore: entenda, e ensaie dizendo em voz alta.
 
 ## 3-B. Parte nova: janela JavaFX, banco SQLite e CSV
 
-### `Aba` (interface) e as seis abas
-- **O que é `Aba`?** Uma interface com dois métodos: `getTab()` e `atualizar()`.
-  Cada tela (`AbaResumo`, `AbaGraficos`, `AbaAtos`...) a implementa.
+### `Aba` (interface) e as oito telas
+- **O que é `Aba`?** Uma interface: `getTitulo()`, `getDescricao()`, `getConteudo()`, `atualizar()` e
+  `focarBusca()`, este com um corpo padrão (`default`) para as telas sem busca.
+  Cada tela (`AbaResumo`, `AbaContratos`, `AbaAtos`...) a implementa.
+- **O que é `Navegador`?** Outra interface, implementada pela `Janela`. A tela pede "abra este
+  contrato" sem conhecer as outras telas.
+- **Para que servem `Rotulos` e `Prova`?** `Rotulos` traduz o valor interno ("DUVIDOSO",
+  "2026-03-25") para o que se lê; as comparações continuam com o valor interno. `Prova` recorta o
+  trecho do diário e diz onde destacar o CNPJ e o valor, com CPF mascarado.
+- **Como o programa escolhe o valor de um contrato?** `EscolhaDoValor`: o mais perto do CNPJ, desde
+  que seja da mesma publicação, não seja preço unitário e não esteja no trecho "onde se lê".
+- **Como funciona o filtro de estado e período?** `Visao` pega os diários já processados que passam
+  no filtro e recalcula painel, grafo, cobertura e interpretação só com eles. Nada é relido. Nos
+  gráficos o mesmo filtro vira `WHERE` no SQL, com um `?` por município.
+- **O que deixou o programa mais rápido?** `Ingestao` guarda num `HashMap` os diários já
+  processados (chave: nome, tamanho e data do arquivo); `HashSet` no grafo no lugar de procurar na
+  lista; `Assunto` calculado uma vez por ato; texto bruto relido do disco só se alguém pedir.
+- **Por que o banco é gravado depois?** A tela não precisa esperar o disco; só os gráficos usam SQL.
+- **Que cuidados de usabilidade a janela tem?** Linguagem comum, busca em cada lista, tela vazia que
+  explica o que fazer, cor sempre com palavra, atalhos de teclado e a prova ao lado do número.
 - **Onde está o polimorfismo?** `Janela` guarda um `ArrayList<Aba>` e, quando os
   dados mudam, chama `atualizar()` em cada uma sem saber qual é qual.
 - **Por que não duplicar a lógica?** As abas só *mostram*; quem lê e analisa é a
   mesma `Aplicacao` do painel web.
+
+### Painel no navegador (`servidor/`)
+- **Onde está o polimorfismo?** `Servidor` guarda um `ArrayList<Pagina>`; para cada pedido acha a
+  página pelo `caminho()` e chama `montar()`. É o mesmo desenho das `Aba` da janela.
+- **Onde fica o filtro?** No endereço (`?uf=PE&tipo=mes`). `Pedido` lê, monta a `Visao` e repõe os
+  parâmetros em cada link.
+- **Por que escapar o texto?** `Html.esc` troca `<` e `>`: sem isso, um texto digitado na busca
+  viraria código na página (XSS).
+- **Outro site consegue mandar o programa coletar?** Não: o servidor só atende `localhost`, confere o
+  cabeçalho `Host` e recusa `POST` com `Origin` diferente. Há teste para isso (`TestesPainel`).
+- **Por que responder com 303 depois de um `POST`?** Para recarregar a página não repetir a ação.
 
 ### `Janela.java`
 - **Como a tela não trava durante o processamento?** `executar()` roda o trabalho
@@ -200,7 +228,7 @@ pode atacar. **Saiba onde estão e tenha a resposta honesta pronta.**
 | `synchronized` | `Aplicacao` (vários métodos) | "Duas linhas de execução mexem nos mesmos dados; `synchronized` deixa uma de cada vez. Entendo o motivo, não domino o detalhe." |
 | `volatile` | `Aplicacao.ocupado` | "Garante que a outra linha enxergue o valor atualizado." |
 | `() ->` (lambda) | `new Thread(() -> {...})` | "É um jeito curto de passar um bloco de código. Equivale a uma classe que implementa `Runnable`." |
-| `this::tratarPainel` | `Servidor.iniciar` | "Referência a um método: diz ao servidor qual método chamar em cada endereço." |
+| `this::atender` | `Servidor.iniciar` | "Referência a um método: diz ao servidor qual método chamar em cada endereço." |
 | `HttpServer` | `Servidor` | "Vem no JDK; recebe pedido do navegador e devolve a página." |
 | `Locale.ROOT` | `Contrato.formatarReal` | "No Windows em português o `String.format` usa vírgula; foi um erro real que só aparecia lá." |
 | Maven (`pom.xml`) | raiz | "Formato que o IntelliJ entende. Declara duas dependências: JavaFX e SQLite JDBC; o Maven baixa as duas." |
@@ -258,7 +286,7 @@ antes e depois.)
 
 ### Exercício B — deixar o portão mais rígido
 Em `Portao.java`, mude `FATOS_MINIMOS = 2` para `3`. **Resultado medido:**
-o diário de BH passa de **71 aceitos / 30 duvidosos** para **63 aceitos / 38
+o diário de BH passa de **67 aceitos / 24 duvidosos** para **60 aceitos / 31
 duvidosos**. Mostre no painel ("Reler a pasta", depois de recompilar). *Por que isso é bom de mostrar:*
 comprova que o limite é um parâmetro, e que o número de "duvidosos" responde
 a ele.
@@ -285,12 +313,12 @@ diga onde ligaria o resultado em `AbaGraficos` (um novo gráfico no `atualizar()
   reprocessar tudo, e é o que alimenta os gráficos.
 - **O que acontece se o diário vier vazio?** `Limpeza` lança
   `DiarioIlegivelException`, o diário é recusado com motivo e o programa segue.
-- **Como você sabe que o programa acerta?** 32 testes JUnit 5 sobre diários reais; um deles
-  compara as contratações com um gabarito anotado à mão (precisão 18/18, revocação 18/23, valor certo
-  15/18, medidos nos mesmos diários usados para corrigir as regras). E a página do ato mostra cada
+- **Como você sabe que o programa acerta?** 52 testes JUnit 5 sobre diários reais; um deles
+  compara as contratações com um gabarito anotado à mão (precisão, revocação e valor 24/24, medidos nos
+  mesmos diários usados para corrigir as regras; em diário novo esperamos erros). E a página do ato mostra cada
   fato com o trecho original.
 - **O que é o "fecho"?** A linha "Belo Horizonte, 23 de março de 2026" encerra uma publicação. O
-  `PainelContratos` não pareia um CNPJ com um valor que está do outro lado dessa linha, porque um
+  `EscolhaDoValor` não pareia um CNPJ com um valor que está do outro lado dessa linha, porque um
   "ato" pode juntar várias publicações quando o título da seguinte não é reconhecido.
 - **Quais são as limitações?** Só foi validado com diários de texto; PDF
   escaneado não é lido (precisaria de OCR); alguns nomes de empresa não são

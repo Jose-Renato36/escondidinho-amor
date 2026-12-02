@@ -13,7 +13,7 @@ oficial) em informação organizada.
 ```
    diário (.txt)                          o que sai
    ─────────────                          ──────────
-   16.338 linhas misturadas    ──▶  101 atos separados
+   16.338 linhas misturadas    ──▶  91 atos separados
                                      ├─ cada um com datas, valores, CNPJs
                                      ├─ cada um com uma nota (aceito/duvidoso/rejeitado)
                                      └─ e uma frase dizendo o que ele faz
@@ -29,7 +29,7 @@ Tudo que existe no código serve a uma destas cinco perguntas:
 | **o que achar** no texto? | `extratores/` | `ExtratorCnpj`, `ExtratorData` |
 | **o que isso significa**? | `analise/` | `GrafoNormas`, `Interpretacao` |
 
-E a pasta `servidor/` só **mostra** o resultado no navegador.
+As pastas `desktop/` (a janela JavaFX) e `servidor/` (o navegador) só **mostram** o resultado.
 
 > **Regra pra não se perder:** se você está lendo a pasta `servidor/` e não
 > entende algo, PARE. Ela é só apresentação. O coração do projeto está em
@@ -258,7 +258,7 @@ No IntelliJ, use o **Debug**:
 
 Faça isso com `limpeza.limpar(d)`, depois `fragmentar(d)`, depois
 `extracao.extrair(d)`. Em cada passo olhe `d.getAtos()` crescer: primeiro vazio,
-depois com 101 atos, depois cada ato com seus fatos.
+depois com 91 atos, depois cada ato com seus fatos.
 
 **Atalhos que salvam a vida:**
 - `Ctrl + clique` num nome → vai pra onde ele foi escrito

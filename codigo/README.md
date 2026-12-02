@@ -40,14 +40,16 @@ números e as mesmas frases. Nenhuma interpretação usa IA.
    embaixo terminar).
 3. Se aparecer *"Project JDK is not defined"*, clique em **Setup SDK** e escolha
    um JDK 17 ou mais novo.
-4. Abra `src/main/java/diarios/servidor/Servidor.java`, clique na setinha ▶
-   verde ao lado de `public static void main` e escolha **Run**.
+4. Abra `src/main/java/diarios/desktop/Abrir.java`, clique na setinha ▶ verde ao lado de
+   `public static void main` e escolha **Run**. Abre a **janela JavaFX**, que é a interface do
+   trabalho.
 
-O navegador abre sozinho em `http://localhost:8080` e a coleta de 1 dia para
-trás começa em segundo plano. Para parar: o botão vermelho ■.
+Para a versão no navegador, que é uma segunda forma de ver os mesmos dados: botão **Abrir no
+navegador** na janela, ou rode `diarios.servidor.Servidor` (abre `http://localhost:8080` e começa
+a coletar 1 dia para trás em segundo plano).
 
 Para rodar os testes: `mvn test`, ou abra `src/test/java/diarios/Testes.java` e aperte ▶
-(são testes **JUnit 5**: 29, sobre os diários reais, mais um servidor HTTP local que imita a BrasilAPI). Para o menu de terminal: `src/main/java/diarios/Principal.java`.
+(são testes **JUnit 5**: 52, sobre os diários reais, mais servidores HTTP locais). Para o menu de terminal: `src/main/java/diarios/Principal.java`.
 
 > Se o IntelliJ marcar o código todo em vermelho, clique com o botão direito
 > no `pom.xml` → **Maven → Reload Project**.
@@ -84,22 +86,63 @@ mvn javafx:run          abre a janela
 No IntelliJ: rode `diarios.desktop.Abrir` (a classe com `main`). No pacote portátil
 para Windows: dois cliques em `ABRIR_JANELA.bat`.
 
+| tela | o que se faz |
+|---|---|
+| **Início** | os números do período; cada um é um botão que leva aos detalhes |
+| **Contratos** | busca e filtro; o contrato escolhido mostra o trecho do diário com CNPJ e valor marcados |
+| **Empresas** | ficha da Receita, contratos da empresa e sinais de atenção |
+| **Atos publicados** | resumo em frase simples, texto original e os dados encontrados |
+| **Leis e decretos** | quem altera, revoga ou prorroga qual norma |
+| **Gráficos** | barras com o valor escrito, por município e por empresa |
+| **Buscar diários** | marcar municípios e baixar publicações novas |
+| **Ajuda** | como usar, atalhos (Ctrl+1 a 8, Ctrl+F) e glossário (`glossario.txt`) |
+
+No alto da janela, **estado, município e período** (tudo, dia, semana ou mês) filtram todas as
+telas. Só aparecem períodos com diário guardado. Comparar estados significa comparar os municípios
+que estão no acervo, não o estado inteiro.
+
+### Desempenho
+
+Medido num acervo de teste de 40 diários (11 MB), num PC de 4 núcleos, antes e depois das
+otimizações:
+
+| medida | antes | depois |
+|---|---|---|
+| primeira leitura | 4,0 s | cerca de 3 s |
+| reler a pasta (depois de uma busca) | 2,2 s | 0,3 a 0,5 s |
+| pico de memória do Java | 666 MB | cerca de 100 MB |
+| memória em uso depois de ler | 80 MB | 47 MB |
+
+O que fez diferença: releitura só dos diários novos, texto bruto liberado da memória, buscas em
+tabela de espalhamento no lugar de listas, assunto de cada ato calculado uma vez, gravação no banco
+depois de a tela aparecer e o coletor de lixo simples (`-XX:+UseSerialGC`).
+
+Regras de interface que as telas seguem: linguagem comum no lugar de códigos (`Rotulos`), nenhuma
+área em branco sem explicação, cor sempre acompanhada de palavra e todo número com um caminho
+até a prova.
+
 ---
 
-## O que tem no painel
+## O painel no navegador
 
-| seção | o que faz |
+Tem as mesmas telas e o mesmo filtro de estado, município e período da janela. As páginas são
+montadas em Java (`servidor/`), sem biblioteca de front-end; o único JavaScript (`app.js`) aplica
+o filtro ao escolher numa lista e guarda o modo claro ou escuro.
+
+| página | o que faz |
 |---|---|
-| **Coleta** | escolhe quantos dias para trás (1 a 90) e coleta das fontes ligadas |
-| **Descobrir municípios** | pergunta à API quais municípios publicaram texto nos últimos 3 dias e os adiciona à lista |
-| **Histórico de rodadas** | cada coleta e cada descoberta: quando, período, quantos baixados, quantas falhas |
-| **Fontes** | todas as fontes com botão de ligar/desligar, status da última tentativa e quantos diários já estão no acervo |
-| **Busca** | procura uma palavra em todos os diários e leva direto ao ato |
-| **O que esses dados dizem** | a interpretação do período, em frases geradas por regra |
-| **Por município** | os números separados por município, para comparar fontes |
-| **Diários lidos** | cada diário, clicável: atos, leitura de cada um, texto bruto e texto limpo |
-| **Página do ato** | o que o ato faz, os fatos extraídos, a prova de cada um recortada do texto original, e o texto com os fatos marcados |
-| funil, portão, fornecedores, grafo, contratos | as análises que já existiam |
+| **Início** | os números do recorte, valor por estado, maiores empresas e o que chama atenção |
+| **Contratos** | busca, ordenação, planilha CSV e o trecho do diário com CNPJ e valor marcados |
+| **Empresas** | ficha da Receita, sinais de atenção e contratos |
+| **Atos publicados** | resumo, texto original com os dados marcados e a prova de cada um |
+| **Leis e decretos** | quem altera, revoga, prorroga ou cita qual norma |
+| **Gráficos** | barras alimentadas por consultas SQL |
+| **Buscar diários** | marcar municípios, baixar publicações e ver o histórico |
+| **Ajuda** | como usar, glossário e como o programa leu cada diário (linhas e títulos descartados) |
+
+O filtro fica no endereço da página, então voltar, recarregar e guardar o link funcionam. O painel
+só atende este computador (`localhost`), recusa pedidos vindos de outros sites e escapa todo texto
+antes de pôr na página.
 
 ### Status de uma fonte
 
@@ -143,18 +186,9 @@ Cuidados que estão no código:
 
 ## A janela desktop, o banco e o CSV
 
-| aba | o que mostra | de onde vêm os dados |
-|---|---|---|
-| **Resumo** | números do período e a interpretação em frases | `Aplicacao` (memória) |
-| **Gráficos** | decisão do portão, valor por município, maiores fornecedores | **consultas SQL** no banco |
-| **Atos** | tabela com filtro (texto, decisão, município) e o detalhe de cada ato | `Aplicacao` |
-| **Contratos** | tabela ordenável + botão **Exportar CSV** | `Aplicacao` |
-| **Empresas** | ficha da empresa (Receita Federal, via BrasilAPI), coluna de **sinais de atenção** e botão *Consultar todas* | `empresas/` + cache no banco |
-| **Normas** | o grafo de normas em tabela, filtrável por ação | `Aplicacao` |
-| **Coleta e fontes** | coletar, descobrir, ligar/desligar fontes, histórico | `Aplicacao` |
-
-O botão **Abrir painel web** sobe o servidor HTTP com a **mesma** `Aplicacao`: as duas
-telas mostram sempre os mesmos números, porque a lógica não foi duplicada.
+O botão **Abrir no navegador** sobe o servidor HTTP com a **mesma** `Aplicacao` e o mesmo banco: as
+duas interfaces mostram os mesmos números, porque a leitura e a análise não foram duplicadas. Só os
+gráficos usam consultas SQL; as outras telas leem a memória.
 
 **Banco (`persistencia/Banco.java`).** Depois de cada processamento o resultado é gravado
 em `dados/saida/diarios.db` (SQLite) numa transação: `atos`, `contratos` e `relacoes`.
@@ -178,21 +212,30 @@ onde vale olhar, nunca uma acusação.
 
 ### Quanto o programa acerta
 
-Medido por `TestesQualidade` contra `src/test/resources/gabarito.csv` (os 34 atos com CNPJ dos
+Medido por `TestesQualidade` contra `src/test/resources/gabarito.csv` (os 30 atos com CNPJ dos
 diários que vêm junto):
 
 | medida | resultado |
 |---|---|
-| precisão (contratação apontada que existe) | 18 de 18 |
-| revocação (contratação existente que foi achada) | 18 de 23 |
-| valor certo, entre as achadas | 15 de 18 |
+| precisão (contratação apontada que existe) | 24 de 24 |
+| revocação (contratação existente que foi achada) | 24 de 24 |
+| valor certo, entre as achadas | 24 de 24 |
 
 Leia com cuidado: as regras foram corrigidas olhando **estes mesmos diários**, então os números não
 valem como previsão para diários novos. O gabarito foi anotado pelo Claude e **precisa ser conferido
 pelo grupo**.
 
-Erros que sobraram: valores em tabela sem `R$` (3 contratações perdidas), CNPJ quebrado em duas
-linhas (2 perdidas) e preço unitário ou valor de outro lote no lugar do total (3 valores errados).
+O 100% mostra o limite da medida, não que o programa não erra: um diário com outro formato de
+tabela ou de extrato ainda não foi medido.
+
+Como o valor é escolhido (`EscolhaDoValor`), e cada contrato diz qual regra usou:
+
+1. coluna "homologado", em tabelas de fornecedores sem `R$`;
+2. soma dos lotes, quando a empresa venceu vários;
+3. o valor mais próximo do CNPJ na mesma publicação, ignorando preço unitário e o trecho "onde se
+   lê"; numa tabela de itens, vale o total rotulado.
+
+A mesma compra publicada em ata e homologação conta uma vez.
 
 **CSV (`persistencia/ExportadorCsv.java`).** Separador `;` e UTF-8 com BOM, que é o que
 o Excel em português espera. Campos com `;` ou aspas são protegidos.
@@ -224,16 +267,19 @@ enquanto baixa.
 
 ```
                  ┌──────────────────────────┐
-  navegador ───▶ │ servidor/Servidor        │──┐
+  janela    ───▶ │ desktop/Janela (JavaFX)  │──┐
                  └──────────────────────────┘  │
-                 ┌──────────────────────────┐  ▼
+                 ┌──────────────────────────┐  │
+  navegador ───▶ │ servidor/Servidor        │──┤
+                 └──────────────────────────┘  ▼
+                 ┌──────────────────────────┐
   terminal  ───▶ │ Principal (menu)         │─▶ Aplicacao ─▶ coleta · etapas · analise
                  └──────────────────────────┘
 ```
 
 `Aplicacao` concentra todo o trabalho (coletar, ler, interpretar). O menu de
-console e o painel web só chamam os métodos dela — por isso os números são
-sempre os mesmos nos dois.
+console, a janela e o painel só chamam os métodos dela — por isso os números são
+sempre os mesmos nos três.
 
 ---
 
@@ -274,10 +320,10 @@ aracaju_2026-03-11.txt          RECUSADO
 
 belo-horizonte_2026-03-25.txt   PROCESSADO
    limpeza      : 16.338 linhas → 5.478 removidas como lixo
-   fragmentação : 233 títulos candidatos → 132 descartados → 101 atos
-   portão       : ACEITO 71 · DUVIDOSO 30 · REJEITADO 0
-   contratações : 13, somando R$ 2.681.079,57
-   grafo        : 6 alterações reais sobre 4 portarias
+   fragmentação : 221 títulos candidatos → 130 descartados → 91 atos
+   portão       : ACEITO 67 · DUVIDOSO 24 · REJEITADO 0
+   contratações : 19, somando R$ 2.964.127,60
+   grafo        : 4 alterações reais sobre 4 portarias
 ```
 
 Exemplos de leitura de ato, gerados por regra:
@@ -285,9 +331,9 @@ Exemplos de leitura de ato, gerados por regra:
 ```
 Contrata AÇÕES PARA A CIDADANIA (13.630.795/0001-63) por R$ 700.000,00.
   Processo 31.00204095/2026-45.
-Ato normativo que altera portaria:074. Vigora desde a publicacao (2026-03-25).
-Ato de pessoal: exoneracao. Leitura com ressalva: poucos fatos extraidos (1).
-Notificacao ou multa envolvendo 3 CNPJ(s); nao conta como contratacao.
+Ato de pessoal: designação. Também altera Portaria nº 074. Vale desde a publicação (25/03/2026).
+Ato de pessoal: exoneração. Atenção: confira no texto, pois há poucos dados encontrados (1).
+Notificação, intimação ou multa envolvendo 17 CNPJ(s); não conta como contratação.
 ```
 
 ---
@@ -339,7 +385,7 @@ um título cria 30 atos vazios ali, e a partir daí toda contagem do programa
 mente.
 
 A regra: título só vira ato se houver corpo de texto depois dele. No diário de
-BH isso descarta **132 dos 233** títulos candidatos.
+BH isso descarta **130 dos 221** títulos candidatos.
 
 Perder um ato é ruim; inventar 30 é pior, porque o erro não aparece — vira
 número no relatório.
@@ -413,13 +459,15 @@ dessa linha. Resultado: dois atos diferentes com a mesma identidade
 "altera portaria:073" num ato que, no texto logo abaixo, alterava a **074**.
 
 Achado olhando a página do ato, não num teste. Agora, dentro do mesmo diário,
-uma identidade repetida ganha `#2`, `#3`, e há um teste que trava isso.
+uma identidade repetida ganha `#2`, `#3`, e há um teste que trava isso. Aquela linha também deixou
+de virar título: uma linha que termina em vírgula, ou vem depois de uma frase cortada numa
+preposição, é continuação de texto.
 
 ### 11. A janela depois da citação
 
 Em `Portaria SMC Nº 074/2025, publicada no DOM em 25 de novembro de 2025,
 passa a vigorar`, o verbo fica a ~60 caracteres da citação. Com a janela de
-60 a alteração se perdia; com 90 ela aparece, e as 6 alterações encontradas
+60 a alteração se perdia; com 90 ela aparece, e as alterações encontradas
 foram conferidas uma a uma no texto (a busca do painel faz isso em segundos).
 
 ---
@@ -433,7 +481,8 @@ foram conferidas uma a uma no texto (a busca do painel faz isso em segundos).
 | `etapas/` | as etapas do pipeline | `String`, `ArrayList`, arquivos |
 | `analise/` | contratos, grafo, interpretação, leitura do ato | agregação, ordenação, percurso em grafo |
 | `coleta/` | API, JSON, fontes, rodadas | `String`, `ArrayList`, arquivos, exceções |
-| `servidor/` | o painel web | `String`, `StringBuilder` (+ `HttpServer`, ver acima) |
+| `desktop/` | a janela JavaFX | interfaces, polimorfismo, threads (`Task`) |
+| `servidor/` | o painel no navegador | interface `Pagina`, `String`, `StringBuilder` (+ `HttpServer`) |
 | `erros/` | duas exceções próprias | **exceção personalizada** |
 | `Principal.java` | menu de console | `Scanner`, `switch` |
 
@@ -454,7 +503,8 @@ projeto-diarios/
     ├── main/java/diarios/
     │   ├── Aplicacao.java      o "cerebro": coletar, ler, interpretar
     │   ├── Principal.java      menu de terminal
-    │   ├── servidor/           painel web: Servidor, PainelWeb, PaginaDiario, Formulario
+    │   ├── desktop/            janela JavaFX: Janela, uma classe Aba por tela
+    │   ├── servidor/           painel no navegador: Servidor, Moldura, uma classe Pagina por tela
     │   ├── coleta/             API, JSON, fontes, rodadas
     │   ├── etapas/             ingestao, limpeza, fragmentacao, extracao, portao
     │   ├── extratores/         data, valor, CNPJ, processo, norma (heranca)
