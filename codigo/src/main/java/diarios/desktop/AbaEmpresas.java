@@ -30,6 +30,7 @@ import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /**
@@ -386,6 +387,7 @@ public class AbaEmpresas implements Aba {
         }
         Label r = new Label(rotulo);
         r.getStyleClass().add("ficha-rotulo");
+        r.setMinWidth(Region.USE_PREF_SIZE); // sem isso o valor longo espreme o rótulo em "..."
         Label v = new Label(valor);
         v.getStyleClass().add("ficha-valor");
         v.setWrapText(true);

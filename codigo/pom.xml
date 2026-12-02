@@ -99,6 +99,8 @@
                 <version>0.0.8</version>
                 <configuration>
                     <mainClass>diarios.desktop.Janela</mainClass>
+                    <!-- como nos testes: o programa le dados/ a partir da raiz do repositorio -->
+                    <workingDirectory>${project.basedir}/..</workingDirectory>
                 </configuration>
             </plugin>
         </plugins>
