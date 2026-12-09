@@ -2,7 +2,7 @@
 
 Este documento reúne tudo que foi pesquisado e pensado para a próxima etapa do projeto. Ele foi
 escrito para ser lido por uma pessoa **ou por uma nova sessão do Claude** que não viu a conversa
-anterior. Para começar a trabalhar, leia primeiro o [`PROXIMA_SESSAO.md`](PROXIMA_SESSAO.md).
+anterior.
 
 **Legenda de confiança** (usada em todo o documento):
 
@@ -281,7 +281,7 @@ testes; JSON de exemplo escrito à mão, marcado como "formato real a confirmar"
 
 ## 8. Preparo da arguição (itens novos)
 
-Cada novidade vira pergunta. Para cada uma, manter no `codigo/PREPARO_ARGUICAO.md`: o que faz, por que
+Cada novidade vira pergunta. Para cada uma, manter no `docs/estudo/PREPARO_ARGUICAO.md`: o que faz, por que
 foi feito assim, limite e exercício. Sugestão de **narrativa** de apresentação:
 
 1. Problema: diário oficial é texto bagunçado; ninguém lê.

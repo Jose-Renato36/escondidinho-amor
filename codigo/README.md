@@ -27,10 +27,9 @@ Precisa de Java 17 ou mais novo e do Maven, que baixa as bibliotecas:
 
 ---
 
-> **Vai continuar o projeto?** Leia [../docs/PROXIMA_SESSAO.md](../docs/PROXIMA_SESSAO.md) e o
-> plano de evolução em [../docs/PLANO.md](../docs/PLANO.md).
+> **Vai continuar o projeto?** Leia o plano de evolução em [../docs/PLANO.md](../docs/PLANO.md).
 
-> **Quer entender o código?** Leia o [GUIA_DE_ESTUDO.md](GUIA_DE_ESTUDO.md): a ordem
+> **Quer entender o código?** Leia o [GUIA_DE_ESTUDO.md](../docs/estudo/GUIA_DE_ESTUDO.md): a ordem
 > certa de leitura, com os trechos reais e um plano de estudo.
 
 ## Como rodar
@@ -246,7 +245,7 @@ o Excel em português espera. Campos com `;` ou aspas são protegidos.
 ## O que vai além do que foi dado em aula
 
 O professor ensinou até a Aula 05. Isto foi usado além disso; cada item tem uma resposta pronta no
-[PREPARO_ARGUICAO.md](PREPARO_ARGUICAO.md):
+[PREPARO_ARGUICAO.md](../docs/estudo/PREPARO_ARGUICAO.md):
 
 | peça | para quê |
 |---|---|
@@ -490,16 +489,16 @@ foram conferidas uma a uma no texto (a tela Atos publicados faz isso em segundos
 
 ```
 escondidinho-amor/               raiz do repositorio
-├── LEIA-ME.txt                  instrucoes do pacote para Windows
-├── ABRIR_PAINEL.bat             atalho usado no pacote
 ├── dados/
 │   ├── diarios/                 entrada: um .txt por diario
 │   ├── estado/                  fontes ligadas e historico de buscas
 │   └── saida/                   banco SQLite (gerado, fora do git)
-├── docs/                        plano, roteiro e respostas reais das APIs
+├── docs/                        o que nao e do projeto: plano, estudo e respostas reais das APIs
+│   ├── estudo/                  guia de estudo e preparo para a arguicao
+│   └── amostras/                respostas reais das APIs
 └── codigo/
     ├── pom.xml                  configuracao do Maven (Java 17)
-    ├── empacotar/               script e atalhos do pacote para Windows
+    ├── empacotar/               script, atalhos e LEIA-ME do pacote para Windows
     └── src/
         ├── main/java/diarios/
         │   ├── Aplicacao.java   o "cerebro": coletar, ler, interpretar
