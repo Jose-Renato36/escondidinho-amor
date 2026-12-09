@@ -14,6 +14,9 @@ public class Fragmentacao {
         "DELIBERACAO", "COMUNICADO", "RETIFICACAO"
     };
 
+    // tirada da lista acima, para uma especie nova nunca ficar de fora por causa da primeira letra
+    private static final String INICIAIS = iniciaisDasEspecies();
+
     private static final int CORPO_MINIMO = 200;
     private static final int TITULO_MAXIMO = 120;
     private static final int PARAGRAFO_MINIMO = 60;
@@ -111,9 +114,17 @@ public class Fragmentacao {
         return false;
     }
 
+    private static String iniciaisDasEspecies() {
+        StringBuilder iniciais = new StringBuilder();
+        for (String e : ESPECIES) {
+            iniciais.append(e.charAt(0));
+        }
+        return iniciais.toString();
+    }
+
     private String especieDaLinha(String linha) {
-        // quase nenhuma linha comeca com uma destas letras: descarta cedo, sem copiar o texto
-        if (linha.isEmpty() || "DLPREITAOC".indexOf(Character.toUpperCase(linha.charAt(0))) < 0) {
+        // a maioria das linhas nao comeca com nenhuma dessas letras: descarta cedo, sem copiar o texto
+        if (linha.isEmpty() || INICIAIS.indexOf(Character.toUpperCase(linha.charAt(0))) < 0) {
             return null;
         }
         // semAcento so conhece minusculas: aplicar em maiusculas deixava "RESOLUÇÃO" passar batido
