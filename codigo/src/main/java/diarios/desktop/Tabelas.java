@@ -2,6 +2,7 @@ package diarios.desktop;
 
 import atlantafx.base.theme.Styles;
 import diarios.modelo.Contrato;
+import java.math.BigDecimal;
 import java.util.function.Function;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
@@ -48,11 +49,11 @@ public final class Tabelas {
     }
 
     /** Coluna numerica: ordena pelo numero, mostra em reais e alinha a direita. */
-    public static <T> void ligarReais(TableColumn<T, Double> coluna, Function<T, Double> leitor) {
+    public static <T> void ligarReais(TableColumn<T, BigDecimal> coluna, Function<T, BigDecimal> leitor) {
         coluna.setCellValueFactory(v -> new SimpleObjectProperty<>(leitor.apply(v.getValue())));
         coluna.setCellFactory(c -> new TableCell<>() {
             @Override
-            protected void updateItem(Double item, boolean vazio) {
+            protected void updateItem(BigDecimal item, boolean vazio) {
                 super.updateItem(item, vazio);
                 setText(vazio || item == null ? null : Contrato.formatarReal(item));
                 setAlignment(Pos.CENTER_RIGHT);

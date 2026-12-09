@@ -10,9 +10,12 @@ import diarios.desktop.Navegador;
 import diarios.modelo.Achado;
 import diarios.modelo.Contrato;
 import diarios.modelo.Diario;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import javafx.fxml.FXML;
@@ -171,27 +174,27 @@ public class InicioController implements Aba {
 
     /** Uma barra por estado com diarios; clicar filtra o programa inteiro por ele. */
     private void mostrarPorEstado() {
-        TreeMap<String, Double> total = new TreeMap<>();
-        TreeMap<String, TreeSet<String>> municipios = new TreeMap<>();
+        Map<String, BigDecimal> total = new TreeMap<>();
+        Map<String, Set<String>> municipios = new TreeMap<>();
         for (Diario d : acervo.visao().getDiarios()) {
             if (!d.isUtilizavel()) {
                 continue; // "R$ 0,00" para um diario que nem foi lido enganaria
             }
             String uf = Rotulos.uf(d.getMunicipio());
-            total.putIfAbsent(uf, 0.0);
+            total.putIfAbsent(uf, BigDecimal.ZERO);
             municipios.computeIfAbsent(uf, k -> new TreeSet<>()).add(Rotulos.municipio(d.getMunicipio()));
         }
         for (Contrato k : acervo.visao().getPainel().getContratos()) {
-            total.merge(Rotulos.uf(k.getMunicipio()), k.getValor(), Double::sum);
+            total.merge(Rotulos.uf(k.getMunicipio()), k.getValor(), BigDecimal::add);
         }
-        double maior = Collections.max(total.values());
+        BigDecimal maior = Collections.max(total.values());
         List<String> ordem = new ArrayList<>(total.keySet());
-        ordem.sort((a, b) -> Double.compare(total.get(b), total.get(a)));
+        ordem.sort((a, b) -> total.get(b).compareTo(total.get(a)));
         barrasDeEstado.getChildren().clear();
         for (String uf : ordem) {
             String nomes = String.join(", ", municipios.get(uf));
             barrasDeEstado.getChildren().add(Estilo.barra(Rotulos.estado(uf) + " (" + uf + ")",
-                    Contrato.formatarReal(total.get(uf)), maior == 0 ? 0 : total.get(uf) / maior,
+                    Contrato.formatarReal(total.get(uf)), maior.signum() == 0 ? 0 : total.get(uf).doubleValue() / maior.doubleValue(),
                     "Municípios: " + nomes, () -> navegador.filtrarEstado(uf)));
         }
     }
@@ -209,19 +212,19 @@ public class InicioController implements Aba {
 
     private void mostrarMaioresEmpresas() {
         List<Fornecedor> ranking = acervo.visao().getPainel().ranking();
-        double maior = ranking.get(0).getTotal();
+        double maior = ranking.get(0).getTotal().doubleValue(); // so para o tamanho das barras
         barrasDeEmpresa.getChildren().clear();
         for (int i = 0; i < Math.min(MAIORES, ranking.size()); i++) {
             Fornecedor f = ranking.get(i);
             barrasDeEmpresa.getChildren().add(Estilo.barra(acervo.nomeDaEmpresa(f.getCnpj(), f.getNome()),
-                    f.getTotalFormatado(), f.getTotal() / maior,
+                    f.getTotalFormatado(), f.getTotal().doubleValue() / maior,
                     "CNPJ " + f.getCnpj() + " · clique para ver a empresa",
                     () -> navegador.abrirEmpresas(f.getCnpj())));
         }
         totalDoPeriodo.setText("Total do período: " + Contrato.formatarReal(acervo.visao().getPainel().total()));
         maiorContrato = acervo.visao().getPainel().getContratos().get(0);
         for (Contrato k : acervo.visao().getPainel().getContratos()) {
-            if (k.getValor() > maiorContrato.getValor()) {
+            if (k.getValor().compareTo(maiorContrato.getValor()) > 0) {
                 maiorContrato = k;
             }
         }

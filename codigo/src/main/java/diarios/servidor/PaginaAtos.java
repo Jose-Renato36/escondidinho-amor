@@ -10,6 +10,7 @@ import diarios.modelo.Diario;
 import diarios.modelo.Fato;
 import diarios.modelo.TipoFato;
 import java.util.ArrayList;
+import java.util.List;
 
 /** Todos os atos, com busca e filtros, e o escolhido: resumo primeiro, texto depois. */
 class PaginaAtos implements Pagina {
@@ -49,9 +50,9 @@ class PaginaAtos implements Pagina {
     }
 
     /** Sem diferenca de acento ou maiuscula, e com todas as palavras digitadas, em qualquer ordem. */
-    static ArrayList<Ato> listar(Pedido p) {
+    static List<Ato> listar(Pedido p) {
         String[] palavras = Extrator.semAcento(p.p("q").toLowerCase()).split("\\s+");
-        ArrayList<Ato> lista = new ArrayList<>();
+        List<Ato> lista = new ArrayList<>();
         for (Diario d : p.visao.getDiarios()) {
             for (Ato a : d.getAtos()) {
                 boolean combina = (p.p("assunto").isEmpty() || p.p("assunto").equals(Assunto.de(a)))
@@ -69,7 +70,7 @@ class PaginaAtos implements Pagina {
 
     @Override
     public String montar(Pedido p) {
-        ArrayList<Ato> lista = listar(p);
+        List<Ato> lista = listar(p);
         Ato escolhido = p.p("ato").isEmpty() ? null : contexto.ato(p.p("ato"));
         int paginas = Math.max(1, (lista.size() + POR_PAGINA - 1) / POR_PAGINA);
         int pagina = Math.max(1, Math.min(paginas, Formulario.inteiro("n=" + p.p("n"), "n", 0)));
@@ -123,7 +124,7 @@ class PaginaAtos implements Pagina {
                 "n", String.valueOf(pagina), "ato", ato);
     }
 
-    private void tabela(StringBuilder h, Pedido p, ArrayList<Ato> lista, Ato escolhido, int pagina) {
+    private void tabela(StringBuilder h, Pedido p, List<Ato> lista, Ato escolhido, int pagina) {
         h.append("<table><thead><tr><th>Publicação</th><th class=\"extra\">Assunto</th><th>Situação</th></tr></thead><tbody>");
         for (int i = (pagina - 1) * POR_PAGINA; i < Math.min(lista.size(), pagina * POR_PAGINA); i++) {
             Ato a = lista.get(i);
@@ -153,7 +154,7 @@ class PaginaAtos implements Pagina {
             h.append("<p class=\"sub\">Nenhum dado encontrado neste ato.</p>");
         }
         for (TipoFato tipo : TipoFato.values()) {
-            ArrayList<Fato> fatos = a.getFatosDoTipo(tipo);
+            List<Fato> fatos = a.getFatosDoTipo(tipo);
             if (fatos.isEmpty()) {
                 continue;
             }
@@ -179,7 +180,7 @@ class PaginaAtos implements Pagina {
     /** O texto do ato com os fatos marcados e os CPFs mascarados (mascarar nao muda o tamanho). */
     static String marcado(Ato a) {
         String texto = Privacidade.mascararCpf(a.getTexto());
-        ArrayList<int[]> trechos = new ArrayList<>();
+        List<int[]> trechos = new ArrayList<>();
         for (Fato f : a.getFatos()) {
             trechos.add(new int[] {f.getInicio() - a.getPosicao(), f.getFim() - a.getPosicao()});
         }

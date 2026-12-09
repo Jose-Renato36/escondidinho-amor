@@ -14,6 +14,7 @@ import diarios.empresas.ServicoEmpresas;
 import diarios.extratores.Extrator;
 import diarios.modelo.Achado;
 import diarios.modelo.Contrato;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -58,7 +59,7 @@ public class EmpresasController implements Aba {
     @FXML private Label andamento;
     @FXML private TableView<Linha> tabela;
     @FXML private TableColumn<Linha, String> colunaEmpresa;
-    @FXML private TableColumn<Linha, Double> colunaTotal;
+    @FXML private TableColumn<Linha, BigDecimal> colunaTotal;
     @FXML private TableColumn<Linha, Integer> colunaSinais;
     @FXML private VBox nadaEscolhido;
     @FXML private VBox ficha;
@@ -348,7 +349,7 @@ public class EmpresasController implements Aba {
         linha = linhaDaFicha(linha, "Atividade", e.getAtividade());
         linha = linhaDaFicha(linha, "Porte", e.getPorte());
         linha = linhaDaFicha(linha, "Município", (e.getMunicipio() + " " + e.getUf()).trim());
-        linhaDaFicha(linha, "Capital social", e.getCapitalSocial() > 0
+        linhaDaFicha(linha, "Capital social", e.getCapitalSocial().signum() > 0
                 ? Contrato.formatarReal(e.getCapitalSocial()) : "");
     }
 

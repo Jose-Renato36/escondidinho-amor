@@ -6,7 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
+import java.util.List;
 
 public class Relatorio {
 
@@ -16,7 +16,7 @@ public class Relatorio {
         this.pastaSaida = pastaSaida;
     }
 
-    public String gravar(String nomeArquivo, ArrayList<String> linhas) throws IOException {
+    public String gravar(String nomeArquivo, List<String> linhas) throws IOException {
         Path pasta = Paths.get(pastaSaida);
         if (!Files.exists(pasta)) {
             Files.createDirectories(pasta);

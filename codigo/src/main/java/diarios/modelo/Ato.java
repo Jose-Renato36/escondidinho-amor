@@ -2,6 +2,8 @@ package diarios.modelo;
 
 import diarios.extratores.Extrator;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 public class Ato {
 
@@ -13,7 +15,7 @@ public class Ato {
     private final String texto;
     private final int posicaoNoDiario;
 
-    private final ArrayList<Fato> fatos = new ArrayList<>();
+    private final List<Fato> fatos = new ArrayList<>();
 
     private Decisao decisao = Decisao.DUVIDOSO;
     private String motivo = "ainda nao avaliado";
@@ -23,13 +25,13 @@ public class Ato {
 
     public Ato(String municipio, String dataDiario, String especie, String numero,
                String titulo, String texto, int posicaoNoDiario) {
-        this.municipio = municipio;
-        this.dataDiario = dataDiario;
-        this.especie = especie;
-        this.numero = numero;
-        this.titulo = titulo;
-        this.texto = texto;
-        this.posicaoNoDiario = posicaoNoDiario;
+        this.municipio = Exigir.preenchido(municipio, "município");
+        this.dataDiario = Exigir.preenchido(dataDiario, "data");
+        this.especie = Exigir.preenchido(especie, "espécie");
+        this.numero = Exigir.presente(numero, "número");
+        this.titulo = Exigir.presente(titulo, "título");
+        this.texto = Exigir.presente(texto, "texto");
+        this.posicaoNoDiario = Exigir.naoNegativo(posicaoNoDiario, "posição");
     }
 
     public String getIdentidade() {
@@ -46,12 +48,12 @@ public class Ato {
         fatos.add(f);
     }
 
-    public ArrayList<Fato> getFatos() {
-        return fatos;
+    public List<Fato> getFatos() {
+        return Collections.unmodifiableList(fatos);
     }
 
-    public ArrayList<Fato> getFatosDoTipo(TipoFato tipo) {
-        ArrayList<Fato> achados = new ArrayList<>();
+    public List<Fato> getFatosDoTipo(TipoFato tipo) {
+        List<Fato> achados = new ArrayList<>();
         for (Fato f : fatos) {
             if (f.getTipo() == tipo) {
                 achados.add(f);

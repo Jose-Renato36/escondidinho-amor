@@ -16,10 +16,10 @@ ficou mais rápido e leve, com filtro por estado, município e período.
 **Falta:** o grupo conferir o gabarito, medir num diário novo, testar o pacote para Windows e baixar
 um diário novo pela coleta.
 
-**Alinhamento com os slides da 2ª unidade** (08/12/2026): as oito telas estão em MVC com FXML
-(`resources/diarios/fxml/` + `desktop/controller/`). Faltam: o menu e a barra de filtros
-(`Janela`, `BarraDeFiltros`) em FXML; `BigDecimal` para dinheiro; não devolver listas internas;
-validar nos construtores do `modelo/`; declarar com `List`; usar uma fila (`ArrayDeque`) na busca.
+**Alinhamento com os slides da 2ª unidade** (09/12/2026): feito. Janela, filtros e as oito telas em
+MVC com FXML; dinheiro em `BigDecimal` (só o SQLite guarda `REAL`, para os gráficos); getters de
+coleções só de leitura; construtores do `modelo/` validam; declarações por interface (`List`, `Map`,
+`Set`); fila (`ArrayDeque`) na busca. **Falta o grupo estudar o código novo** (PREPARO_ARGUICAO).
 
 **O JavaFX é obrigatório no trabalho** (informado em 02/12/2026): a janela é a interface principal.
 O navegador é uma segunda forma de ver os mesmos dados e deve ficar com as mesmas telas.
@@ -32,7 +32,7 @@ O navegador é uma segunda forma de ver os mesmos dados e deve ficar com as mesm
   cd escondidinho-amor
   git checkout claude/adoring-carson-hqanl6
   ```
-- Rodar os testes (esperado: **54 testes, 0 falhas**):
+- Rodar os testes (esperado: **56 testes, 0 falhas**):
   ```
   cd codigo
   mvn test
@@ -72,12 +72,12 @@ codigo/src/main/java/diarios/
   coleta/        Coletor (Querido Diário), Fontes, Rodada, Json (Jackson)
   empresas/      Cnpj, Empresa, ClienteBrasilApi, ServicoEmpresas   <- padrão para novas fontes
   persistencia/  Banco (SQLite), ExportadorCsv
-  desktop/       Janela, Abrir, Aba e Navegador (interfaces), Acervo, BarraDeFiltros, Estilo, Tabelas
+  desktop/       Janela, Abrir, Aba e Navegador (interfaces), Acervo, Estilo, Tabelas
                  (estilo.css e glossario.txt)
-                 controller/  um Controller por tela; a tela em resources/diarios/fxml/*.fxml
+                 controller/  Janela, Filtros e um por tela; os .fxml em resources/diarios/fxml
   servidor/      painel no navegador (HttpServer do JDK): Servidor, Moldura, Pedido, Contexto, Html e
                  uma classe Pagina por tela (estilo.css e app.js em resources/diarios/web)
-codigo/src/test/java/diarios/   Testes, TestesEmpresas, TestesQualidade (gabarito), TestesInterface, TestesFiltros
+codigo/src/test/java/diarios/   Testes, TestesEmpresas, TestesQualidade (gabarito), TestesInterface, TestesFiltros, TestesModelo
 codigo/empacotar/               script e atalhos .bat do pacote para Windows
 dados/diarios/                  diários reais usados pelos testes
 ```

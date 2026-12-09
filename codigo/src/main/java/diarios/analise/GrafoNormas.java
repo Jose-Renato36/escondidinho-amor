@@ -8,7 +8,9 @@ import diarios.modelo.Fato;
 import diarios.modelo.Relacao;
 import diarios.modelo.TipoFato;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 public class GrafoNormas {
@@ -24,15 +26,15 @@ public class GrafoNormas {
         "de acordo com", "na forma d", "a que se refere", "disposto n", "art."
     };
 
-    private final ArrayList<Relacao> arestas = new ArrayList<>();
-    private final HashSet<Relacao> jaVistas = new HashSet<>(); // procurar na lista ficaria lento
+    private final List<Relacao> arestas = new ArrayList<>();
+    private final Set<Relacao> jaVistas = new HashSet<>(); // procurar na lista ficaria lento
 
     public void limpar() {
         arestas.clear();
         jaVistas.clear();
     }
 
-    public void processar(ArrayList<Diario> diarios) {
+    public void processar(List<Diario> diarios) {
         for (Diario d : diarios) {
             if (!d.isUtilizavel()) {
                 continue;
@@ -119,12 +121,12 @@ public class GrafoNormas {
         return menor;
     }
 
-    public ArrayList<Relacao> getArestas() {
-        return arestas;
+    public List<Relacao> getArestas() {
+        return Collections.unmodifiableList(arestas);
     }
 
-    public ArrayList<Relacao> doTipo(Acao acao) {
-        ArrayList<Relacao> lista = new ArrayList<>();
+    public List<Relacao> doTipo(Acao acao) {
+        List<Relacao> lista = new ArrayList<>();
         for (Relacao r : arestas) {
             if (r.getAcao() == acao) {
                 lista.add(r);
@@ -133,9 +135,9 @@ public class GrafoNormas {
         return lista;
     }
 
-    public ArrayList<String[]> maisAlteradas() {
-        ArrayList<String> alvos = new ArrayList<>();
-        ArrayList<Integer> contagem = new ArrayList<>();
+    public List<String[]> maisAlteradas() {
+        List<String> alvos = new ArrayList<>();
+        List<Integer> contagem = new ArrayList<>();
 
         for (Relacao r : arestas) {
             if (r.getAcao() == Acao.CITA) {
@@ -150,7 +152,7 @@ public class GrafoNormas {
             }
         }
 
-        ArrayList<String[]> linhas = new ArrayList<>();
+        List<String[]> linhas = new ArrayList<>();
         boolean[] usado = new boolean[alvos.size()];
         for (int n = 0; n < alvos.size(); n++) {
             int melhor = -1;
@@ -165,14 +167,14 @@ public class GrafoNormas {
         return linhas;
     }
 
-    public ArrayList<String> vizinhanca(String norma, int niveis) {
-        ArrayList<String> visitados = new ArrayList<>();
-        ArrayList<String> fronteira = new ArrayList<>();
+    public List<String> vizinhanca(String norma, int niveis) {
+        List<String> visitados = new ArrayList<>();
+        List<String> fronteira = new ArrayList<>();
         visitados.add(norma);
         fronteira.add(norma);
 
         for (int nivel = 0; nivel < niveis && !fronteira.isEmpty(); nivel++) {
-            ArrayList<String> proxima = new ArrayList<>();
+            List<String> proxima = new ArrayList<>();
             for (String atual : fronteira) {
                 for (Relacao r : arestas) {
                     String outro = null;

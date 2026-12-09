@@ -1,11 +1,13 @@
 package diarios.coleta;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 public class ResultadoColeta {
 
     private final Municipio municipio;
-    private final ArrayList<String> registro = new ArrayList<>();
+    private final List<String> registro = new ArrayList<>();
     private int baixados = 0;
     private int semTexto = 0;
     private int jaExistiam = 0;
@@ -30,7 +32,7 @@ public class ResultadoColeta {
     }
 
     public Municipio getMunicipio()          { return municipio; }
-    public ArrayList<String> getRegistro()   { return registro; }
+    public List<String> getRegistro()        { return Collections.unmodifiableList(registro); }
     public int getBaixados()                 { return baixados; }
     public int getSemTexto()                 { return semTexto; }
     public int getJaExistiam()               { return jaExistiam; }

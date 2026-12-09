@@ -8,6 +8,7 @@ import diarios.desktop.Navegador;
 import diarios.modelo.Contrato;
 import diarios.modelo.Decisao;
 import diarios.persistencia.Banco;
+import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.List;
 import javafx.fxml.FXML;
@@ -108,7 +109,7 @@ public class GraficosController implements Aba {
         for (Object[] linha : linhas) {
             int quantas = (int) numero(linha[2]);
             barrasDeMunicipio.getChildren().add(Estilo.barra(Rotulos.municipio(String.valueOf(linha[0])),
-                    Contrato.formatarReal(numero(linha[1])), numero(linha[1]) / maior,
+                    Contrato.formatarReal(BigDecimal.valueOf(numero(linha[1]))), numero(linha[1]) / maior,
                     Rotulos.plural(quantas, "contratação", "contratações"), () -> navegador.abrirContratos(null)));
         }
     }
@@ -120,7 +121,7 @@ public class GraficosController implements Aba {
             String cnpj = String.valueOf(linha[0]);
             String lido = linha[1] == null ? null : String.valueOf(linha[1]);
             barrasDeEmpresa.getChildren().add(Estilo.barra(acervo.nomeDaEmpresa(cnpj, lido),
-                    Contrato.formatarReal(numero(linha[2])), numero(linha[2]) / maior,
+                    Contrato.formatarReal(BigDecimal.valueOf(numero(linha[2]))), numero(linha[2]) / maior,
                     "CNPJ " + cnpj + " · " + Rotulos.plural((int) numero(linha[3]), "contratação", "contratações"),
                     () -> navegador.abrirEmpresas(cnpj)));
         }

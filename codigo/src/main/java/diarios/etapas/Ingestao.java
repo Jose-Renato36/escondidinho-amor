@@ -10,6 +10,8 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 public class Ingestao {
 
@@ -19,7 +21,7 @@ public class Ingestao {
         this.pasta = pasta;
     }
 
-    public ArrayList<Diario> lerTodos(ArrayList<String> falhas) {
+    public List<Diario> lerTodos(List<String> falhas) {
         return lerTodos(falhas, new HashMap<>());
     }
 
@@ -27,10 +29,10 @@ public class Ingestao {
      * Le os diarios da pasta. Arquivo que nao mudou (mesmo nome, tamanho e data) volta do
      * mapa ja processado, sem ser lido de novo; o mapa sai atualizado.
      */
-    public ArrayList<Diario> lerTodos(ArrayList<String> falhas, HashMap<String, Diario> jaLidos) {
-        HashMap<String, Diario> atuais = new HashMap<>();
-        ArrayList<Diario> lidos = new ArrayList<>();
-        ArrayList<Path> arquivos = new ArrayList<>();
+    public List<Diario> lerTodos(List<String> falhas, Map<String, Diario> jaLidos) {
+        Map<String, Diario> atuais = new HashMap<>();
+        List<Diario> lidos = new ArrayList<>();
+        List<Path> arquivos = new ArrayList<>();
 
         try (DirectoryStream<Path> fluxo = Files.newDirectoryStream(Paths.get(pasta), "*.txt")) {
             for (Path p : fluxo) {

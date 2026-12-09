@@ -4,6 +4,7 @@ import diarios.analise.Periodo;
 import diarios.analise.Rotulos;
 import diarios.modelo.Diario;
 import java.util.ArrayList;
+import java.util.List;
 
 /** O que envolve toda pagina: menu, titulo, barra de filtros e o aviso de trabalho em andamento. */
 class Moldura {
@@ -11,9 +12,9 @@ class Moldura {
     private static final int SEGUNDOS_ENTRE_ATUALIZACOES = 3;
 
     private final Contexto contexto;
-    private final ArrayList<Pagina> paginas;
+    private final List<Pagina> paginas;
 
-    Moldura(Contexto contexto, ArrayList<Pagina> paginas) {
+    Moldura(Contexto contexto, List<Pagina> paginas) {
         this.contexto = contexto;
         this.paginas = paginas;
     }
@@ -67,8 +68,8 @@ class Moldura {
         h.append("<div class=\"filtros\"><form method=\"get\" action=\"").append(caminho).append("\">")
          .append(Html.escondido("tipo", Pedido.nome(p.tipo)))
          .append("<label>Estado <select name=\"uf\" data-envia>").append(Html.opcao("", "Todos os estados", p.uf));
-        ArrayList<String> comDiario = new ArrayList<>();
-        ArrayList<String> ufs = new ArrayList<>();
+        List<String> comDiario = new ArrayList<>();
+        List<String> ufs = new ArrayList<>();
         for (Diario d : contexto.app.getDiarios()) {
             ufs.add(Rotulos.uf(d.getMunicipio()));
         }

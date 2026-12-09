@@ -4,8 +4,10 @@ import diarios.analise.Rotulos;
 import diarios.modelo.Contrato;
 import diarios.modelo.Decisao;
 import diarios.modelo.Diario;
+import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /** Graficos alimentados por consultas SQL no banco (WHERE e GROUP BY), nao por lacos em Java. */
@@ -41,7 +43,7 @@ class PaginaGraficos implements Pagina {
 
     @Override
     public String montar(Pedido p) {
-        ArrayList<String> onde = new ArrayList<>();
+        List<String> onde = new ArrayList<>();
         for (Diario d : p.visao.getDiarios()) {
             if (!onde.contains(d.getMunicipio())) {
                 onde.add(d.getMunicipio());
@@ -50,7 +52,7 @@ class PaginaGraficos implements Pagina {
         String de = p.periodo.getDe();
         String ate = p.periodo.getAte();
         try {
-            ArrayList<Object[]> municipios = contexto.banco.valorPorMunicipio(onde, de, ate);
+            List<Object[]> municipios = contexto.banco.valorPorMunicipio(onde, de, ate);
             if (municipios.isEmpty()) {
                 return Html.vazio("Sem contratações para comparar", "Mude o filtro no alto ou busque mais diários.",
                         Html.botao("Buscar diários", p.url("/buscar"), true));
@@ -66,13 +68,14 @@ class PaginaGraficos implements Pagina {
         }
     }
 
-    private void porMunicipio(StringBuilder h, Pedido p, ArrayList<Object[]> linhas) {
+    private void porMunicipio(StringBuilder h, Pedido p, List<Object[]> linhas) {
         h.append("<section class=\"cartao\"><h3>Valor contratado por município</h3>")
          .append("<p class=\"sub\">Soma das contratações encontradas.</p>");
         double maior = numero(linhas.get(0)[1]);
         for (Object[] linha : linhas) {
             String m = String.valueOf(linha[0]);
-            h.append(Html.barra(Rotulos.municipio(m), Contrato.formatarReal(numero(linha[1])), numero(linha[1]) / maior,
+            h.append(Html.barra(Rotulos.municipio(m), Contrato.formatarReal(BigDecimal.valueOf(numero(linha[1]))),
+                    numero(linha[1]) / maior,
                     Rotulos.plural((int) numero(linha[2]), "contratação", "contratações"),
                     p.urlComFiltro("/contratos", Rotulos.uf(m).equals("??") ? "" : Rotulos.uf(m), m,
                             Pedido.nome(p.tipo), "")));
@@ -80,14 +83,14 @@ class PaginaGraficos implements Pagina {
         h.append("</section>");
     }
 
-    private void porEmpresa(StringBuilder h, Pedido p, ArrayList<Object[]> linhas) {
+    private void porEmpresa(StringBuilder h, Pedido p, List<Object[]> linhas) {
         h.append("<section class=\"cartao\"><h3>Empresas com maior valor</h3>")
          .append("<p class=\"sub\">Somado por CNPJ. Clique para ver a empresa.</p>");
         double maior = numero(linhas.get(0)[2]);
         for (Object[] linha : linhas) {
             String cnpj = String.valueOf(linha[0]);
             String lido = linha[1] == null ? null : String.valueOf(linha[1]);
-            h.append(Html.barra(contexto.nomeDaEmpresa(cnpj, lido), Contrato.formatarReal(numero(linha[2])),
+            h.append(Html.barra(contexto.nomeDaEmpresa(cnpj, lido), Contrato.formatarReal(BigDecimal.valueOf(numero(linha[2]))),
                     numero(linha[2]) / maior,
                     "CNPJ " + cnpj + " · " + Rotulos.plural((int) numero(linha[3]), "contratação", "contratações"),
                     p.url("/empresas", "cnpj", cnpj)));
@@ -96,7 +99,7 @@ class PaginaGraficos implements Pagina {
     }
 
     /** Uma barra dividida: quanto da leitura e confiavel, com a contagem escrita embaixo. */
-    private static void qualidade(StringBuilder h, ArrayList<Object[]> linhas) {
+    private static void qualidade(StringBuilder h, List<Object[]> linhas) {
         double total = 0;
         for (Object[] linha : linhas) {
             total += numero(linha[1]);

@@ -3,6 +3,7 @@ package diarios.extratores;
 import diarios.modelo.Fato;
 import diarios.modelo.TipoFato;
 import java.util.ArrayList;
+import java.util.List;
 
 public class ExtratorProcesso extends Extrator {
 
@@ -14,8 +15,8 @@ public class ExtratorProcesso extends Extrator {
     }
 
     @Override
-    public ArrayList<Fato> extrair(String texto) {
-        ArrayList<Fato> achados = new ArrayList<>();
+    public List<Fato> extrair(String texto) {
+        List<Fato> achados = new ArrayList<>();
         int p = texto.indexOf(MARCA);
         while (p >= 0) {
             int inicio = pularAteNumero(texto, p + MARCA.length());

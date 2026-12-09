@@ -24,10 +24,10 @@ Há duas interfaces sobre o mesmo núcleo: o painel web e a janela JavaFX.
 |---|---|
 | Pipeline | Limpeza, fragmentação em atos, extratores, portão (aceito/duvidoso/rejeitado) |
 | Análise | Contratos por CNPJ, grafo de normas, interpretação em frases, leitura de cada ato |
-| Janela JavaFX | 7 telas, tema claro/escuro (AtlantaFX), detalhe do ato com a prova de cada fato |
+| Janela JavaFX | 8 telas em MVC com FXML, tema claro/escuro (AtlantaFX), detalhe do ato com a prova de cada fato |
 | Empresas | Validação de CNPJ, ficha da Receita via BrasilAPI com cache no SQLite, coluna de sinais |
 | Banco | SQLite (`dados/saida/diarios.db`) com atos, contratos, relações e cache de empresas |
-| Qualidade | 54 testes JUnit 5, rodando no GitHub Actions |
+| Qualidade | 56 testes JUnit 5, rodando no GitHub Actions |
 | Pacote | Zip portátil para Windows (Java embutido com JavaFX), montado por script |
 
 **Dados reais de teste:** diários de Belo Horizonte (25/03/2026), Recife (29/09/2026, com edição

@@ -8,9 +8,12 @@ public class Fato {
     private final int fim;
 
     public Fato(TipoFato tipo, String valor, int inicio, int fim) {
-        this.tipo = tipo;
-        this.valor = valor;
-        this.inicio = inicio;
+        this.tipo = Exigir.presente(tipo, "tipo");
+        this.valor = Exigir.preenchido(valor, "valor");
+        this.inicio = Exigir.naoNegativo(inicio, "início");
+        if (fim < inicio) {
+            throw new IllegalArgumentException("o fim (" + fim + ") vem antes do início (" + inicio + ")");
+        }
         this.fim = fim;
     }
 

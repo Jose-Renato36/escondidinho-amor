@@ -17,6 +17,7 @@ import diarios.modelo.Relacao;
 import diarios.servidor.Servidor;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 
 public class Principal {
@@ -92,7 +93,7 @@ public class Principal {
     }
 
     private void coletar(Scanner teclado) {
-        ArrayList<EstadoFonte> ligadas = app.getFontes().ligadas();
+        List<EstadoFonte> ligadas = app.getFontes().ligadas();
         if (ligadas.isEmpty()) {
             System.out.println("  nenhuma fonte ligada. Use a opcao 2.");
             return;
@@ -115,7 +116,7 @@ public class Principal {
 
     private void gerenciarFontes(Scanner teclado) {
         while (true) {
-            ArrayList<EstadoFonte> todas = app.getFontes().todas();
+            List<EstadoFonte> todas = app.getFontes().todas();
             System.out.println();
             for (int i = 0; i < todas.size(); i++) {
                 EstadoFonte e = todas.get(i);
@@ -203,7 +204,7 @@ public class Principal {
         System.out.println("  medido no texto. Nenhuma foi escrita a mao.");
     }
 
-    private void mostrarAchados(String secao, ArrayList<Achado> lista) {
+    private void mostrarAchados(String secao, List<Achado> lista) {
         if (lista.isEmpty()) {
             return;
         }
@@ -220,8 +221,8 @@ public class Principal {
         }
     }
 
-    private ArrayList<String> quebrarTexto(String texto, int largura) {
-        ArrayList<String> linhas = new ArrayList<>();
+    private List<String> quebrarTexto(String texto, int largura) {
+        List<String> linhas = new ArrayList<>();
         StringBuilder atual = new StringBuilder();
         for (String palavra : texto.split(" ")) {
             if (atual.length() + palavra.length() + 1 > largura) {
@@ -260,7 +261,7 @@ public class Principal {
     }
 
     private void mostrarPainel() {
-        ArrayList<Contrato> contratos = app.getPainel().getContratos();
+        List<Contrato> contratos = app.getPainel().getContratos();
         System.out.println();
         System.out.println("PAINEL DE CONTRATACOES");
         System.out.println("======================");
@@ -277,7 +278,7 @@ public class Principal {
         System.out.printf("  %-20s %-38s %18s %6s%n", "CNPJ", "CONTRATADA", "TOTAL", "VEZES");
         System.out.println("  " + "-".repeat(84));
 
-        ArrayList<Fornecedor> ranking = app.getPainel().ranking();
+        List<Fornecedor> ranking = app.getPainel().ranking();
         int mostrar = Math.min(15, ranking.size());
         for (int i = 0; i < mostrar; i++) {
             Fornecedor r = ranking.get(i);
@@ -300,7 +301,7 @@ public class Principal {
         System.out.println("     PRORROGA : " + app.getGrafo().doTipo(Acao.PRORROGA).size());
         System.out.println("     CITA     : " + app.getGrafo().doTipo(Acao.CITA).size());
 
-        ArrayList<String[]> mexidas = app.getGrafo().maisAlteradas();
+        List<String[]> mexidas = app.getGrafo().maisAlteradas();
         if (!mexidas.isEmpty()) {
             System.out.println();
             System.out.println("  NORMAS MAIS MEXIDAS");
@@ -332,7 +333,7 @@ public class Principal {
             return;
         }
 
-        ArrayList<String> vizinhos = app.getGrafo().vizinhanca(norma, 2);
+        List<String> vizinhos = app.getGrafo().vizinhanca(norma, 2);
         System.out.println();
         System.out.println("  VIZINHANCA EM 2 NIVEIS: " + vizinhos.size() + " nos");
         int mostrar = Math.min(12, vizinhos.size());
@@ -401,8 +402,8 @@ public class Principal {
         }
     }
 
-    private ArrayList<String> linhasDeInterpretacao() {
-        ArrayList<String> l = new ArrayList<>();
+    private List<String> linhasDeInterpretacao() {
+        List<String> l = new ArrayList<>();
         l.add("O QUE ESSES DADOS DIZEM");
         l.add("=======================");
         l.add("");
@@ -416,8 +417,8 @@ public class Principal {
         return l;
     }
 
-    private ArrayList<String> linhasDeContratos() {
-        ArrayList<String> l = new ArrayList<>();
+    private List<String> linhasDeContratos() {
+        List<String> l = new ArrayList<>();
         l.add("CONTRATACOES");
         l.add("municipio;data;cnpj;contratada;valor;processo;ato");
         for (Contrato c : app.getPainel().getContratos()) {
@@ -437,8 +438,8 @@ public class Principal {
         return l;
     }
 
-    private ArrayList<String> linhasDeGrafo() {
-        ArrayList<String> l = new ArrayList<>();
+    private List<String> linhasDeGrafo() {
+        List<String> l = new ArrayList<>();
         l.add("GRAFO DE NORMAS");
         l.add("origem;acao;alvo;posicao");
         for (Relacao r : app.getGrafo().getArestas()) {
@@ -454,8 +455,8 @@ public class Principal {
         return l;
     }
 
-    private ArrayList<String> linhasDeAtos() {
-        ArrayList<String> l = new ArrayList<>();
+    private List<String> linhasDeAtos() {
+        List<String> l = new ArrayList<>();
         l.add("ATOS");
         l.add("identidade;especie;decisao;motivo;fatos;leitura;titulo");
         for (Diario d : app.getDiarios()) {

@@ -33,9 +33,9 @@ class TestesFiltros {
     @DisplayName("so aparecem dias, semanas e meses que tem diario, do mais novo para o mais antigo")
     void periodosDisponiveis() {
         List<String> datas = List.of("2026-03-11", "2026-03-25", "2026-09-29", "2026-09-29", "0000-00-00");
-        ArrayList<Periodo> meses = Periodo.disponiveis(Periodo.Tipo.MES, datas);
+        List<Periodo> meses = Periodo.disponiveis(Periodo.Tipo.MES, datas);
         assertEquals("[Setembro de 2026, Março de 2026]", meses.toString());
-        ArrayList<Periodo> semanas = Periodo.disponiveis(Periodo.Tipo.SEMANA, datas);
+        List<Periodo> semanas = Periodo.disponiveis(Periodo.Tipo.SEMANA, datas);
         assertEquals("Semana de 28/09 a 04/10/2026", semanas.get(0).getRotulo());
         assertTrue(semanas.get(0).contem("2026-09-29"));
         assertEquals(3, Periodo.disponiveis(Periodo.Tipo.DIA, datas).size());
@@ -54,7 +54,7 @@ class TestesFiltros {
         }
         Periodo marco = Periodo.disponiveis(Periodo.Tipo.MES, List.of("2026-03-25")).get(0);
         assertEquals(0, visao("PE", marco).getDiarios().size());
-        assertEquals(minas.getPainel().total(), visao(null, marco).getPainel().total(), 0.001);
+        assertEquals(minas.getPainel().total(), visao(null, marco).getPainel().total());
         assertEquals(0, visao("SP", Periodo.tudo()).getCobertura().getTotalAtos());
     }
 
@@ -63,10 +63,10 @@ class TestesFiltros {
     void bancoFiltrado() throws SQLException {
         try (Banco banco = Banco.emMemoria()) {
             banco.salvar(app.getDiarios(), app.getPainel(), app.getGrafo());
-            ArrayList<Object[]> linhas = banco.valorPorMunicipio(
+            List<Object[]> linhas = banco.valorPorMunicipio(
                     new ArrayList<>(List.of("recife")), "2026-09-01", "2026-09-30");
             assertEquals(1, linhas.size());
-            assertEquals(visao("PE", Periodo.tudo()).getPainel().total(),
+            assertEquals(visao("PE", Periodo.tudo()).getPainel().total().doubleValue(),
                     ((Number) linhas.get(0)[1]).doubleValue(), 0.001);
             assertTrue(banco.valorPorMunicipio(new ArrayList<>(), "0000-00-00", "9999-99-99").isEmpty());
         }

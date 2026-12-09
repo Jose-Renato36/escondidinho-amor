@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Scanner;
 
 public class Visualizador {
@@ -23,9 +24,9 @@ public class Visualizador {
         this.teclado = teclado;
     }
 
-    public void abrir(String pasta, ArrayList<Diario> processados) {
+    public void abrir(String pasta, List<Diario> processados) {
         while (true) {
-            ArrayList<Path> arquivos = listar(pasta);
+            List<Path> arquivos = listar(pasta);
             if (arquivos.isEmpty()) {
                 System.out.println("  pasta '" + pasta + "' vazia.");
                 return;
@@ -52,7 +53,7 @@ public class Visualizador {
         }
     }
 
-    private void mostrarArquivo(Path caminho, ArrayList<Diario> processados) {
+    private void mostrarArquivo(Path caminho, List<Diario> processados) {
         String nome = caminho.getFileName().toString();
         Diario processado = acharProcessado(nome, processados);
 
@@ -88,7 +89,7 @@ public class Visualizador {
     }
 
     private void verAto(Diario diario) {
-        ArrayList<Ato> atos = diario.getAtos();
+        List<Ato> atos = diario.getAtos();
         if (atos.isEmpty()) {
             System.out.println("  nenhum ato neste diario.");
             return;
@@ -126,7 +127,7 @@ public class Visualizador {
             return;
         }
         String alvo = Extrator.semAcento(palavra.toLowerCase());
-        ArrayList<String> achados = new ArrayList<>();
+        List<String> achados = new ArrayList<>();
         int numeroDaLinha = 0;
 
         for (String linha : quebrar(diario.getTextoLimpo())) {
@@ -143,7 +144,7 @@ public class Visualizador {
         paginar(achados, "ocorrencias");
     }
 
-    private void paginar(ArrayList<String> linhas, String titulo) {
+    private void paginar(List<String> linhas, String titulo) {
         System.out.println();
         System.out.println("  --- " + titulo + " (" + linhas.size() + " linhas) ---");
 
@@ -166,8 +167,8 @@ public class Visualizador {
         System.out.println("  --- fim ---");
     }
 
-    private ArrayList<Path> listar(String pasta) {
-        ArrayList<Path> arquivos = new ArrayList<>();
+    private List<Path> listar(String pasta) {
+        List<Path> arquivos = new ArrayList<>();
         try (DirectoryStream<Path> fluxo = Files.newDirectoryStream(Paths.get(pasta))) {
             for (Path p : fluxo) {
                 if (Files.isRegularFile(p)) {
@@ -181,8 +182,8 @@ public class Visualizador {
         return arquivos;
     }
 
-    private ArrayList<String> lerLinhas(Path caminho) {
-        ArrayList<String> linhas = new ArrayList<>();
+    private List<String> lerLinhas(Path caminho) {
+        List<String> linhas = new ArrayList<>();
         try {
             linhas.addAll(Files.readAllLines(caminho, StandardCharsets.UTF_8));
         } catch (IOException e) {
@@ -191,15 +192,15 @@ public class Visualizador {
         return linhas;
     }
 
-    private ArrayList<String> quebrar(String texto) {
-        ArrayList<String> linhas = new ArrayList<>();
+    private List<String> quebrar(String texto) {
+        List<String> linhas = new ArrayList<>();
         for (String l : texto.split("\n")) {
             linhas.add(l);
         }
         return linhas;
     }
 
-    private Diario acharProcessado(String nome, ArrayList<Diario> processados) {
+    private Diario acharProcessado(String nome, List<Diario> processados) {
         for (Diario d : processados) {
             if (d.getArquivo().equals(nome)) {
                 return d;

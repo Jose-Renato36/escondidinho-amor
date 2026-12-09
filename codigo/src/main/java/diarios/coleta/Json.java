@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Leitura das respostas JSON da API. Usa o Jackson; esta classe so mantem a interface
@@ -15,8 +16,8 @@ public class Json {
     private static final ObjectMapper LEITOR = new ObjectMapper();
 
     /** Cada elemento (objeto) da lista com esse nome, devolvido como texto JSON. */
-    public static ArrayList<String> objetos(String resposta, String lista) {
-        ArrayList<String> partes = new ArrayList<>();
+    public static List<String> objetos(String resposta, String lista) {
+        List<String> partes = new ArrayList<>();
         try {
             for (JsonNode objeto : LEITOR.readTree(resposta).path(lista)) {
                 if (objeto.isObject()) {

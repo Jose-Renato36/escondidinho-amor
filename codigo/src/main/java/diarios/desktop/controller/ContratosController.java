@@ -16,6 +16,7 @@ import diarios.modelo.Diario;
 import diarios.persistencia.ExportadorCsv;
 import java.io.File;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -51,7 +52,7 @@ public class ContratosController implements Aba {
     @FXML private Label total;
     @FXML private TableView<Contrato> tabela;
     @FXML private TableColumn<Contrato, String> colunaEmpresa;
-    @FXML private TableColumn<Contrato, Double> colunaValor;
+    @FXML private TableColumn<Contrato, BigDecimal> colunaValor;
     @FXML private TableColumn<Contrato, String> colunaData;
     @FXML private TableColumn<Contrato, String> colunaMunicipio;
     @FXML private VBox nadaEscolhido;
@@ -158,9 +159,9 @@ public class ContratosController implements Aba {
     }
 
     private String resumo() {
-        double soma = 0;
+        BigDecimal soma = BigDecimal.ZERO;
         for (Contrato c : filtrados) {
-            soma += c.getValor();
+            soma = soma.add(c.getValor());
         }
         return Rotulos.plural(filtrados.size(), "contratação", "contratações")
                 + "  ·  " + Contrato.formatarReal(soma);

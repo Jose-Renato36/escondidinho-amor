@@ -13,6 +13,7 @@ import diarios.erros.ColetaException;
 import diarios.modelo.Achado;
 import diarios.modelo.Contrato;
 import diarios.persistencia.Banco;
+import java.math.BigDecimal;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -111,7 +112,7 @@ class TestesEmpresas {
         assertTrue(e.isAtiva());
         assertEquals("DEMAIS", e.getPorte());
         assertEquals("MG", e.getUf());
-        assertEquals(50000.5, e.getCapitalSocial(), 0.001);
+        assertEquals(new BigDecimal("50000.50"), e.getCapitalSocial());
         assertEquals(130, e.mesesDeAtividade(LocalDate.of(2026, 1, 10)));
     }
 
@@ -122,7 +123,7 @@ class TestesEmpresas {
         assertEquals("SO O NOME", e.getRazaoSocial());
         assertEquals("", e.getSituacao());
         assertFalse(e.isAtiva());
-        assertEquals(0, e.getCapitalSocial(), 0.0);
+        assertEquals(0, e.getCapitalSocial().signum());
         assertEquals(-1, e.mesesDeAtividade(LocalDate.of(2026, 1, 1)), "sem data de abertura");
     }
 
@@ -185,7 +186,7 @@ class TestesEmpresas {
     private static Fornecedor fornecedor(String cnpj, String data, double... valores) {
         Fornecedor f = new Fornecedor(cnpj, "FORNECEDOR");
         for (double v : valores) {
-            f.somar(new Contrato("bh", data, cnpj, "FORNECEDOR", "FORNECEDOR", v, "", "ato"));
+            f.somar(new Contrato("bh", data, cnpj, "FORNECEDOR", "FORNECEDOR", BigDecimal.valueOf(v), "", "ato"));
         }
         return f;
     }
@@ -250,9 +251,9 @@ class TestesEmpresas {
     @DisplayName("Fornecedor: soma, conta e guarda a data mais antiga")
     void fornecedorSoma() {
         Fornecedor f = new Fornecedor("00000000000191", "(nao identificada)");
-        f.somar(new Contrato("bh", "2026-03-25", "00000000000191", "ACME", "FORNECEDOR", 100, "", "a"));
-        f.somar(new Contrato("bh", "2026-03-10", "00000000000191", "ACME", "FORNECEDOR", 50, "", "b"));
-        assertEquals(150, f.getTotal(), 0.001);
+        f.somar(new Contrato("bh", "2026-03-25", "00000000000191", "ACME", "FORNECEDOR", new BigDecimal("100.00"), "", "a"));
+        f.somar(new Contrato("bh", "2026-03-10", "00000000000191", "ACME", "FORNECEDOR", new BigDecimal("50.00"), "", "b"));
+        assertEquals(new BigDecimal("150.00"), f.getTotal());
         assertEquals(2, f.getContratos());
         assertEquals("2026-03-10", f.getPrimeiraData());
         assertEquals("ACME", f.getNome(), "troca o nome '(nao identificada)' pelo primeiro nome util");

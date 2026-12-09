@@ -3,6 +3,8 @@ package diarios.empresas;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
@@ -24,7 +26,7 @@ public class Empresa {
     private final String porte;
     private final String municipio;
     private final String uf;
-    private final double capitalSocial;
+    private final BigDecimal capitalSocial;
 
     private Empresa(JsonNode j) {
         this.cnpj = texto(j, "cnpj");
@@ -37,7 +39,16 @@ public class Empresa {
         this.porte = descricaoPorte.isEmpty() ? texto(j, "porte") : descricaoPorte;
         this.municipio = texto(j, "municipio");
         this.uf = texto(j, "uf");
-        this.capitalSocial = j.path("capital_social").asDouble(0);
+        this.capitalSocial = dinheiro(j.path("capital_social"));
+    }
+
+    /** Campo ausente ou ilegivel vale zero. */
+    private static BigDecimal dinheiro(JsonNode campo) {
+        try {
+            return new BigDecimal(campo.asText("0")).setScale(2, RoundingMode.HALF_UP);
+        } catch (NumberFormatException e) {
+            return new BigDecimal("0.00");
+        }
     }
 
     public static Empresa deJson(String json) throws JsonProcessingException {
@@ -71,5 +82,5 @@ public class Empresa {
     public String getPorte()           { return porte; }
     public String getMunicipio()       { return municipio; }
     public String getUf()              { return uf; }
-    public double getCapitalSocial()   { return capitalSocial; }
+    public BigDecimal getCapitalSocial() { return capitalSocial; }
 }

@@ -54,7 +54,7 @@ Para a versão no navegador, que é uma segunda forma de ver os mesmos dados: bo
 navegador** na janela, ou rode `diarios.servidor.Servidor` (abre `http://localhost:8080` e começa
 a coletar 1 dia para trás em segundo plano).
 
-Para rodar os testes, use o painel do Maven (**Lifecycle → test**): são **54 testes JUnit 5**, sobre
+Para rodar os testes, use o painel do Maven (**Lifecycle → test**): são **56 testes JUnit 5**, sobre
 os diários reais, mais servidores HTTP locais. O menu de terminal é
 `src/main/java/diarios/Principal.java`.
 
@@ -249,7 +249,6 @@ O professor ensinou até a Aula 05. Isto foi usado além disso; cada item tem um
 | Jackson | ler JSON |
 | `Thread`, `Task`, `synchronized` | trabalhar sem travar a tela |
 | expressões regulares (`Pattern`) | escolher o valor e o nome de cada contratação |
-| `HashMap`, `HashSet` | achar sem percorrer a lista inteira |
 | lambdas e `Comparator` | ordenar e reagir a cliques |
 
 O HTML do painel é montado à mão com `StringBuilder`; o único JavaScript (`app.js`) aplica o filtro
@@ -470,11 +469,12 @@ foram conferidas uma a uma no texto (a tela Atos publicados faz isso em segundos
 
 | pacote | o que faz | conteúdo |
 |---|---|---|
-| `modelo/` | Diario, Ato, Fato, Contrato, Relacao, Achado | classes, encapsulamento, `equals()` |
+| `modelo/` | Diario, Ato, Fato, Contrato, Relacao, Achado | classes, encapsulamento, validação no construtor, `equals()`, `BigDecimal` |
 | `extratores/` | família de extratores | **herança e polimorfismo** |
-| `etapas/` | as etapas do pipeline | `String`, `ArrayList`, arquivos |
+| `etapas/` | as etapas do pipeline | `String`, `List`, `Map`, arquivos |
 | `analise/` | contratos, grafo, interpretação, leitura do ato | agregação, ordenação, percurso em grafo |
-| `coleta/` | API, JSON, fontes, rodadas | `String`, `ArrayList`, arquivos, exceções |
+| `coleta/` | API, JSON, fontes, rodadas | `String`, `List`, arquivos, exceções |
+| `Aplicacao.java` | coordena coleta, leitura e análise | fila (`Queue`/`ArrayDeque`), threads |
 | `empresas/` | CNPJ e consulta à Receita | classes, exceções (+ `HttpClient`) |
 | `persistencia/` | banco e CSV | arquivos, `try-with-resources` (+ JDBC) |
 | `desktop/` | a janela JavaFX | interfaces, polimorfismo, threads (`Task`), MVC com FXML |
@@ -502,7 +502,7 @@ escondidinho-amor/               raiz do repositorio
         ├── main/java/diarios/
         │   ├── Aplicacao.java   o "cerebro": coletar, ler, interpretar
         │   ├── Principal.java   menu de terminal
-        │   ├── desktop/         janela JavaFX: menu, filtros e apoio comum
+        │   ├── desktop/         janela JavaFX: abre a janela e o apoio comum as telas
         │   │   └── controller/  um Controller por tela (a tela esta em resources/diarios/fxml)
         │   ├── servidor/        painel no navegador: Servidor e uma classe Pagina por tela
         │   ├── coleta/          API, JSON, fontes, rodadas

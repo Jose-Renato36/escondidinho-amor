@@ -2,7 +2,10 @@ package diarios.extratores;
 
 import diarios.modelo.Fato;
 import diarios.modelo.TipoFato;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.List;
 
 public class ExtratorValor extends Extrator {
 
@@ -11,8 +14,8 @@ public class ExtratorValor extends Extrator {
     }
 
     @Override
-    public ArrayList<Fato> extrair(String texto) {
-        ArrayList<Fato> achados = new ArrayList<>();
+    public List<Fato> extrair(String texto) {
+        List<Fato> achados = new ArrayList<>();
         int i = texto.indexOf("R$");
         while (i >= 0) {
             int fim = medir(texto, i);
@@ -46,7 +49,8 @@ public class ExtratorValor extends Extrator {
         return digitoExtra ? -1 : p + 3;
     }
 
-    public static double paraNumero(String valorTexto) {
+    /** "R$ 1.234,50" vira 1234.50, sempre com duas casas. */
+    public static BigDecimal paraNumero(String valorTexto) {
         StringBuilder limpo = new StringBuilder();
         for (int i = 0; i < valorTexto.length(); i++) {
             char c = valorTexto.charAt(i);
@@ -57,9 +61,9 @@ public class ExtratorValor extends Extrator {
             }
         }
         try {
-            return Double.parseDouble(limpo.toString());
+            return new BigDecimal(limpo.toString()).setScale(2, RoundingMode.HALF_UP);
         } catch (NumberFormatException e) {
-            return 0.0;
+            return new BigDecimal("0.00");
         }
     }
 }

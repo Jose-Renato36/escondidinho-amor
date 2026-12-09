@@ -6,6 +6,7 @@ import diarios.analise.Rotulos;
 import diarios.analise.Visao;
 import diarios.modelo.Diario;
 import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Um pedido do navegador: os parametros do endereco e o recorte (estado, municipio, periodo)
@@ -19,8 +20,8 @@ class Pedido {
     final String municipio;                // "" = todos
     final Periodo.Tipo tipo;
     final Periodo periodo;
-    final ArrayList<Periodo> periodos;     // os que tem diario, do mais novo para o mais antigo
-    final ArrayList<String> municipios;    // os do estado escolhido que tem diario
+    final List<Periodo> periodos;     // os que tem diario, do mais novo para o mais antigo
+    final List<String> municipios;    // os do estado escolhido que tem diario
     final Visao visao;
 
     Pedido(String consulta, Aplicacao app) {
@@ -37,7 +38,7 @@ class Pedido {
         }
         this.municipio = municipios.contains(p("mun")) ? p("mun") : "";
 
-        ArrayList<String> datas = new ArrayList<>();
+        List<String> datas = new ArrayList<>();
         for (Diario d : app.getDiarios()) {
             if (municipios.contains(d.getMunicipio()) && (municipio.isEmpty() || municipio.equals(d.getMunicipio()))) {
                 datas.add(d.getData());
@@ -82,8 +83,8 @@ class Pedido {
     }
 
     /** Os parametros do filtro atual, para levar de uma pagina a outra. */
-    private ArrayList<String> filtro() {
-        ArrayList<String> pares = new ArrayList<>();
+    private List<String> filtro() {
+        List<String> pares = new ArrayList<>();
         juntar(pares, "uf", uf);
         juntar(pares, "mun", municipio);
         juntar(pares, "tipo", nome(tipo));
@@ -93,7 +94,7 @@ class Pedido {
         return pares;
     }
 
-    private static void juntar(ArrayList<String> pares, String chave, String valor) {
+    private static void juntar(List<String> pares, String chave, String valor) {
         if (valor != null && !valor.isEmpty()) {
             pares.add(chave + "=" + Formulario.codificar(valor));
         }
@@ -101,7 +102,7 @@ class Pedido {
 
     /** Endereco de uma pagina mantendo o filtro. Extras vem em pares: chave, valor, chave, valor... */
     String url(String caminho, String... extras) {
-        ArrayList<String> pares = filtro();
+        List<String> pares = filtro();
         for (int i = 0; i + 1 < extras.length; i += 2) {
             juntar(pares, extras[i], extras[i + 1]);
         }
@@ -110,7 +111,7 @@ class Pedido {
 
     /** Endereco com o filtro trocado: o que nao for dito continua como esta. */
     String urlComFiltro(String caminho, String novaUf, String novoMunicipio, String novoTipo, String novoInicio) {
-        ArrayList<String> pares = new ArrayList<>();
+        List<String> pares = new ArrayList<>();
         juntar(pares, "uf", novaUf);
         juntar(pares, "mun", novoMunicipio);
         juntar(pares, "tipo", novoTipo);

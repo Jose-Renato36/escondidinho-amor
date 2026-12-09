@@ -7,19 +7,20 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.List;
 
 public class Fontes {
 
     private static final String ARQUIVO = "fontes.txt";
 
     private final Path arquivo;
-    private final ArrayList<EstadoFonte> estados = new ArrayList<>();
+    private final List<EstadoFonte> estados = new ArrayList<>();
 
     public Fontes(String pastaEstado) {
         this.arquivo = Paths.get(pastaEstado, ARQUIVO);
         Fonte catalogo = new Fonte();
         boolean temArquivo = Files.exists(arquivo);
-        ArrayList<Municipio> padrao = catalogo.padrao();
+        List<Municipio> padrao = catalogo.padrao();
 
         for (Municipio m : catalogo.todos()) {
             estados.add(new EstadoFonte(m, !temArquivo && contem(padrao, m.getCodigo()), false));
@@ -29,12 +30,12 @@ public class Fontes {
         }
     }
 
-    public synchronized ArrayList<EstadoFonte> todas() {
+    public synchronized List<EstadoFonte> todas() {
         return new ArrayList<>(estados);
     }
 
-    public synchronized ArrayList<EstadoFonte> ligadas() {
-        ArrayList<EstadoFonte> lista = new ArrayList<>();
+    public synchronized List<EstadoFonte> ligadas() {
+        List<EstadoFonte> lista = new ArrayList<>();
         for (EstadoFonte e : estados) {
             if (e.isLigada()) {
                 lista.add(e);
@@ -67,7 +68,7 @@ public class Fontes {
         salvar();
     }
 
-    public synchronized int adicionarDescobertas(ArrayList<Municipio> achados, String quando) {
+    public synchronized int adicionarDescobertas(List<Municipio> achados, String quando) {
         int novas = 0;
         for (Municipio m : achados) {
             EstadoFonte existente = doCodigo(m.getCodigo());
@@ -89,7 +90,7 @@ public class Fontes {
     }
 
     public synchronized void salvar() {
-        ArrayList<String> linhas = new ArrayList<>();
+        List<String> linhas = new ArrayList<>();
         for (EstadoFonte e : estados) {
             Municipio m = e.getMunicipio();
             linhas.add(String.join(";", m.getCodigo(), limpo(m.getNome()), m.getUf(),
@@ -109,7 +110,7 @@ public class Fontes {
         try {
             for (String linha : Files.readAllLines(arquivo, StandardCharsets.UTF_8)) {
                 String[] c = linha.split(";", -1);
-                if (c.length < 8) {
+                if (c.length < 8 || c[0].isBlank() || c[1].isBlank()) {
                     continue;
                 }
                 EstadoFonte e = doCodigo(c[0]);
@@ -141,7 +142,7 @@ public class Fontes {
         return n;
     }
 
-    private boolean contem(ArrayList<Municipio> lista, String codigo) {
+    private boolean contem(List<Municipio> lista, String codigo) {
         for (Municipio m : lista) {
             if (m.getCodigo().equals(codigo)) {
                 return true;

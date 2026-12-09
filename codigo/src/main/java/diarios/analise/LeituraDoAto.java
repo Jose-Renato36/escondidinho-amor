@@ -8,7 +8,9 @@ import diarios.modelo.Decisao;
 import diarios.modelo.Fato;
 import diarios.modelo.Relacao;
 import diarios.modelo.TipoFato;
+import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.List;
 
 public class LeituraDoAto {
 
@@ -61,7 +63,7 @@ public class LeituraDoAto {
         }
 
         // um ato de outro assunto tambem pode mexer numa norma: isso nao pode sumir da leitura
-        ArrayList<String> mudancas = mudancas(ato);
+        List<String> mudancas = mudancas(ato);
         if (!assunto.equals(Assunto.NORMA) && !mudancas.isEmpty()) {
             s.append(" Também ").append(String.join(", ", mudancas)).append(".");
         }
@@ -77,27 +79,27 @@ public class LeituraDoAto {
     }
 
     private String lerContratacao(Ato ato) {
-        ArrayList<Contrato> doAto = contratosDoAto(painel.getContratos(), ato);
+        List<Contrato> doAto = contratosDoAto(painel.getContratos(), ato);
         if (doAto.isEmpty()) {
-            ArrayList<Contrato> multas = contratosDoAto(painel.getDescartados(), ato);
+            List<Contrato> multas = contratosDoAto(painel.getDescartados(), ato);
             if (!multas.isEmpty()) {
                 return "Notificação ou multa envolvendo " + multas.size()
                         + " CNPJ(s); não conta como contratação.";
             }
             if (ato.getFatosDoTipo(TipoFato.CNPJ).isEmpty()) {
-                ArrayList<Fato> citados = ato.getFatosDoTipo(TipoFato.VALOR);
+                List<Fato> citados = ato.getFatosDoTipo(TipoFato.VALOR);
                 return "Contrato ou termo sem o CNPJ da empresa no texto, por isso não entra no total."
                         + (citados.isEmpty() ? "" : " Primeiro valor citado: " + citados.get(0).getValor() + ".");
             }
             return "Menciona empresa e valor, mas não deu para confirmar uma contratação.";
         }
-        double total = 0;
+        BigDecimal total = BigDecimal.ZERO;
         for (Contrato c : doAto) {
-            total += c.getValor();
+            total = total.add(c.getValor());
         }
         Contrato principal = doAto.get(0);
         for (Contrato c : doAto) {
-            if (c.getValor() > principal.getValor()) {
+            if (c.getValor().compareTo(principal.getValor()) > 0) {
                 principal = c;
             }
         }
@@ -124,8 +126,8 @@ public class LeituraDoAto {
     }
 
     /** "altera Portaria nº 074", uma por norma que este ato mexe. */
-    private ArrayList<String> mudancas(Ato ato) {
-        ArrayList<String> acoes = new ArrayList<>();
+    private List<String> mudancas(Ato ato) {
+        List<String> acoes = new ArrayList<>();
         for (Relacao r : grafo.getArestas()) {
             if (r.getOrigem().equals(ato.getIdentidade()) && r.getAcao() != Acao.CITA) {
                 String frase = Rotulos.acao(r.getAcao()) + " " + Rotulos.norma(r.getAlvo());
@@ -138,7 +140,7 @@ public class LeituraDoAto {
     }
 
     private String lerNorma(Ato ato) {
-        ArrayList<String> acoes = mudancas(ato);
+        List<String> acoes = mudancas(ato);
         int citacoes = 0;
         for (Relacao r : grafo.getArestas()) {
             if (r.getOrigem().equals(ato.getIdentidade()) && r.getAcao() == Acao.CITA) {
@@ -153,15 +155,15 @@ public class LeituraDoAto {
     }
 
     private String lerOrcamento(Ato ato) {
-        ArrayList<Fato> valores = ato.getFatosDoTipo(TipoFato.VALOR);
+        List<Fato> valores = ato.getFatosDoTipo(TipoFato.VALOR);
         if (valores.isEmpty()) {
             return "Ato de orçamento (crédito ou dotação), sem valor identificado.";
         }
         return "Ato de orçamento que movimenta " + valores.get(0).getValor() + ".";
     }
 
-    private ArrayList<Contrato> contratosDoAto(ArrayList<Contrato> lista, Ato ato) {
-        ArrayList<Contrato> achados = new ArrayList<>();
+    private List<Contrato> contratosDoAto(List<Contrato> lista, Ato ato) {
+        List<Contrato> achados = new ArrayList<>();
         for (Contrato c : lista) {
             if (c.getIdentidadeAto().equals(ato.getIdentidade())) {
                 achados.add(c);

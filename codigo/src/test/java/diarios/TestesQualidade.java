@@ -8,10 +8,12 @@ import diarios.modelo.Fato;
 import diarios.modelo.TipoFato;
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeAll;
@@ -53,7 +55,7 @@ class TestesQualidade {
                 .anyMatch(a -> a.getTitulo().startsWith("RESOLUÇÃO CMAS-BH Nº 028/2026"));
         assertTrue(achou, "a resolucao do CMAS deve ser um ato separado");
         for (Contrato c : app.getPainel().getContratos()) {
-            assertFalse(c.getValor() == 145.0, "valor/hora de outro ato virou contrato: " + c);
+            assertFalse(c.getValor().compareTo(new BigDecimal("145.00")) == 0, "valor/hora de outro ato virou contrato: " + c);
             assertFalse(c.getCnpj().equals("10.987.990/0001-66"), "associacao inscrita virou contratada");
         }
     }
@@ -71,7 +73,7 @@ class TestesQualidade {
     @DisplayName("CNPJ quebrado em duas linhas e reconhecido, sem a quebra no valor")
     void cnpjQuebradoEmDuasLinhas() {
         String texto = "CNPJ: 23.929.719/0001-\n07. Valor";
-        ArrayList<Fato> achados = new ExtratorCnpj().extrair(texto);
+        List<Fato> achados = new ExtratorCnpj().extrair(texto);
         assertEquals(1, achados.size());
         assertEquals("23.929.719/0001-07", achados.get(0).getValor());
         assertEquals("23.929.719/0001-\n07",
@@ -83,21 +85,21 @@ class TestesQualidade {
     @DisplayName("preco unitario nao vira valor do contrato")
     void precoUnitarioNaoEContrato() {
         // "R$ 6,28 R$ 8.792,00": o segundo e o total
-        assertEquals(8792.00, valorDe("00.874.929/0001-40"));
+        assertEquals(new BigDecimal("8792.00"), valorDe("00.874.929/0001-40"));
         // tabela com varios itens: vale o "valor da adjudicacao", nao a linha mais proxima
-        assertEquals(191283.00, valorDe("26.395.502/0001-52"));
+        assertEquals(new BigDecimal("191283.00"), valorDe("26.395.502/0001-52"));
     }
 
     @Test
     @DisplayName("o trecho 'onde se le' de uma retificacao nao conta")
     void textoSubstituidoNaoConta() {
         for (Contrato c : app.getPainel().getContratos()) {
-            assertFalse(c.getValor() == 76381.00, "valor antigo virou contrato: " + c);
+            assertFalse(c.getValor().compareTo(new BigDecimal("76381.00")) == 0, "valor antigo virou contrato: " + c);
         }
-        assertEquals(63027.50, valorDe("23.929.719/0001-07"));
+        assertEquals(new BigDecimal("63027.50"), valorDe("23.929.719/0001-07"));
     }
 
-    private static double valorDe(String cnpj) {
+    private static BigDecimal valorDe(String cnpj) {
         for (Contrato c : app.getPainel().getContratos()) {
             if (c.getCnpj().equals(cnpj)) {
                 return c.getValor();
@@ -109,14 +111,14 @@ class TestesQualidade {
     @Test
     @DisplayName("quem venceu varios lotes tem a soma deles")
     void lotesSaoSomados() {
-        assertEquals(242524.83, valorDe("11.292.106/0001-22"), 0.001);
-        assertEquals(1227000.00, valorDe("45.203.145/0001-28"), 0.001);
+        assertEquals(new BigDecimal("242524.83"), valorDe("11.292.106/0001-22"));
+        assertEquals(new BigDecimal("1227000.00"), valorDe("45.203.145/0001-28"));
     }
 
     @Test
     @DisplayName("tabela de homologacao sem R$ e lida pela coluna homologado")
     void tabelaDeHomologacao() {
-        assertEquals(552.00, valorDe("17.263.096/0001-83", "homologado"), 0.001);
+        assertEquals(new BigDecimal("552.00"), valorDe("17.263.096/0001-83", "homologado"));
     }
 
     @Test
@@ -132,7 +134,7 @@ class TestesQualidade {
         assertEquals(1, vezes);
     }
 
-    private static double valorDe(String cnpj, String comoContem) {
+    private static BigDecimal valorDe(String cnpj, String comoContem) {
         for (Contrato c : app.getPainel().getContratos()) {
             if (c.getCnpj().equals(cnpj) && c.getComoFoiLido().contains(comoContem)) {
                 return c.getValor();
@@ -150,7 +152,7 @@ class TestesQualidade {
     @Test
     @DisplayName("precisao e revocacao contra o gabarito")
     void medirContraOGabarito() throws IOException {
-        Map<String, Set<Double>> esperados = new HashMap<>();
+        Map<String, Set<BigDecimal>> esperados = new HashMap<>();
         Set<String> atosAnotados = new HashSet<>();
         for (String linha : lerGabarito().split("\\R")) {
             if (linha.isBlank() || linha.startsWith("#") || linha.startsWith("arquivo;")) {
@@ -161,9 +163,9 @@ class TestesQualidade {
             if (campo[2].equals("-")) {
                 continue;
             }
-            Set<Double> valores = new HashSet<>();
+            Set<BigDecimal> valores = new HashSet<>();
             for (String v : campo[3].split("\\|")) {
-                valores.add(Double.parseDouble(v));
+                valores.add(new BigDecimal(v).setScale(2));
             }
             esperados.put(campo[0] + ";" + campo[1] + ";" + campo[2], valores);
         }
@@ -179,9 +181,9 @@ class TestesQualidade {
         }
         assertEquals(atosAnotados, atosComCnpj, "gabarito desatualizado: atos com CNPJ mudaram");
 
-        Map<String, Set<Double>> achados = new HashMap<>();
+        Map<String, Set<BigDecimal>> achados = new HashMap<>();
         for (Contrato c : app.getPainel().getContratos()) {
-            ArrayList<String> publicacoes = new ArrayList<>(c.getOutrasPublicacoes());
+            List<String> publicacoes = new ArrayList<>(c.getOutrasPublicacoes());
             publicacoes.add(c.getIdentidadeAto());
             for (String ato : publicacoes) {
                 achados.computeIfAbsent(ONDE.get(ato) + ";" + c.getCnpj(), k -> new HashSet<>())
@@ -191,8 +193,8 @@ class TestesQualidade {
 
         int certos = 0;
         int comValorCerto = 0;
-        for (Map.Entry<String, Set<Double>> a : achados.entrySet()) {
-            Set<Double> aceitos = esperados.get(a.getKey());
+        for (Map.Entry<String, Set<BigDecimal>> a : achados.entrySet()) {
+            Set<BigDecimal> aceitos = esperados.get(a.getKey());
             if (aceitos == null) {
                 System.out.println("falso positivo: " + a.getKey() + " " + a.getValue());
                 continue;

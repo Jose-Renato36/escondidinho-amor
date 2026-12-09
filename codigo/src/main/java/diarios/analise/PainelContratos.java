@@ -6,8 +6,12 @@ import diarios.modelo.Contrato;
 import diarios.modelo.Diario;
 import diarios.modelo.Fato;
 import diarios.modelo.TipoFato;
+import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -50,28 +54,28 @@ public class PainelContratos {
 
     private static final int JANELA_PAPEL = 320;
 
-    private final ArrayList<Contrato> contratos = new ArrayList<>();
-    private final ArrayList<Contrato> descartados = new ArrayList<>();
+    private final List<Contrato> contratos = new ArrayList<>();
+    private final List<Contrato> descartados = new ArrayList<>();
 
     public void limpar() {
         contratos.clear();
         descartados.clear();
     }
 
-    public void processar(ArrayList<Diario> diarios) {
+    public void processar(List<Diario> diarios) {
         for (Diario d : diarios) {
             if (!d.isUtilizavel()) {
                 continue;
             }
-            ArrayList<Integer> fechos = EscolhaDoValor.fechosDe(d.getTextoLimpo());
-            HashMap<String, Contrato> jaVistos = new HashMap<>();
+            List<Integer> fechos = EscolhaDoValor.fechosDe(d.getTextoLimpo());
+            Map<String, Contrato> jaVistos = new HashMap<>();
             for (Ato ato : d.getAtos()) {
-                ArrayList<Fato> cnpjs = ato.getFatosDoTipo(TipoFato.CNPJ);
+                List<Fato> cnpjs = ato.getFatosDoTipo(TipoFato.CNPJ);
                 if (cnpjs.isEmpty()) {
                     continue;
                 }
-                ArrayList<Fato> valores = ato.getFatosDoTipo(TipoFato.VALOR);
-                ArrayList<Fato> processos = ato.getFatosDoTipo(TipoFato.PROCESSO);
+                List<Fato> valores = ato.getFatosDoTipo(TipoFato.VALOR);
+                List<Fato> processos = ato.getFatosDoTipo(TipoFato.PROCESSO);
                 String processo = processos.isEmpty() ? "-" : processos.get(0).getValor();
 
                 EscolhaDoValor escolha = new EscolhaDoValor(d.getTextoLimpo(), fechos, ato, cnpjs, valores);
@@ -223,7 +227,7 @@ public class PainelContratos {
     }
 
     private int fimDoUltimoCnpj(String janela) {
-        ArrayList<Fato> outros = new ExtratorCnpj().extrair(janela);
+        List<Fato> outros = new ExtratorCnpj().extrair(janela);
         return outros.isEmpty() ? -1 : outros.get(outros.size() - 1).getFim();
     }
 
@@ -326,12 +330,12 @@ public class PainelContratos {
         return menor;
     }
 
-    public ArrayList<Contrato> getContratos() {
-        return contratos;
+    public List<Contrato> getContratos() {
+        return Collections.unmodifiableList(contratos);
     }
 
-    public ArrayList<Contrato> getDescartados() {
-        return descartados;
+    public List<Contrato> getDescartados() {
+        return Collections.unmodifiableList(descartados);
     }
 
     public int contarDescartadosDoPapel(String papel) {
@@ -344,17 +348,17 @@ public class PainelContratos {
         return n;
     }
 
-    public double total() {
-        double soma = 0;
+    public BigDecimal total() {
+        BigDecimal soma = BigDecimal.ZERO;
         for (Contrato c : contratos) {
-            soma += c.getValor();
+            soma = soma.add(c.getValor());
         }
         return soma;
     }
 
     /** Fornecedores somados por CNPJ, do que mais recebeu para o que menos recebeu. */
-    public ArrayList<Fornecedor> ranking() {
-        ArrayList<Fornecedor> fornecedores = new ArrayList<>();
+    public List<Fornecedor> ranking() {
+        List<Fornecedor> fornecedores = new ArrayList<>();
         for (Contrato c : contratos) {
             Fornecedor f = buscar(fornecedores, c.getCnpj());
             if (f == null) {
@@ -364,11 +368,11 @@ public class PainelContratos {
             f.somar(c);
         }
         // sort e estavel: empatados ficam na ordem em que apareceram nos diarios
-        fornecedores.sort((x, y) -> Double.compare(y.getTotal(), x.getTotal()));
+        fornecedores.sort((x, y) -> y.getTotal().compareTo(x.getTotal()));
         return fornecedores;
     }
 
-    private static Fornecedor buscar(ArrayList<Fornecedor> lista, String cnpj) {
+    private static Fornecedor buscar(List<Fornecedor> lista, String cnpj) {
         for (Fornecedor f : lista) {
             if (f.getCnpj().equals(cnpj)) {
                 return f;
@@ -377,8 +381,8 @@ public class PainelContratos {
         return null;
     }
 
-    public ArrayList<Fornecedor> repeticoes(int minimo) {
-        ArrayList<Fornecedor> alertas = new ArrayList<>();
+    public List<Fornecedor> repeticoes(int minimo) {
+        List<Fornecedor> alertas = new ArrayList<>();
         for (Fornecedor f : ranking()) {
             if (f.getContratos() >= minimo) {
                 alertas.add(f);

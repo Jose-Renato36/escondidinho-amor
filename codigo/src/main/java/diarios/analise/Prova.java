@@ -4,6 +4,8 @@ import diarios.etapas.Privacidade;
 import diarios.modelo.Contrato;
 import diarios.modelo.Diario;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * O trecho do diario que sustenta um contrato, com o CNPJ e o valor marcados, para a pessoa
@@ -16,16 +18,16 @@ public class Prova {
     private static final int TRECHO_MAXIMO = 1400;
 
     private final String trecho;
-    private final ArrayList<int[]> marcas;
+    private final List<int[]> marcas;
 
-    private Prova(String trecho, ArrayList<int[]> marcas) {
+    private Prova(String trecho, List<int[]> marcas) {
         this.trecho = trecho;
         this.marcas = marcas;
     }
 
     /** Devolve null se o contrato nao guardou de onde saiu (nao deveria acontecer). */
     public static Prova de(Diario diario, Contrato contrato) {
-        ArrayList<int[]> posicoes = contrato.getTrechos();
+        List<int[]> posicoes = contrato.getTrechos();
         if (posicoes.isEmpty()) {
             return null;
         }
@@ -37,7 +39,7 @@ public class Prova {
         }
         String texto = diario.getTextoLimpo();
         StringBuilder trecho = new StringBuilder();
-        ArrayList<int[]> marcas = new ArrayList<>();
+        List<int[]> marcas = new ArrayList<>();
         if (ultima - primeira <= TRECHO_MAXIMO) {
             recortar(texto, Math.max(0, primeira - ANTES), Math.min(texto.length(), ultima + DEPOIS),
                     posicoes, trecho, marcas);
@@ -53,8 +55,8 @@ public class Prova {
         return new Prova(trecho.toString(), marcas);
     }
 
-    private static void recortar(String texto, int de, int ate, ArrayList<int[]> posicoes,
-                                 StringBuilder trecho, ArrayList<int[]> marcas) {
+    private static void recortar(String texto, int de, int ate, List<int[]> posicoes,
+                                 StringBuilder trecho, List<int[]> marcas) {
         int base = trecho.length();
         // mascarar CPF e trocar quebras nao muda o tamanho, entao as posicoes continuam validas
         trecho.append(Privacidade.mascararCpf(texto.substring(de, ate).replace('\n', ' ')));
@@ -70,7 +72,7 @@ public class Prova {
     }
 
     /** Pares [inicio, fim) dentro do trecho, em ordem. */
-    public ArrayList<int[]> getMarcas() {
-        return marcas;
+    public List<int[]> getMarcas() {
+        return Collections.unmodifiableList(marcas);
     }
 }

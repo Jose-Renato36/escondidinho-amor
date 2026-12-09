@@ -28,8 +28,13 @@ import java.nio.file.StandardOpenOption;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Queue;
 
 public class Aplicacao {
 
@@ -46,16 +51,16 @@ public class Aplicacao {
     private final Coletor coletor = new Coletor(PASTA_DIARIOS);
     private final Path arquivoRodadas = Paths.get(PASTA_ESTADO, "rodadas.txt");
 
-    private ArrayList<Diario> diarios = new ArrayList<>();
-    private final HashMap<String, Diario> jaLidos = new HashMap<>(); // so processarPasta usa
+    private List<Diario> diarios = List.of(); // so de leitura; cada processamento troca a lista inteira
+    private final Map<String, Diario> jaLidos = new HashMap<>(); // so processarPasta usa
     private Cobertura cobertura = new Cobertura();
     private PainelContratos painel = new PainelContratos();
     private GrafoNormas grafo = new GrafoNormas();
     private Interpretacao interpretacao = new Interpretacao();
-    private ArrayList<String> falhasDeLeitura = new ArrayList<>();
+    private List<String> falhasDeLeitura = List.of();
     private String ultimoProcessamento = "-";
 
-    private final ArrayList<Rodada> rodadas = new ArrayList<>();
+    private final List<Rodada> rodadas = new ArrayList<>();
     private Rodada ultimaRodada = null;
 
     private volatile boolean ocupado = false;
@@ -76,10 +81,10 @@ public class Aplicacao {
     }
 
     private void lerEAnalisar() {
-        ArrayList<String> falhas = new ArrayList<>();
-        ArrayList<Diario> lidos = new Ingestao(PASTA_DIARIOS).lerTodos(falhas, jaLidos);
+        List<String> falhas = new ArrayList<>();
+        List<Diario> lidos = new Ingestao(PASTA_DIARIOS).lerTodos(falhas, jaLidos);
 
-        ArrayList<Diario> novos = new ArrayList<>();
+        List<Diario> novos = new ArrayList<>();
         Cobertura novaCobertura = new Cobertura();
         Limpeza limpeza = new Limpeza();
         Extracao extracao = new Extracao();
@@ -113,12 +118,12 @@ public class Aplicacao {
         novaInterpretacao.interpretar(novos, novaCobertura, novoPainel, novoGrafo);
 
         synchronized (this) {
-            diarios = novos;
+            diarios = Collections.unmodifiableList(novos);
             cobertura = novaCobertura;
             painel = novoPainel;
             grafo = novoGrafo;
             interpretacao = novaInterpretacao;
-            falhasDeLeitura = falhas;
+            falhasDeLeitura = Collections.unmodifiableList(falhas);
             ultimoProcessamento = agora();
         }
         fontes.atualizarAcervo(PASTA_DIARIOS);
@@ -134,13 +139,16 @@ public class Aplicacao {
         String desde = hoje.minusDays(n).toString();
         String ate = hoje.toString();
 
-        ArrayList<EstadoFonte> alvo = fontes.ligadas();
+        // fila: os municipios sao atendidos na ordem em que entraram, um de cada vez
+        Queue<EstadoFonte> fila = new ArrayDeque<>(fontes.ligadas());
+        int total = fila.size();
         Rodada rodada = new Rodada(agora(), "coleta", n, desde, ate);
 
         int i = 0;
         int falhasSeguidas = 0;
         String interrompida = "";
-        for (EstadoFonte estado : alvo) {
+        while (!fila.isEmpty()) {
+            EstadoFonte estado = fila.poll();
             i++;
             if (!refazerTudo && estado.jaCobre(desde, ate)) {
                 ResultadoColeta pulada = new ResultadoColeta(estado.getMunicipio());
@@ -152,15 +160,15 @@ public class Aplicacao {
                 continue;
             }
             progresso = "coletando " + estado.getMunicipio().getNome()
-                    + " (" + i + " de " + alvo.size() + ")";
+                    + " (" + i + " de " + total + ")";
             ResultadoColeta r = coletor.coletar(estado.getMunicipio(), desde, ate);
             estado.registrarResultado(agora(), r, desde, ate);
             rodada.adicionar(r);
 
             falhasSeguidas = r.isFalhouRede() ? falhasSeguidas + 1 : 0;
-            if (falhasSeguidas >= FALHAS_SEGUIDAS_PARA_PARAR && i < alvo.size()) {
+            if (falhasSeguidas >= FALHAS_SEGUIDAS_PARA_PARAR && !fila.isEmpty()) {
                 interrompida = "interrompida depois de " + FALHAS_SEGUIDAS_PARA_PARAR
-                        + " falhas seguidas; " + (alvo.size() - i)
+                        + " falhas seguidas; " + fila.size()
                         + " fonte(s) ficaram para a próxima rodada";
                 break;
             }
@@ -170,7 +178,7 @@ public class Aplicacao {
         progresso = "lendo e interpretando os diários da pasta";
         processarPasta();
 
-        String obs = alvo.isEmpty() ? "nenhum município marcado" : interrompida;
+        String obs = total == 0 ? "nenhum município marcado" : interrompida;
         rodada.finalizar(agora(), obs);
         registrarRodada(rodada);
         return rodada;
@@ -184,7 +192,7 @@ public class Aplicacao {
 
         progresso = "perguntando quem publicou de " + desde + " a " + ate;
         try {
-            ArrayList<Municipio> achados = coletor.descobrir(desde, ate);
+            List<Municipio> achados = coletor.descobrir(desde, ate);
             int novas = fontes.adicionarDescobertas(achados, agora());
             rodada.finalizar(agora(), achados.size() + " município(s) com texto publicado, "
                     + novas + " novo(s) na lista");
@@ -257,8 +265,8 @@ public class Aplicacao {
         return null;
     }
 
-    public synchronized ArrayList<Rodada> rodadasRecentes() {
-        ArrayList<Rodada> lista = new ArrayList<>();
+    public synchronized List<Rodada> rodadasRecentes() {
+        List<Rodada> lista = new ArrayList<>();
         for (int i = rodadas.size() - 1; i >= 0 && lista.size() < RODADAS_NA_TELA; i--) {
             lista.add(rodadas.get(i));
         }
@@ -306,12 +314,12 @@ public class Aplicacao {
         return LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
     }
 
-    public synchronized ArrayList<Diario> getDiarios()       { return diarios; }
+    public synchronized List<Diario> getDiarios()       { return diarios; }
     public synchronized Cobertura getCobertura()             { return cobertura; }
     public synchronized PainelContratos getPainel()          { return painel; }
     public synchronized GrafoNormas getGrafo()               { return grafo; }
     public synchronized Interpretacao getInterpretacao()     { return interpretacao; }
-    public synchronized ArrayList<String> getFalhasDeLeitura() { return falhasDeLeitura; }
+    public synchronized List<String> getFalhasDeLeitura() { return falhasDeLeitura; }
     public synchronized String getUltimoProcessamento()      { return ultimoProcessamento; }
     public synchronized Rodada getUltimaRodada()             { return ultimaRodada; }
     public Fontes getFontes()                                { return fontes; }

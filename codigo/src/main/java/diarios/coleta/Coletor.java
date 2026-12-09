@@ -13,6 +13,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.List;
 
 public class Coletor {
 
@@ -55,7 +56,7 @@ public class Coletor {
             return r;
         }
 
-        ArrayList<String> gazetas = Json.objetos(resposta, "gazettes");
+        List<String> gazetas = Json.objetos(resposta, "gazettes");
         if (gazetas.isEmpty()) {
             r.anotar(municipio.getNome() + ": nenhuma edicao de " + desde + " a " + ate);
             return r;
@@ -68,19 +69,19 @@ public class Coletor {
         return r;
     }
 
-    public ArrayList<Municipio> descobrir(String desde, String ate) throws ColetaException {
-        ArrayList<Municipio> achados = new ArrayList<>();
-        ArrayList<String> codigos = new ArrayList<>();
+    public List<Municipio> descobrir(String desde, String ate) throws ColetaException {
+        List<Municipio> achados = new ArrayList<>();
+        List<String> codigos = new ArrayList<>();
 
         for (int pagina = 0; pagina < PAGINAS_DESCOBERTA; pagina++) {
             String url = "?published_since=" + desde + "&published_until=" + ate
                     + "&size=" + PAGINA_DESCOBERTA + "&offset=" + (pagina * PAGINA_DESCOBERTA);
-            ArrayList<String> gazetas = Json.objetos(consultarApi(url, "descoberta"), "gazettes");
+            List<String> gazetas = Json.objetos(consultarApi(url, "descoberta"), "gazettes");
 
             for (String g : gazetas) {
                 String codigo = Json.campo(g, "territory_id");
-                if (!codigo.isEmpty() && !Json.campo(g, "txt_url").isEmpty()
-                        && !codigos.contains(codigo)) {
+                if (!codigo.isBlank() && !Json.campo(g, "territory_name").isBlank()
+                        && !Json.campo(g, "txt_url").isEmpty() && !codigos.contains(codigo)) {
                     codigos.add(codigo);
                     achados.add(new Municipio(codigo, Json.campo(g, "territory_name"),
                             Json.campo(g, "state_code")));

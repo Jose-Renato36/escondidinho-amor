@@ -3,7 +3,10 @@ package diarios.analise;
 import diarios.extratores.ExtratorValor;
 import diarios.modelo.Ato;
 import diarios.modelo.Fato;
+import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -19,18 +22,18 @@ public class EscolhaDoValor {
 
     /** O resultado: o numero, os trechos do texto que o sustentam e a explicacao. */
     public static final class Escolha {
-        private final double valor;
-        private final ArrayList<int[]> trechos;
+        private final BigDecimal valor;
+        private final List<int[]> trechos;
         private final String como;
 
-        private Escolha(double valor, ArrayList<int[]> trechos, String como) {
+        private Escolha(BigDecimal valor, List<int[]> trechos, String como) {
             this.valor = valor;
             this.trechos = trechos;
             this.como = como;
         }
 
-        public double getValor()              { return valor; }
-        public ArrayList<int[]> getTrechos()  { return trechos; }
+        public BigDecimal getValor()          { return valor; }
+        public List<int[]> getTrechos()       { return Collections.unmodifiableList(trechos); }
         public String getComo()               { return como; }
     }
 
@@ -62,16 +65,16 @@ public class EscolhaDoValor {
     private static final int ENTRE_LOTES = 80;
 
     private final String texto;
-    private final ArrayList<Integer> fechos;
+    private final List<Integer> fechos;
     private final Ato ato;
     private final String atoMinusculo;
-    private final ArrayList<Integer> cabecalhosDeTabela;
-    private final ArrayList<Fato> valores;
-    private final ArrayList<Fato> cnpjs;
+    private final List<Integer> cabecalhosDeTabela;
+    private final List<Fato> valores;
+    private final List<Fato> cnpjs;
 
     /** @param fechos posicoes dos fechos do diario, de fechosDe(): calculadas uma vez por diario */
-    EscolhaDoValor(String textoDoDiario, ArrayList<Integer> fechos, Ato ato,
-                   ArrayList<Fato> cnpjs, ArrayList<Fato> valores) {
+    EscolhaDoValor(String textoDoDiario, List<Integer> fechos, Ato ato,
+                   List<Fato> cnpjs, List<Fato> valores) {
         this.texto = textoDoDiario;
         this.fechos = fechos;
         this.ato = ato;
@@ -82,8 +85,8 @@ public class EscolhaDoValor {
     }
 
     /** Onde cada ocorrencia termina, para procurar uma vez so e nao a cada CNPJ. */
-    private static ArrayList<Integer> finsDe(Pattern padrao, String texto) {
-        ArrayList<Integer> fins = new ArrayList<>();
+    private static List<Integer> finsDe(Pattern padrao, String texto) {
+        List<Integer> fins = new ArrayList<>();
         Matcher m = padrao.matcher(texto);
         while (m.find()) {
             fins.add(m.end());
@@ -91,8 +94,8 @@ public class EscolhaDoValor {
         return fins;
     }
 
-    static ArrayList<Integer> fechosDe(String textoDoDiario) {
-        ArrayList<Integer> posicoes = new ArrayList<>();
+    static List<Integer> fechosDe(String textoDoDiario) {
+        List<Integer> posicoes = new ArrayList<>();
         Matcher m = FECHO.matcher(textoDoDiario);
         while (m.find()) {
             posicoes.add(m.start());
@@ -134,7 +137,7 @@ public class EscolhaDoValor {
     }
 
     private Escolha de(Fato cnpj, Fato valor, String como) {
-        ArrayList<int[]> trechos = new ArrayList<>();
+        List<int[]> trechos = new ArrayList<>();
         trechos.add(new int[] {cnpj.getInicio(), cnpj.getFim()});
         trechos.add(new int[] {valor.getInicio(), valor.getFim()});
         return new Escolha(ExtratorValor.paraNumero(valor.getValor()), trechos, como);
@@ -168,7 +171,7 @@ public class EscolhaDoValor {
         if (!colunas.find()) {
             return null;
         }
-        ArrayList<int[]> trechos = new ArrayList<>();
+        List<int[]> trechos = new ArrayList<>();
         trechos.add(new int[] {cnpj.getInicio(), cnpj.getFim()});
         trechos.add(new int[] {colunas.start(2), colunas.end(2)});
         return new Escolha(ExtratorValor.paraNumero(colunas.group(2)), trechos, HOMOLOGADO);
@@ -179,9 +182,9 @@ public class EscolhaDoValor {
      * os lotes de cada empresa vem DEPOIS do CNPJ dela, e o contrato e a soma deles.
      */
     private Escolha somaDosLotes(Fato cnpj) {
-        ArrayList<int[]> trechos = new ArrayList<>();
+        List<int[]> trechos = new ArrayList<>();
         trechos.add(new int[] {cnpj.getInicio(), cnpj.getFim()});
-        double soma = 0;
+        BigDecimal soma = BigDecimal.ZERO;
         int cursor = cnpj.getFim();
         for (Fato v : valores) {
             if (v.getInicio() < cursor) {
@@ -196,7 +199,7 @@ public class EscolhaDoValor {
             if (!continua) {
                 break;
             }
-            soma += ExtratorValor.paraNumero(v.getValor());
+            soma = soma.add(ExtratorValor.paraNumero(v.getValor()));
             trechos.add(new int[] {v.getInicio(), v.getFim()});
             cursor = v.getFim();
         }
@@ -204,7 +207,7 @@ public class EscolhaDoValor {
         if (lotes == 0) {
             return null;
         }
-        return new Escolha(Math.round(soma * 100) / 100.0, trechos,
+        return new Escolha(soma, trechos,
                 lotes == 1 ? "valor do lote vencido" : "soma de " + lotes + " lotes vencidos");
     }
 

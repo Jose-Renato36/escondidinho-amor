@@ -3,7 +3,10 @@ package diarios.analise;
 import diarios.modelo.Ato;
 import diarios.modelo.Diario;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 /**
  * O recorte escolhido pela pessoa (estado, municipio, periodo): os diarios que entram e os
@@ -11,7 +14,7 @@ import java.util.HashSet;
  */
 public final class Visao {
 
-    private final ArrayList<Diario> diarios = new ArrayList<>();
+    private final List<Diario> diarios = new ArrayList<>();
     private final Cobertura cobertura = new Cobertura();
     private final PainelContratos painel;
     private final GrafoNormas grafo;
@@ -21,9 +24,9 @@ public final class Visao {
      * @param uf        sigla do estado, ou null para todos
      * @param municipio apelido do municipio ("belo-horizonte"), ou null para todos
      */
-    public Visao(ArrayList<Diario> todos, PainelContratos painelCompleto, GrafoNormas grafoCompleto,
+    public Visao(List<Diario> todos, PainelContratos painelCompleto, GrafoNormas grafoCompleto,
                  String uf, String municipio, Periodo periodo) {
-        HashSet<String> atos = new HashSet<>();
+        Set<String> atos = new HashSet<>();
         for (Diario d : todos) {
             if ((uf != null && !uf.equals(Rotulos.uf(d.getMunicipio())))
                     || (municipio != null && !municipio.equals(d.getMunicipio()))
@@ -47,7 +50,7 @@ public final class Visao {
         }
     }
 
-    public ArrayList<Diario> getDiarios()      { return diarios; }
+    public List<Diario> getDiarios()           { return Collections.unmodifiableList(diarios); }
     public Cobertura getCobertura()            { return cobertura; }
     public PainelContratos getPainel()         { return painel; }
     public GrafoNormas getGrafo()              { return grafo; }

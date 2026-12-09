@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.List;
 
 /** Como usar, o glossario (glossario.txt) e como o programa leu cada diario. */
 class PaginaAjuda implements Pagina {
@@ -16,7 +17,7 @@ class PaginaAjuda implements Pagina {
     private static final int LIMITE_DO_TEXTO = 200_000;
 
     private final Contexto contexto;
-    private final ArrayList<String[]> glossario = lerGlossario();
+    private final List<String[]> glossario = lerGlossario();
 
     PaginaAjuda(Contexto contexto) {
         this.contexto = contexto;
@@ -49,8 +50,8 @@ class PaginaAjuda implements Pagina {
     }
 
     /** Cada linha do arquivo: termo = explicacao. Linhas com # sao comentarios. */
-    static ArrayList<String[]> lerGlossario() {
-        ArrayList<String[]> lista = new ArrayList<>();
+    static List<String[]> lerGlossario() {
+        List<String[]> lista = new ArrayList<>();
         try (InputStream entrada = PaginaAjuda.class.getResourceAsStream("/diarios/glossario.txt")) {
             if (entrada == null) {
                 return lista;

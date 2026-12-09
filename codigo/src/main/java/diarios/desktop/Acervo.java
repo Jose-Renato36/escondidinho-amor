@@ -11,6 +11,8 @@ import diarios.modelo.Diario;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -21,16 +23,16 @@ public final class Acervo {
 
     private final Aplicacao app;
     private final ServicoEmpresas empresas;
-    private final HashMap<String, Optional<Empresa>> fichas = new HashMap<>();
-    private final HashMap<String, Ato> atos = new HashMap<>();
-    private final HashMap<Ato, Diario> donos = new HashMap<>();
+    private final Map<String, Optional<Empresa>> fichas = new HashMap<>();
+    private final Map<String, Ato> atos = new HashMap<>();
+    private final Map<Ato, Diario> donos = new HashMap<>();
 
     private String uf = null;
     private String municipio = null;
     private Periodo periodo = Periodo.tudo();
     private Visao visao;
 
-    Acervo(Aplicacao app, ServicoEmpresas empresas) {
+    public Acervo(Aplicacao app, ServicoEmpresas empresas) {
         this.app = app;
         this.empresas = empresas;
         recalcular();
@@ -49,7 +51,7 @@ public final class Acervo {
         return uf != null || municipio != null || !periodo.equals(Periodo.tudo());
     }
 
-    void filtrar(String uf, String municipio, Periodo periodo) {
+    public void filtrar(String uf, String municipio, Periodo periodo) {
         this.uf = uf;
         this.municipio = municipio;
         this.periodo = periodo;
@@ -57,7 +59,7 @@ public final class Acervo {
     }
 
     /** Chamado quando os diarios mudam. */
-    void recarregar() {
+    public void recarregar() {
         atos.clear();
         donos.clear();
         for (Diario d : app.getDiarios()) {
@@ -73,8 +75,8 @@ public final class Acervo {
         visao = new Visao(app.getDiarios(), app.getPainel(), app.getGrafo(), uf, municipio, periodo);
     }
 
-    public ArrayList<String> municipiosDaVisao() {
-        ArrayList<String> lista = new ArrayList<>();
+    public List<String> municipiosDaVisao() {
+        List<String> lista = new ArrayList<>();
         for (Diario d : visao.getDiarios()) {
             if (!lista.contains(d.getMunicipio())) {
                 lista.add(d.getMunicipio());

@@ -92,7 +92,7 @@ class TestesInterface {
     }
 
     private static final String[] TELAS = {
-        "inicio", "contratos", "empresas", "atos", "normas", "graficos", "coleta", "ajuda"
+        "janela", "filtros", "inicio", "contratos", "empresas", "atos", "normas", "graficos", "coleta", "ajuda"
     };
 
     /** Um nome trocado aqui so apareceria ao abrir a janela; o teste acha antes, sem tela. */
@@ -111,6 +111,10 @@ class TestesInterface {
                     Element elemento = (Element) elementos.item(i);
                     if (elemento.hasAttribute("fx:id")) {
                         ids.add(elemento.getAttribute("fx:id"));
+                        // um fx:include entrega tambem o controller do arquivo incluido
+                        if (elemento.getTagName().equals("fx:include")) {
+                            ids.add(elemento.getAttribute("fx:id") + "Controller");
+                        }
                     }
                     String acao = elemento.getAttribute("onAction");
                     if (!acao.isEmpty()) {

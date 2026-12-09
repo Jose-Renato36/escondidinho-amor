@@ -4,9 +4,12 @@ import diarios.empresas.Cnpj;
 import diarios.empresas.Empresa;
 import diarios.modelo.Achado;
 import diarios.modelo.Contrato;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Sinais de atencao sobre um fornecedor, por regra. Cada sinal diz o que viu e,
@@ -15,12 +18,12 @@ import java.util.ArrayList;
 public class SinaisDaEmpresa {
 
     static final int MESES_DE_EMPRESA_NOVA = 12;
-    static final double VEZES_O_CAPITAL = 10;
+    static final BigDecimal VEZES_O_CAPITAL = BigDecimal.TEN;
     static final int CONTRATOS_REPETIDOS = 3;
 
     /** @param empresa a ficha da Receita; pode ser null se ainda nao foi consultada */
-    public ArrayList<Achado> avaliar(Fornecedor fornecedor, Empresa empresa) {
-        ArrayList<Achado> sinais = new ArrayList<>();
+    public List<Achado> avaliar(Fornecedor fornecedor, Empresa empresa) {
+        List<Achado> sinais = new ArrayList<>();
         cnpjInvalido(fornecedor, sinais);
         repeticao(fornecedor, sinais);
         if (empresa != null) {
@@ -31,7 +34,7 @@ public class SinaisDaEmpresa {
         return sinais;
     }
 
-    private void cnpjInvalido(Fornecedor f, ArrayList<Achado> sinais) {
+    private void cnpjInvalido(Fornecedor f, List<Achado> sinais) {
         if (!Cnpj.valido(f.getCnpj())) {
             sinais.add(new Achado(Achado.ATENCAO, "CNPJ com dígito verificador inválido",
                     "O número publicado não passa na conferência dos dois últimos dígitos. "
@@ -42,7 +45,7 @@ public class SinaisDaEmpresa {
         }
     }
 
-    private void repeticao(Fornecedor f, ArrayList<Achado> sinais) {
+    private void repeticao(Fornecedor f, List<Achado> sinais) {
         if (f.getContratos() >= CONTRATOS_REPETIDOS) {
             sinais.add(new Achado(Achado.LEITURA, "Aparece em vários contratos",
                     "A empresa aparece em " + f.getContratos() + " contratos do período. Tem "
@@ -52,7 +55,7 @@ public class SinaisDaEmpresa {
         }
     }
 
-    private void situacao(Empresa e, ArrayList<Achado> sinais) {
+    private void situacao(Empresa e, List<Achado> sinais) {
         if (!e.getSituacao().isEmpty() && !e.isAtiva()) {
             sinais.add(new Achado(Achado.ATENCAO, "Situação cadastral: " + e.getSituacao(),
                     "Segundo a Receita, a empresa não está ativa hoje. Ela pode ter estado ativa "
@@ -61,7 +64,7 @@ public class SinaisDaEmpresa {
         }
     }
 
-    private void empresaNova(Fornecedor f, Empresa e, ArrayList<Achado> sinais) {
+    private void empresaNova(Fornecedor f, Empresa e, List<Achado> sinais) {
         LocalDate data = dataDe(f.getPrimeiraData());
         if (data == null) {
             return;
@@ -76,16 +79,17 @@ public class SinaisDaEmpresa {
         }
     }
 
-    private void capitalPequeno(Fornecedor f, Empresa e, ArrayList<Achado> sinais) {
-        if (e.getCapitalSocial() > 0 && f.getTotal() >= e.getCapitalSocial() * VEZES_O_CAPITAL) {
-            long vezes = Math.round(f.getTotal() / e.getCapitalSocial());
+    private void capitalPequeno(Fornecedor f, Empresa e, List<Achado> sinais) {
+        BigDecimal capital = e.getCapitalSocial();
+        if (capital.signum() > 0 && f.getTotal().compareTo(capital.multiply(VEZES_O_CAPITAL)) >= 0) {
+            long vezes = f.getTotal().divide(capital, 0, RoundingMode.HALF_UP).longValue();
             sinais.add(new Achado(Achado.ATENCAO, "Valor muito acima do capital social",
                     "O total contratado equivale a cerca de " + vezes + " vezes o capital social "
                     + "registrado. Muitas empresas pequenas têm capital baixo e executam contratos "
                     + "grandes sem problema; o número só mostra que o porte registrado é pequeno "
                     + "perto do contrato.",
                     f.getTotalFormatado() + " contratados x capital social "
-                    + Contrato.formatarReal(e.getCapitalSocial())));
+                    + Contrato.formatarReal(capital)));
         }
     }
 

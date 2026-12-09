@@ -1,6 +1,8 @@
 package diarios.coleta;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 public class Fonte {
 
@@ -34,7 +36,7 @@ public class Fonte {
         {"1721000", "Palmas", "TO"}
     };
 
-    private final ArrayList<Municipio> municipios = new ArrayList<>();
+    private final List<Municipio> municipios = new ArrayList<>();
 
     public Fonte() {
         for (String[] linha : CAPITAIS) {
@@ -42,8 +44,8 @@ public class Fonte {
         }
     }
 
-    public ArrayList<Municipio> todos() {
-        return municipios;
+    public List<Municipio> todos() {
+        return Collections.unmodifiableList(municipios);
     }
 
     public Municipio porNome(String busca) {
@@ -58,8 +60,8 @@ public class Fonte {
         return null;
     }
 
-    public ArrayList<Municipio> padrao() {
-        ArrayList<Municipio> lista = new ArrayList<>();
+    public List<Municipio> padrao() {
+        List<Municipio> lista = new ArrayList<>();
         String[] codigos = {"3106200", "2611606", "2304400", "4106902", "2800308"};
         for (String c : codigos) {
             Municipio m = porNome(c);

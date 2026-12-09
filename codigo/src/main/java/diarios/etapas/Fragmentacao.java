@@ -5,6 +5,8 @@ import diarios.modelo.Ato;
 import diarios.modelo.Diario;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 public class Fragmentacao {
 
@@ -30,13 +32,13 @@ public class Fragmentacao {
 
     public void fragmentar(Diario diario) {
         String texto = diario.getTextoLimpo();
-        ArrayList<Integer> inicios = new ArrayList<>();
-        ArrayList<String> titulos = new ArrayList<>();
-        ArrayList<String> especies = new ArrayList<>();
+        List<Integer> inicios = new ArrayList<>();
+        List<String> titulos = new ArrayList<>();
+        List<String> especies = new ArrayList<>();
 
         int posicao = 0;
         String anterior = "";
-        HashMap<String, Integer> vezes = new HashMap<>();
+        Map<String, Integer> vezes = new HashMap<>();
         for (String linha : texto.split("\n")) {
             String s = linha.trim();
             String especie = s.length() <= TITULO_MAXIMO ? especieDaLinha(s) : null;

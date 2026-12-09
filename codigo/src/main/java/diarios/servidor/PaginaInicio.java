@@ -6,8 +6,13 @@ import diarios.analise.Rotulos;
 import diarios.modelo.Achado;
 import diarios.modelo.Contrato;
 import diarios.modelo.Diario;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.SortedSet;
 import java.util.TreeMap;
 import java.util.TreeSet;
 
@@ -97,8 +102,8 @@ class PaginaInicio implements Pagina {
 
     /** "Belo Horizonte, Recife · 11/03/2026 a 29/09/2026" */
     private static String periodo(Pedido p) {
-        ArrayList<String> municipios = new ArrayList<>();
-        TreeSet<String> datas = new TreeSet<>();
+        List<String> municipios = new ArrayList<>();
+        SortedSet<String> datas = new TreeSet<>();
         for (Diario d : p.visao.getDiarios()) {
             if (!d.isUtilizavel()) {
                 continue;
@@ -116,45 +121,45 @@ class PaginaInicio implements Pagina {
     }
 
     private static void porEstado(StringBuilder h, Pedido p) {
-        TreeMap<String, Double> total = new TreeMap<>();
-        TreeMap<String, TreeSet<String>> municipios = new TreeMap<>();
+        Map<String, BigDecimal> total = new TreeMap<>();
+        Map<String, Set<String>> municipios = new TreeMap<>();
         for (Diario d : p.visao.getDiarios()) {
             if (!d.isUtilizavel()) {
                 continue; // "R$ 0,00" para um diario que nem foi lido enganaria
             }
             String uf = Rotulos.uf(d.getMunicipio());
-            total.putIfAbsent(uf, 0.0);
+            total.putIfAbsent(uf, BigDecimal.ZERO);
             municipios.computeIfAbsent(uf, k -> new TreeSet<>()).add(Rotulos.municipio(d.getMunicipio()));
         }
         for (Contrato k : p.visao.getPainel().getContratos()) {
-            total.merge(Rotulos.uf(k.getMunicipio()), k.getValor(), Double::sum);
+            total.merge(Rotulos.uf(k.getMunicipio()), k.getValor(), BigDecimal::add);
         }
-        double maior = Collections.max(total.values());
-        ArrayList<String> ordem = new ArrayList<>(total.keySet());
-        ordem.sort((a, b) -> Double.compare(total.get(b), total.get(a)));
+        BigDecimal maior = Collections.max(total.values());
+        List<String> ordem = new ArrayList<>(total.keySet());
+        ordem.sort((a, b) -> total.get(b).compareTo(total.get(a)));
         h.append("<section class=\"cartao\"><h3>Por estado</h3><p class=\"sub\">Soma só os municípios com ")
          .append("diários guardados, não o estado inteiro. Clique para filtrar.</p>");
         for (String uf : ordem) {
             h.append(Html.barra(Rotulos.estado(uf) + " (" + uf + ")", Contrato.formatarReal(total.get(uf)),
-                    maior == 0 ? 0 : total.get(uf) / maior, "Municípios: " + String.join(", ", municipios.get(uf)),
+                    maior.signum() == 0 ? 0 : total.get(uf).doubleValue() / maior.doubleValue(), "Municípios: " + String.join(", ", municipios.get(uf)),
                     p.urlComFiltro("/", uf, "", Pedido.nome(p.tipo), "")));
         }
         h.append("</section>");
     }
 
     private void maiores(StringBuilder h, Pedido p) {
-        ArrayList<Fornecedor> ranking = p.visao.getPainel().ranking();
-        double maior = ranking.get(0).getTotal();
+        List<Fornecedor> ranking = p.visao.getPainel().ranking();
+        double maior = ranking.get(0).getTotal().doubleValue(); // so para o tamanho das barras
         h.append("<section class=\"cartao\"><h3>Empresas com maior valor contratado</h3>");
         for (int i = 0; i < Math.min(MAIORES, ranking.size()); i++) {
             Fornecedor f = ranking.get(i);
             h.append(Html.barra(contexto.nomeDaEmpresa(f.getCnpj(), f.getNome()), f.getTotalFormatado(),
-                    f.getTotal() / maior, "CNPJ " + f.getCnpj() + " · clique para ver a empresa",
+                    f.getTotal().doubleValue() / maior, "CNPJ " + f.getCnpj() + " · clique para ver a empresa",
                     p.url("/empresas", "cnpj", f.getCnpj())));
         }
         Contrato destaque = p.visao.getPainel().getContratos().get(0);
         for (Contrato k : p.visao.getPainel().getContratos()) {
-            if (k.getValor() > destaque.getValor()) {
+            if (k.getValor().compareTo(destaque.getValor()) > 0) {
                 destaque = k;
             }
         }

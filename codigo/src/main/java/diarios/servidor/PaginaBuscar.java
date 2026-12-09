@@ -7,6 +7,7 @@ import diarios.coleta.Municipio;
 import diarios.coleta.Rodada;
 import diarios.extratores.Extrator;
 import java.util.ArrayList;
+import java.util.List;
 
 /** Escolher municipios, baixar publicacoes novas e ver o que aconteceu em cada busca. */
 class PaginaBuscar implements Pagina {
@@ -116,7 +117,7 @@ class PaginaBuscar implements Pagina {
 
     private void tabela(StringBuilder h, Pedido p, String volta, boolean ocupado) {
         String palavra = Extrator.semAcento((p.p("q").isEmpty() ? p.uf : p.p("q")).toLowerCase());
-        ArrayList<EstadoFonte> lista = new ArrayList<>();
+        List<EstadoFonte> lista = new ArrayList<>();
         for (EstadoFonte f : contexto.app.getFontes().todas()) {
             Municipio m = f.getMunicipio();
             if (palavra.isEmpty() || Extrator.semAcento(m.getNome().toLowerCase()).contains(palavra)

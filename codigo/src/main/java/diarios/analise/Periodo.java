@@ -6,7 +6,9 @@ import java.time.format.DateTimeParseException;
 import java.time.format.TextStyle;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
+import java.util.NavigableMap;
 import java.util.TreeMap;
 
 /** Um intervalo de datas (um dia, uma semana de segunda a domingo ou um mes). */
@@ -32,8 +34,8 @@ public final class Periodo {
      * So os periodos em que existe algum diario, do mais recente para o mais antigo: assim
      * ninguem escolhe uma semana e encontra a tela vazia.
      */
-    public static ArrayList<Periodo> disponiveis(Tipo tipo, Iterable<String> datas) {
-        TreeMap<String, Periodo> porInicio = new TreeMap<>();
+    public static List<Periodo> disponiveis(Tipo tipo, Iterable<String> datas) {
+        NavigableMap<String, Periodo> porInicio = new TreeMap<>();
         for (String data : datas) {
             LocalDate dia;
             try {

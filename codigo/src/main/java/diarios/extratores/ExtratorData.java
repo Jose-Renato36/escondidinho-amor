@@ -3,6 +3,7 @@ package diarios.extratores;
 import diarios.modelo.Fato;
 import diarios.modelo.TipoFato;
 import java.util.ArrayList;
+import java.util.List;
 
 public class ExtratorData extends Extrator {
 
@@ -16,14 +17,14 @@ public class ExtratorData extends Extrator {
     }
 
     @Override
-    public ArrayList<Fato> extrair(String texto) {
-        ArrayList<Fato> achados = new ArrayList<>();
+    public List<Fato> extrair(String texto) {
+        List<Fato> achados = new ArrayList<>();
         acharNumericas(texto, achados);
         acharPorExtenso(texto, achados);
         return achados;
     }
 
-    private void acharNumericas(String texto, ArrayList<Fato> achados) {
+    private void acharNumericas(String texto, List<Fato> achados) {
         for (int i = 0; i < texto.length(); i++) {
             if (!ehDigito(texto.charAt(i))) {
                 continue;
@@ -38,7 +39,7 @@ public class ExtratorData extends Extrator {
         }
     }
 
-    private void acharPorExtenso(String texto, ArrayList<Fato> achados) {
+    private void acharPorExtenso(String texto, List<Fato> achados) {
         String base = semAcento(texto.toLowerCase());
         for (String mes : MESES) {
             int p = base.indexOf(mes);

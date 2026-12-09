@@ -62,7 +62,7 @@ mostrar de onde o dado saiu.
 Depois leia `modelo/Ato.java`. Um `Ato` é um decreto, uma portaria, um extrato
 de contrato: **a unidade de trabalho do projeto**. Ele tem:
 - um `texto` (o trecho do diário que é dele),
-- uma lista de `Fato` (`ArrayList<Fato>`),
+- uma lista de `Fato` (`List<Fato>`, criada como `ArrayList`),
 - uma `decisao` (ACEITO / DUVIDOSO / REJEITADO) e o `motivo`.
 
 **Pergunta pra si mesmo:** por que a lista de fatos fica dentro do `Ato` e não
@@ -71,6 +71,13 @@ bastam.)*
 
 Por último, `modelo/Diario.java`: o arquivo inteiro de um dia, com o texto
 **bruto** e o texto **limpo** lado a lado.
+
+Três cuidados que valem para todo o `modelo/`:
+- **O construtor confere os dados** (`Exigir`): CNPJ em branco ou valor negativo dá
+  `IllegalArgumentException`, e o objeto errado nem chega a existir.
+- **O getter não entrega a lista de verdade para ser alterada:** `getAtos()` devolve
+  `Collections.unmodifiableList(atos)`. Quem quer incluir usa `adicionarAto`.
+- **Dinheiro é `BigDecimal`**, não `double`: `0.1 + 0.2` em `double` não dá `0.3`.
 
 ---
 
@@ -81,7 +88,7 @@ Abra `extratores/Extrator.java`. É uma **classe abstrata**: não se cria um
 
 ```java
 public abstract class Extrator {
-    public abstract ArrayList<Fato> extrair(String texto);   // cada filha implementa
+    public abstract List<Fato> extrair(String texto);       // cada filha implementa
     protected Fato criar(String valor, int inicio, int fim)  // atalho reaproveitado
     protected static boolean casaMolde(String texto, int posicao, String molde)
 ```
@@ -91,7 +98,7 @@ Agora abra `extratores/ExtratorData.java`. Veja o trecho que acha datas como `24
 ```java
 public class ExtratorData extends Extrator {
     ...
-    private void acharNumericas(String texto, ArrayList<Fato> achados) {
+    private void acharNumericas(String texto, List<Fato> achados) {
         for (int i = 0; i < texto.length(); i++) {
             if (!ehDigito(texto.charAt(i))) {
                 continue;
@@ -141,7 +148,7 @@ Abra `Aplicacao.java` e ache `processarPasta()`, que chama `lerEAnalisar()`. **E
 projeto inteiro em poucas linhas.** Leia devagar:
 
 ```java
-ArrayList<Diario> lidos = new Ingestao(PASTA_DIARIOS).lerTodos(falhas, jaLidos);   // 1
+List<Diario> lidos = new Ingestao(PASTA_DIARIOS).lerTodos(falhas, jaLidos);   // 1
 
 for (Diario d : lidos) {
     novos.add(d);
@@ -285,7 +292,9 @@ depois com 91 atos, depois cada ato com seus fatos.
 | "Mostra o uso de herança." | `Extrator` + `ExtratorCnpj` (Parte 2) |
 | "Mostra tratamento de exceção." | `Limpeza.limpar()` lança, `Aplicacao.lerEAnalisar()` captura |
 | "Onde você usa arquivos?" | `Ingestao` (lê), `Relatorio` (escreve), ambos com `try-with-resources` |
-| "Onde você usa ArrayList?" | quase em todo lugar: `Ato.fatos`, `Diario.atos`... |
+| "Onde você usa ArrayList?" | quase em todo lugar, declarado como `List`: `Ato.fatos`, `Diario.atos`... |
+| "Mostra uma fila." | `Aplicacao.coletar`: os municípios entram numa `Queue` (`ArrayDeque`) e saem na ordem com `poll()` |
+| "Mostra o encapsulamento." | `Diario`: atributos `private`, validação no construtor e `getAtos()` só de leitura |
 | "Como você sabe que não inventou o dado?" | `Fato.provar()` e o trecho destacado na tela Contratos |
 | "Por que não usou banco?" | usou: o texto continua sendo a fonte da verdade e o SQLite guarda uma cópia para consultas (GROUP BY) e gráficos |
 | "O que é essa parte de servidor?" | só mostra o resultado no navegador; o trabalho está em `etapas/` e `analise/` |

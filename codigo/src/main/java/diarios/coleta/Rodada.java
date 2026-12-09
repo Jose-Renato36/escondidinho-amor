@@ -1,6 +1,7 @@
 package diarios.coleta;
 
 import java.util.ArrayList;
+import java.util.List;
 
 public class Rodada {
 
@@ -9,7 +10,7 @@ public class Rodada {
     private final int dias;
     private final String desde;
     private final String ate;
-    private final ArrayList<ResultadoColeta> resultados = new ArrayList<>();
+    private final List<ResultadoColeta> resultados = new ArrayList<>();
     private String fim = "";
     private String observacao = "";
 
@@ -101,8 +102,8 @@ public class Rodada {
         return n;
     }
 
-    public ArrayList<String> registro() {
-        ArrayList<String> linhas = new ArrayList<>();
+    public List<String> registro() {
+        List<String> linhas = new ArrayList<>();
         for (ResultadoColeta r : resultados) {
             linhas.addAll(r.getRegistro());
         }

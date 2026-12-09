@@ -10,6 +10,7 @@ import diarios.modelo.Achado;
 import diarios.modelo.Contrato;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.List;
 
 /** Empresas contratadas; ao lado, a ficha da Receita, os sinais de atencao e os contratos. */
 class PaginaEmpresas implements Pagina {
@@ -42,8 +43,8 @@ class PaginaEmpresas implements Pagina {
     }
 
     /** Os CNPJs validos do recorte que ainda nao foram consultados na Receita. */
-    ArrayList<String> semFicha(Pedido p) {
-        ArrayList<String> faltam = new ArrayList<>();
+    List<String> semFicha(Pedido p) {
+        List<String> faltam = new ArrayList<>();
         for (Fornecedor f : p.visao.getPainel().ranking()) {
             if (Cnpj.valido(f.getCnpj()) && contexto.ficha(f.getCnpj()) == null) {
                 faltam.add(f.getCnpj());
@@ -58,7 +59,7 @@ class PaginaEmpresas implements Pagina {
         String palavra = Extrator.semAcento(p.p("q").toLowerCase());
         String digitos = Cnpj.somenteDigitos(palavra);
         boolean soAlerta = p.p("alerta").equals("sim");
-        ArrayList<Fornecedor> lista = new ArrayList<>();
+        List<Fornecedor> lista = new ArrayList<>();
         Fornecedor escolhido = null;
         for (Fornecedor f : p.visao.getPainel().ranking()) {
             String nome = Extrator.semAcento(contexto.nomeDaEmpresa(f.getCnpj(), f.getNome()).toLowerCase());
@@ -134,7 +135,7 @@ class PaginaEmpresas implements Pagina {
 
         h.append("<h3>Sinais de atenção</h3><p class=\"sub\">Sinal não é acusação: é um lugar onde vale olhar. ")
          .append("Cada um diz o que não prova.</p>");
-        ArrayList<Achado> sinais = new SinaisDaEmpresa().avaliar(f, e);
+        List<Achado> sinais = new SinaisDaEmpresa().avaliar(f, e);
         if (sinais.isEmpty()) {
             h.append("<p>Nenhum sinal pelas regras atuais.")
              .append(e == null ? " Consulte a Receita para aplicar todas as regras." : "").append("</p>");
@@ -173,7 +174,7 @@ class PaginaEmpresas implements Pagina {
              .append(Html.dado("Aberta em", abertura(e))).append(Html.dado("Atividade", e.getAtividade()))
              .append(Html.dado("Porte", e.getPorte()))
              .append(Html.dado("Município", (e.getMunicipio() + " " + e.getUf()).trim()))
-             .append(Html.dado("Capital social", e.getCapitalSocial() > 0 ? Contrato.formatarReal(e.getCapitalSocial()) : ""))
+             .append(Html.dado("Capital social", e.getCapitalSocial().signum() > 0 ? Contrato.formatarReal(e.getCapitalSocial()) : ""))
              .append("</dl><p class=\"sub\">Fonte: BrasilAPI. Mostra a situação de hoje, não a da data do contrato.</p>");
         }
         h.append("</div>");

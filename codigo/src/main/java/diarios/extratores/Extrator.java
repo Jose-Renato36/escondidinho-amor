@@ -2,7 +2,7 @@ package diarios.extratores;
 
 import diarios.modelo.Fato;
 import diarios.modelo.TipoFato;
-import java.util.ArrayList;
+import java.util.List;
 
 public abstract class Extrator {
 
@@ -16,7 +16,7 @@ public abstract class Extrator {
         return tipo;
     }
 
-    public abstract ArrayList<Fato> extrair(String texto);
+    public abstract List<Fato> extrair(String texto);
 
     protected Fato criar(String valor, int inicio, int fim) {
         return new Fato(tipo, valor, inicio, fim);

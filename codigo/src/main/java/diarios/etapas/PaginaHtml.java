@@ -14,6 +14,7 @@ import diarios.modelo.Diario;
 import diarios.modelo.Relacao;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.List;
 
 public class PaginaHtml {
 
@@ -27,10 +28,10 @@ public class PaginaHtml {
         this.relatorio = relatorio;
     }
 
-    public String gerar(ArrayList<Diario> diarios, Cobertura cobertura,
+    public String gerar(List<Diario> diarios, Cobertura cobertura,
                         PainelContratos painel, GrafoNormas grafo,
                         Interpretacao interpretacao) throws IOException {
-        ArrayList<String> h = new ArrayList<>();
+        List<String> h = new ArrayList<>();
 
         h.add("<!DOCTYPE html>");
         h.add("<html lang=\"pt-BR\">");
@@ -60,7 +61,7 @@ public class PaginaHtml {
         return relatorio.gravar("painel.html", h);
     }
 
-    public void cabecalho(ArrayList<String> h, ArrayList<Diario> diarios, Cobertura c,
+    public void cabecalho(List<String> h, List<Diario> diarios, Cobertura c,
                            PainelContratos painel, GrafoNormas grafo) {
         h.add("<header>");
         h.add("<h1>Diarios Oficiais municipais</h1>");
@@ -79,14 +80,14 @@ public class PaginaHtml {
         h.add("</section>");
     }
 
-    private void tile(ArrayList<String> h, String numero, String rotulo, String apoio) {
+    private void tile(List<String> h, String numero, String rotulo, String apoio) {
         h.add("<div class=\"tile\">");
         h.add("<div class=\"tile-num\">" + escapar(numero) + "</div>");
         h.add("<div class=\"tile-lab\">" + escapar(rotulo) + "</div>");
         h.add("<div class=\"tile-sub\">" + escapar(apoio) + "</div>");
         h.add("</div>");
     }
-    public void secaoInterpretacao(ArrayList<String> h, Interpretacao i) {
+    public void secaoInterpretacao(List<String> h, Interpretacao i) {
         if (i.getAchados().isEmpty() && i.getResumo().isEmpty()) {
             return;
         }
@@ -103,8 +104,8 @@ public class PaginaHtml {
         h.add("</section>");
     }
 
-    private void blocoDeAchados(ArrayList<String> h, String titulo,
-                                ArrayList<Achado> lista, String classe) {
+    private void blocoDeAchados(List<String> h, String titulo,
+                                List<Achado> lista, String classe) {
         if (lista.isEmpty()) {
             return;
         }
@@ -118,7 +119,7 @@ public class PaginaHtml {
         }
     }
 
-    public void secaoCobertura(ArrayList<String> h, ArrayList<Diario> diarios, Cobertura c) {
+    public void secaoCobertura(List<String> h, List<Diario> diarios, Cobertura c) {
         h.add("<section>");
         h.add("<h2>Cobertura</h2>");
         h.add("<p class=\"nota\">O que o programa conseguiu ler &mdash; e o que nao "
@@ -145,7 +146,7 @@ public class PaginaHtml {
         }
         h.add("</section>");
     }
-    public void secaoFunil(ArrayList<String> h, ArrayList<Diario> diarios, Cobertura c) {
+    public void secaoFunil(List<String> h, List<Diario> diarios, Cobertura c) {
         Diario d = null;
         for (Diario cand : diarios) {
             if (cand.isUtilizavel()) {
@@ -177,7 +178,7 @@ public class PaginaHtml {
         h.add("</section>");
     }
 
-    private void etapaFunil(ArrayList<String> h, String nome, int resta, int total, String nota) {
+    private void etapaFunil(List<String> h, String nome, int resta, int total, String nota) {
         int pct = total > 0 ? (resta * 100 / total) : 0;
         h.add("<div class=\"etapa\">");
         h.add("<div class=\"etapa-cab\"><span>" + escapar(nome) + "</span>"
@@ -188,7 +189,7 @@ public class PaginaHtml {
         h.add("<div class=\"etapa-nota\">" + escapar(nota) + "</div>");
         h.add("</div>");
     }
-    public void secaoPortao(ArrayList<String> h, Cobertura c) {
+    public void secaoPortao(List<String> h, Cobertura c) {
         int total = c.getTotalAtos();
         if (total == 0) {
             return;
@@ -208,7 +209,7 @@ public class PaginaHtml {
         h.add("</section>");
     }
 
-    private void faixaPortao(ArrayList<String> h, String icone, String nome, int n,
+    private void faixaPortao(List<String> h, String icone, String nome, int n,
                              int total, String classe, String explicacao) {
         int pct = total > 0 ? (n * 100 / total) : 0;
         h.add("<div class=\"faixa\">");
@@ -222,8 +223,8 @@ public class PaginaHtml {
         h.add("<div class=\"etapa-nota\">" + escapar(explicacao) + "</div>");
         h.add("</div>");
     }
-    public void secaoFornecedores(ArrayList<String> h, PainelContratos painel) {
-        ArrayList<Fornecedor> ranking = painel.ranking();
+    public void secaoFornecedores(List<String> h, PainelContratos painel) {
+        List<Fornecedor> ranking = painel.ranking();
         if (ranking.isEmpty()) {
             return;
         }
@@ -232,13 +233,13 @@ public class PaginaHtml {
         h.add("<p class=\"nota\">Somado por CNPJ &mdash; o nome da empresa aparece "
                 + "escrito de varias formas no diario, o CNPJ nao.</p>");
 
-        double maior = ranking.get(0).getTotal();
+        double maior = ranking.get(0).getTotal().doubleValue(); // so para o tamanho das barras
         int mostrar = Math.min(10, ranking.size());
 
         h.add("<div class=\"grafico\">");
         for (int i = 0; i < mostrar; i++) {
             Fornecedor r = ranking.get(i);
-            int pct = maior > 0 ? (int) Math.round(r.getTotal() * 100 / maior) : 0;
+            int pct = maior > 0 ? (int) Math.round(r.getTotal().doubleValue() * 100 / maior) : 0;
             String dica = r.getNome() + " - " + r.getTotalFormatado() + " em " + r.getContratos()
                     + " contrato(s)";
 
@@ -253,7 +254,7 @@ public class PaginaHtml {
         }
         h.add("</div>");
 
-        ArrayList<Fornecedor> repetidos = painel.repeticoes(3);
+        List<Fornecedor> repetidos = painel.repeticoes(3);
         if (!repetidos.isEmpty()) {
             h.add("<div class=\"aviso\">");
             h.add("<span class=\"ic ic-duv\">&#9888;</span>");
@@ -272,7 +273,7 @@ public class PaginaHtml {
         h.add("</section>");
     }
 
-    public void secaoGrafo(ArrayList<String> h, GrafoNormas grafo) {
+    public void secaoGrafo(List<String> h, GrafoNormas grafo) {
         if (grafo.getArestas().isEmpty()) {
             return;
         }
@@ -293,7 +294,7 @@ public class PaginaHtml {
         contar(h, "CITA", grafo.doTipo(Acao.CITA).size());
         h.add("</div>");
 
-        ArrayList<String[]> mexidas = grafo.maisAlteradas();
+        List<String[]> mexidas = grafo.maisAlteradas();
         if (!mexidas.isEmpty()) {
             h.add("<h3>Normas mais mexidas</h3>");
             h.add("<table><thead><tr><th>norma</th><th class=\"num\">vezes</th>"
@@ -327,12 +328,12 @@ public class PaginaHtml {
         h.add("</section>");
     }
 
-    private void contar(ArrayList<String> h, String nome, int n) {
+    private void contar(List<String> h, String nome, int n) {
         h.add("<div class=\"cont\"><div class=\"cont-num\">" + n + "</div>"
                 + "<div class=\"cont-lab\">" + nome + "</div></div>");
     }
-    public void secaoTabela(ArrayList<String> h, PainelContratos painel) {
-        ArrayList<Contrato> contratos = painel.getContratos();
+    public void secaoTabela(List<String> h, PainelContratos painel) {
+        List<Contrato> contratos = painel.getContratos();
         if (contratos.isEmpty()) {
             return;
         }
@@ -352,7 +353,7 @@ public class PaginaHtml {
         h.add("</section>");
     }
 
-    private void rodape(ArrayList<String> h) {
+    private void rodape(List<String> h) {
         h.add("<footer>");
         h.add("<p>Pagina gerada pelo proprio programa Java &mdash; a classe "
                 + "<span class=\"mono\">PaginaHtml</span> monta este arquivo com "

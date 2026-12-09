@@ -10,8 +10,9 @@ import diarios.modelo.Ato;
 import diarios.modelo.Diario;
 import diarios.persistencia.Banco;
 import java.sql.SQLException;
-import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -24,10 +25,10 @@ class Contexto {
     final Banco banco;
     private final ServicoEmpresas empresas;
 
-    private ArrayList<Diario> indexados = null;
-    private final HashMap<String, Ato> atos = new HashMap<>();
-    private final HashMap<Ato, Diario> donos = new HashMap<>();
-    private final HashMap<String, Optional<Empresa>> fichas = new HashMap<>();
+    private List<Diario> indexados = null;
+    private final Map<String, Ato> atos = new HashMap<>();
+    private final Map<Ato, Diario> donos = new HashMap<>();
+    private final Map<String, Optional<Empresa>> fichas = new HashMap<>();
 
     private volatile String consultando = ""; // andamento da consulta em lote; vazio = parada
 
@@ -56,7 +57,7 @@ class Contexto {
 
     /** Se a pasta foi relida desde o ultimo pedido, refaz os indices e a copia no banco. */
     synchronized void sincronizar() throws SQLException {
-        ArrayList<Diario> atuais = app.getDiarios();
+        List<Diario> atuais = app.getDiarios();
         if (atuais == indexados) {
             return;
         }
@@ -116,7 +117,7 @@ class Contexto {
     }
 
     /** Consulta varias em segundo plano (o cliente ja espera 1 s entre chamadas). */
-    synchronized boolean consultarVarias(ArrayList<String> cnpjs) {
+    synchronized boolean consultarVarias(List<String> cnpjs) {
         if (!consultando.isEmpty()) {
             return false;
         }

@@ -8,8 +8,10 @@ import diarios.modelo.Ato;
 import diarios.modelo.Contrato;
 import diarios.modelo.Diario;
 import diarios.persistencia.ExportadorCsv;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 
 /** A lista de contratacoes; ao lado, a escolhida e a prova no diario. */
 class PaginaContratos implements Pagina {
@@ -42,14 +44,14 @@ class PaginaContratos implements Pagina {
 
     /** Identifica um contrato no endereco, sem depender da posicao na lista. */
     static String chave(Contrato c) {
-        return c.getIdentidadeAto() + "~" + c.getCnpj() + "~" + Math.round(c.getValor() * 100);
+        return c.getIdentidadeAto() + "~" + c.getCnpj() + "~" + c.getValor().movePointRight(2).longValue();
     }
 
     /** Os contratos do recorte que combinam com a busca, na ordem pedida. */
-    ArrayList<Contrato> listar(Pedido p) {
+    List<Contrato> listar(Pedido p) {
         String palavra = Extrator.semAcento(p.p("q").toLowerCase());
         String digitos = Cnpj.somenteDigitos(palavra);
-        ArrayList<Contrato> lista = new ArrayList<>();
+        List<Contrato> lista = new ArrayList<>();
         for (Contrato c : p.visao.getPainel().getContratos()) {
             if (palavra.isEmpty()
                     || Extrator.semAcento(contexto.nomeDaEmpresa(c.getCnpj(), c.getContratada()).toLowerCase())
@@ -62,14 +64,14 @@ class PaginaContratos implements Pagina {
             case "empresa" -> Comparator.comparing(c -> contexto.nomeDaEmpresa(c.getCnpj(), c.getContratada())
                     .toLowerCase());
             case "data" -> Comparator.comparing(Contrato::getData).reversed();
-            default -> Comparator.comparingDouble(Contrato::getValor).reversed();
+            default -> Comparator.comparing(Contrato::getValor).reversed();
         };
         lista.sort(ordem);
         return lista;
     }
 
     String csv(Pedido p) {
-        ArrayList<String[]> linhas = new ArrayList<>();
+        List<String[]> linhas = new ArrayList<>();
         for (Contrato c : listar(p)) {
             linhas.add(new String[] {Rotulos.municipio(c.getMunicipio()), Rotulos.data(c.getData()),
                 contexto.nomeDaEmpresa(c.getCnpj(), c.getContratada()), c.getCnpj(),
@@ -82,16 +84,16 @@ class PaginaContratos implements Pagina {
 
     @Override
     public String montar(Pedido p) {
-        ArrayList<Contrato> lista = listar(p);
+        List<Contrato> lista = listar(p);
         Contrato escolhido = lista.isEmpty() ? null : lista.get(0);
         for (Contrato c : lista) {
             if (chave(c).equals(p.p("c"))) {
                 escolhido = c;
             }
         }
-        double soma = 0;
+        BigDecimal soma = BigDecimal.ZERO;
         for (Contrato c : lista) {
-            soma += c.getValor();
+            soma = soma.add(c.getValor());
         }
         StringBuilder h = new StringBuilder("<div class=\"mestre\"><section class=\"lista\">");
         h.append(Html.busca(caminho(), p.escondidos() + Html.escondido("ord", p.p("ord")), p.p("q"),

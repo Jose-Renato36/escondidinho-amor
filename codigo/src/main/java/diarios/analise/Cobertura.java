@@ -4,10 +4,11 @@ import diarios.modelo.Ato;
 import diarios.modelo.Decisao;
 import diarios.modelo.Diario;
 import java.util.ArrayList;
+import java.util.List;
 
 public class Cobertura {
 
-    private final ArrayList<String> linhas = new ArrayList<>();
+    private final List<String> linhas = new ArrayList<>();
 
     private int lidos = 0;
     private int utilizaveis = 0;
@@ -51,8 +52,8 @@ public class Cobertura {
         linhas.add("");
     }
 
-    public ArrayList<String> montar() {
-        ArrayList<String> saida = new ArrayList<>();
+    public List<String> montar() {
+        List<String> saida = new ArrayList<>();
         saida.add("RELATORIO DE COBERTURA");
         saida.add("======================");
         saida.add("");

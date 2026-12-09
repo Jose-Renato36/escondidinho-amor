@@ -1,17 +1,20 @@
-package diarios.desktop;
+package diarios.desktop.controller;
 
 import diarios.Aplicacao;
 import diarios.analise.Periodo;
 import diarios.analise.Rotulos;
+import diarios.desktop.Acervo;
 import diarios.modelo.Diario;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import javafx.collections.FXCollections;
-import javafx.geometry.Pos;
+import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
-import javafx.scene.control.Label;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.FlowPane;
@@ -19,90 +22,75 @@ import javafx.scene.layout.HBox;
 import javafx.util.StringConverter;
 
 /**
- * Estado, municipio e periodo, no topo e valendo para todas as telas. O periodo so oferece
- * dias, semanas e meses que tem diario guardado.
+ * Controller da barra de filtros. O periodo so oferece dias, semanas e meses que tem diario
+ * guardado.
  */
-final class BarraDeFiltros extends FlowPane {
+public class FiltrosController {
 
     private static final String TODOS = "";
 
-    private final Aplicacao app;
-    private final Acervo acervo;
-    private final Runnable aoMudar;
+    @FXML private FlowPane raiz;
+    @FXML private ToggleGroup tipos;
+    @FXML private ComboBox<String> estado;
+    @FXML private ComboBox<String> municipio;
+    @FXML private ToggleButton tudo;
+    @FXML private ToggleButton dia;
+    @FXML private ToggleButton semana;
+    @FXML private ToggleButton mes;
+    @FXML private HBox navegacao;
+    @FXML private Button anterior;
+    @FXML private ComboBox<Periodo> qual;
+    @FXML private Button seguinte;
+    @FXML private Button limpar;
 
-    private final ComboBox<String> estado = new ComboBox<>();
-    private final ComboBox<String> municipio = new ComboBox<>();
-    private final ToggleGroup tipos = new ToggleGroup();
-    private final ComboBox<Periodo> qual = new ComboBox<>();
-    private final Button anterior;
-    private final Button seguinte;
-    private final HBox navegacao;
-    private final Button limpar;
     private final Map<String, Integer> diariosPorEstado = new LinkedHashMap<>();
     private Periodo.Tipo tipo = Periodo.Tipo.TUDO;
     private boolean montando = false;
+    private Aplicacao app;
+    private Acervo acervo;
+    private Runnable aoMudar;
 
-    BarraDeFiltros(Aplicacao app, Acervo acervo, Runnable aoMudar) {
-        super(12, 8);
+    @FXML
+    private void initialize() {
+        estado.setConverter(texto(this::rotuloDoEstado));
+        municipio.setConverter(texto(m -> m.equals(TODOS) ? "Todos os municípios" : Rotulos.municipio(m)));
+        estado.valueProperty().addListener((o, antes, agora) -> {
+            if (!montando) {
+                aplicar(agora, TODOS, qual.getValue());
+            }
+        });
+        municipio.valueProperty().addListener((o, antes, agora) -> {
+            if (!montando) {
+                aplicar(estado.getValue(), agora, qual.getValue());
+            }
+        });
+        qual.valueProperty().addListener((o, antes, agora) -> {
+            if (!montando && agora != null) {
+                aplicar(estado.getValue(), municipio.getValue(), agora);
+            }
+        });
+        ligarSegmento(tudo, Periodo.Tipo.TUDO);
+        ligarSegmento(dia, Periodo.Tipo.DIA);
+        ligarSegmento(semana, Periodo.Tipo.SEMANA);
+        ligarSegmento(mes, Periodo.Tipo.MES);
+        for (javafx.scene.Node parte : List.of(raiz, navegacao)) {
+            parte.managedProperty().bind(parte.visibleProperty());
+        }
+    }
+
+    /** @param aoMudar o que redesenhar depois que o filtro muda */
+    public void iniciar(Aplicacao app, Acervo acervo, Runnable aoMudar) {
         this.app = app;
         this.acervo = acervo;
         this.aoMudar = aoMudar;
-        getStyleClass().add("barra-filtros");
-        setRowValignment(javafx.geometry.VPos.CENTER);
-
-        estado.setPrefWidth(205);
-        estado.setVisibleRowCount(16);
-        estado.setConverter(texto(this::rotuloDoEstado));
-        estado.setAccessibleText("Estado");
-        municipio.setPrefWidth(185);
-        municipio.setConverter(texto(m -> m.equals(TODOS) ? "Todos os municípios" : Rotulos.municipio(m)));
-        municipio.setAccessibleText("Município");
-        estado.valueProperty().addListener((o, a, b) -> {
-            if (!montando) {
-                aplicar(b, TODOS, qual.getValue());
-            }
-        });
-        municipio.valueProperty().addListener((o, a, b) -> {
-            if (!montando) {
-                aplicar(estado.getValue(), b, qual.getValue());
-            }
-        });
-
-        HBox segmentos = new HBox(0, segmento("Tudo", Periodo.Tipo.TUDO, "left-pill"),
-                segmento("Dia", Periodo.Tipo.DIA, "center-pill"),
-                segmento("Semana", Periodo.Tipo.SEMANA, "center-pill"),
-                segmento("Mês", Periodo.Tipo.MES, "right-pill"));
-
-        qual.setPrefWidth(250);
-        qual.setAccessibleText("Qual período");
-        qual.valueProperty().addListener((o, a, b) -> {
-            if (!montando && b != null) {
-                aplicar(estado.getValue(), municipio.getValue(), b);
-            }
-        });
-        // a lista vai do mais novo para o mais antigo: voltar no tempo e descer na lista
-        anterior = Estilo.botao("‹", () -> qual.getSelectionModel().selectNext());
-        seguinte = Estilo.botao("›", () -> qual.getSelectionModel().selectPrevious());
-        Estilo.dica(anterior, "Período anterior com diários");
-        Estilo.dica(seguinte, "Período seguinte com diários");
-        navegacao = new HBox(4, anterior, qual, seguinte);
-        navegacao.managedProperty().bind(navegacao.visibleProperty());
-
-        limpar = Estilo.botao("Limpar", this::limparTudo);
-
-        getChildren().addAll(grupo("Estado", estado), grupo("Município", municipio),
-                grupo("Período", segmentos), navegacao, limpar);
     }
 
-    private static HBox grupo(String nome, javafx.scene.Node controle) {
-        Label l = new Label(nome);
-        l.getStyleClass().add("sub");
-        HBox caixa = new HBox(6, l, controle);
-        caixa.setAlignment(Pos.CENTER_LEFT);
-        return caixa;
+    /** Algumas telas nao usam o filtro: nelas a barra some. */
+    public void mostrar(boolean visivel) {
+        raiz.setVisible(visivel);
     }
 
-    private static <T> StringConverter<T> texto(java.util.function.Function<T, String> escrever) {
+    private static <T> StringConverter<T> texto(Function<T, String> escrever) {
         return new StringConverter<>() {
             @Override
             public String toString(T valor) {
@@ -116,18 +104,12 @@ final class BarraDeFiltros extends FlowPane {
         };
     }
 
-    private ToggleButton segmento(String nome, Periodo.Tipo t, String forma) {
-        ToggleButton b = new ToggleButton(nome);
-        b.getStyleClass().add(forma);
-        b.setToggleGroup(tipos);
-        b.setUserData(t);
-        b.setSelected(t == Periodo.Tipo.TUDO);
-        b.setOnAction(e -> {
-            b.setSelected(true); // clicar no marcado nao desmarca
-            tipo = t;
+    private void ligarSegmento(ToggleButton botao, Periodo.Tipo escolhido) {
+        botao.setOnAction(e -> {
+            botao.setSelected(true); // clicar no marcado nao desmarca
+            tipo = escolhido;
             aplicar(estado.getValue(), municipio.getValue(), null);
         });
-        return b;
     }
 
     private String rotuloDoEstado(String uf) {
@@ -139,18 +121,30 @@ final class BarraDeFiltros extends FlowPane {
     }
 
     /** Escolha vinda de outra tela, como clicar na barra de um estado. */
-    void escolherEstado(String uf) {
+    public void escolherEstado(String uf) {
         aplicar(uf, TODOS, qual.getValue());
     }
 
-    void limparTudo() {
+    // a lista vai do mais novo para o mais antigo: voltar no tempo e descer na lista
+    @FXML
+    private void periodoAnterior() {
+        qual.getSelectionModel().selectNext();
+    }
+
+    @FXML
+    private void periodoSeguinte() {
+        qual.getSelectionModel().selectPrevious();
+    }
+
+    @FXML
+    public void limparTudo() {
         tipo = Periodo.Tipo.TUDO;
-        tipos.getToggles().get(0).setSelected(true);
+        tipos.selectToggle(tudo);
         aplicar(TODOS, TODOS, null);
     }
 
     /** Os diarios mudaram: refaz as listas mantendo o que estava escolhido. */
-    void recarregar() {
+    public void recarregar() {
         String uf = acervo.uf() == null ? TODOS : acervo.uf();
         String mun = acervo.municipio() == null ? TODOS : acervo.municipio();
         aplicar(uf, mun, acervo.periodo());
@@ -161,7 +155,7 @@ final class BarraDeFiltros extends FlowPane {
         montando = true;
         contarPorEstado();
         // estados com diarios primeiro; os outros continuam na lista, marcados como vazios
-        ArrayList<String> estados = new ArrayList<>();
+        List<String> estados = new ArrayList<>();
         estados.add(TODOS);
         estados.addAll(diariosPorEstado.keySet());
         for (String sigla : Rotulos.siglas()) {
@@ -172,9 +166,9 @@ final class BarraDeFiltros extends FlowPane {
         estado.setItems(FXCollections.observableArrayList(estados));
         estado.setValue(uf == null ? TODOS : uf);
 
-        ArrayList<String> municipios = new ArrayList<>();
+        List<String> municipios = new ArrayList<>();
         municipios.add(TODOS);
-        ArrayList<String> datas = new ArrayList<>();
+        List<String> datas = new ArrayList<>();
         for (Diario d : app.getDiarios()) {
             if (!estado.getValue().equals(TODOS) && !estado.getValue().equals(Rotulos.uf(d.getMunicipio()))) {
                 continue;
@@ -193,8 +187,10 @@ final class BarraDeFiltros extends FlowPane {
             }
         }
 
-        ArrayList<Periodo> periodos = tipo == Periodo.Tipo.TUDO
-                ? new ArrayList<>() : Periodo.disponiveis(tipo, datas);
+        List<Periodo> periodos = new ArrayList<>();
+        if (tipo != Periodo.Tipo.TUDO) {
+            periodos.addAll(Periodo.disponiveis(tipo, new ArrayList<>(datas)));
+        }
         qual.setItems(FXCollections.observableArrayList(periodos));
         Periodo escolhido = periodos.contains(desejado) ? desejado : periodos.isEmpty() ? null : periodos.get(0);
         qual.setValue(escolhido);
@@ -214,12 +210,12 @@ final class BarraDeFiltros extends FlowPane {
 
     private void contarPorEstado() {
         diariosPorEstado.clear();
-        ArrayList<String> ufs = new ArrayList<>();
+        List<String> ufs = new ArrayList<>();
         for (Diario d : app.getDiarios()) {
             ufs.add(Rotulos.uf(d.getMunicipio()));
         }
         for (String sigla : Rotulos.siglas()) {
-            int n = java.util.Collections.frequency(ufs, sigla);
+            int n = Collections.frequency(ufs, sigla);
             if (n > 0) {
                 diariosPorEstado.put(sigla, n);
             }

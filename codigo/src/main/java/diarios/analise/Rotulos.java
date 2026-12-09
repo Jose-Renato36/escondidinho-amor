@@ -6,6 +6,7 @@ import diarios.modelo.Acao;
 import diarios.modelo.Contrato;
 import diarios.modelo.Decisao;
 import diarios.modelo.TipoFato;
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -98,13 +99,13 @@ public final class Rotulos {
     }
 
     /** Valor curto para destaque: "R$ 4,1 mi", "R$ 63 mil". */
-    public static String reaisCurto(double v) {
+    public static String reaisCurto(BigDecimal v) {
         Locale br = Locale.forLanguageTag("pt-BR");
-        if (v >= 1_000_000) {
-            return "R$ " + String.format(br, "%.1f", v / 1_000_000) + " mi";
+        if (v.compareTo(BigDecimal.valueOf(1_000_000)) >= 0) {
+            return "R$ " + String.format(br, "%.1f", v.movePointLeft(6)) + " mi";
         }
-        if (v >= 10_000) {
-            return "R$ " + String.format(br, "%.0f", v / 1_000) + " mil";
+        if (v.compareTo(BigDecimal.valueOf(10_000)) >= 0) {
+            return "R$ " + String.format(br, "%.0f", v.movePointLeft(3)) + " mil";
         }
         return Contrato.formatarReal(v);
     }

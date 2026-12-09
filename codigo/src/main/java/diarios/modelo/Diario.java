@@ -5,6 +5,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 public class Diario {
 
@@ -20,7 +22,7 @@ public class Diario {
     private int titulosCandidatos = 0;
     private int titulosDescartados = 0;
 
-    private final ArrayList<Ato> atos = new ArrayList<>();
+    private final List<Ato> atos = new ArrayList<>();
 
     private boolean utilizavel = true;
     private String motivoRecusa = "";
@@ -28,10 +30,10 @@ public class Diario {
     private boolean processado = false;
 
     public Diario(String arquivo, String municipio, String data, String textoBruto) {
-        this.arquivo = arquivo;
-        this.municipio = municipio;
-        this.data = data;
-        this.textoBruto = textoBruto;
+        this.arquivo = Exigir.preenchido(arquivo, "arquivo");
+        this.municipio = Exigir.preenchido(municipio, "município");
+        this.data = Exigir.preenchido(data, "data");
+        this.textoBruto = Exigir.presente(textoBruto, "texto");
         this.linhasOriginais = textoBruto.split("\n").length;
     }
 
@@ -99,7 +101,7 @@ public class Diario {
     public int getLinhasOriginais()     { return linhasOriginais; }
     public int getTitulosCandidatos()   { return titulosCandidatos; }
     public int getTitulosDescartados()  { return titulosDescartados; }
-    public ArrayList<Ato> getAtos()     { return atos; }
+    public List<Ato> getAtos()          { return Collections.unmodifiableList(atos); }
     public boolean isUtilizavel()       { return utilizavel; }
     public String getMotivoRecusa()     { return motivoRecusa; }
 

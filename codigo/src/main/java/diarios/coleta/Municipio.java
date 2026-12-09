@@ -1,5 +1,7 @@
 package diarios.coleta;
 
+import diarios.modelo.Exigir;
+
 public class Municipio {
 
     private final String codigo;
@@ -7,9 +9,9 @@ public class Municipio {
     private final String uf;
 
     public Municipio(String codigo, String nome, String uf) {
-        this.codigo = codigo;
-        this.nome = nome;
-        this.uf = uf;
+        this.codigo = Exigir.preenchido(codigo, "código");
+        this.nome = Exigir.preenchido(nome, "nome");
+        this.uf = Exigir.presente(uf, "estado");
     }
 
     public String getCodigo() { return codigo; }

@@ -8,10 +8,10 @@ public class Relacao {
     private final int posicao;
 
     public Relacao(String origem, Acao acao, String alvo, int posicao) {
-        this.origem = origem;
-        this.acao = acao;
-        this.alvo = alvo;
-        this.posicao = posicao;
+        this.origem = Exigir.preenchido(origem, "origem");
+        this.acao = Exigir.presente(acao, "ação");
+        this.alvo = Exigir.preenchido(alvo, "alvo");
+        this.posicao = Exigir.naoNegativo(posicao, "posição");
     }
 
     public String getOrigem() { return origem; }

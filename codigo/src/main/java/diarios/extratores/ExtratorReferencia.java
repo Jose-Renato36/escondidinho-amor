@@ -3,6 +3,7 @@ package diarios.extratores;
 import diarios.modelo.Fato;
 import diarios.modelo.TipoFato;
 import java.util.ArrayList;
+import java.util.List;
 
 public class ExtratorReferencia extends Extrator {
 
@@ -17,8 +18,8 @@ public class ExtratorReferencia extends Extrator {
     }
 
     @Override
-    public ArrayList<Fato> extrair(String texto) {
-        ArrayList<Fato> achados = new ArrayList<>();
+    public List<Fato> extrair(String texto) {
+        List<Fato> achados = new ArrayList<>();
         String base = semAcento(texto.toLowerCase());
 
         for (String especie : ESPECIES) {

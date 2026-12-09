@@ -15,6 +15,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.List;
 
 /** O painel no navegador: recebe os pedidos e escolhe a pagina. So atende este computador. */
 public class Servidor {
@@ -25,7 +26,7 @@ public class Servidor {
     private static final String HTML = "text/html; charset=utf-8";
 
     private final Contexto contexto;
-    private final ArrayList<Pagina> paginas = new ArrayList<>();
+    private final List<Pagina> paginas = new ArrayList<>();
     private final PaginaContratos contratos;
     private final PaginaEmpresas empresas;
     private final PaginaAjuda ajuda;

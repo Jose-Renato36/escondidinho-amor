@@ -3,6 +3,7 @@ package diarios.extratores;
 import diarios.modelo.Fato;
 import diarios.modelo.TipoFato;
 import java.util.ArrayList;
+import java.util.List;
 
 public class ExtratorCnpj extends Extrator {
 
@@ -14,8 +15,8 @@ public class ExtratorCnpj extends Extrator {
     }
 
     @Override
-    public ArrayList<Fato> extrair(String texto) {
-        ArrayList<Fato> achados = new ArrayList<>();
+    public List<Fato> extrair(String texto) {
+        List<Fato> achados = new ArrayList<>();
         for (int i = 0; i < texto.length(); i++) {
             // so comeca num digito que nao continua outro numero: "01891.002.804/2026-0001"
             // e numero de oficio, nao CNPJ. (O teste do digito tambem evita criar objetos a toa.)

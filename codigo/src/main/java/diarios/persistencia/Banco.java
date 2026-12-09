@@ -13,6 +13,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -61,7 +62,7 @@ public class Banco implements AutoCloseable {
     }
 
     /** Troca o conteudo do banco pelo resultado do ultimo processamento, tudo numa transacao. */
-    public synchronized void salvar(ArrayList<Diario> diarios, PainelContratos painel, GrafoNormas grafo)
+    public synchronized void salvar(List<Diario> diarios, PainelContratos painel, GrafoNormas grafo)
             throws SQLException {
         conexao.setAutoCommit(false);
         try {
@@ -82,7 +83,7 @@ public class Banco implements AutoCloseable {
         }
     }
 
-    private void gravarAtos(ArrayList<Diario> diarios) throws SQLException {
+    private void gravarAtos(List<Diario> diarios) throws SQLException {
         String sql = "INSERT OR REPLACE INTO atos VALUES (?,?,?,?,?,?,?,?,?,?)";
         try (PreparedStatement ps = conexao.prepareStatement(sql)) {
             for (Diario d : diarios) {
@@ -104,7 +105,7 @@ public class Banco implements AutoCloseable {
         }
     }
 
-    private void gravarContratos(ArrayList<Contrato> contratos) throws SQLException {
+    private void gravarContratos(List<Contrato> contratos) throws SQLException {
         String sql = "INSERT INTO contratos (municipio, data, cnpj, contratada, papel, valor, "
                 + "processo, ato) VALUES (?,?,?,?,?,?,?,?)";
         try (PreparedStatement ps = conexao.prepareStatement(sql)) {
@@ -114,7 +115,8 @@ public class Banco implements AutoCloseable {
                 ps.setString(3, c.getCnpj());
                 ps.setString(4, c.getContratada());
                 ps.setString(5, c.getPapel());
-                ps.setDouble(6, c.getValor());
+                // o SQLite nao tem tipo decimal; esta copia serve so para os graficos
+                ps.setDouble(6, c.getValor().doubleValue());
                 ps.setString(7, c.getProcesso());
                 ps.setString(8, c.getIdentidadeAto());
                 ps.addBatch();
@@ -123,7 +125,7 @@ public class Banco implements AutoCloseable {
         }
     }
 
-    private void gravarRelacoes(ArrayList<Relacao> relacoes) throws SQLException {
+    private void gravarRelacoes(List<Relacao> relacoes) throws SQLException {
         String sql = "INSERT INTO relacoes (origem, acao, alvo) VALUES (?,?,?)";
         try (PreparedStatement ps = conexao.prepareStatement(sql)) {
             for (Relacao r : relacoes) {
@@ -171,40 +173,40 @@ public class Banco implements AutoCloseable {
     }
 
     /** Cada linha: municipio, total contratado, numero de contratos. Maior total primeiro. */
-    public synchronized ArrayList<Object[]> valorPorMunicipio() throws SQLException {
+    public synchronized List<Object[]> valorPorMunicipio() throws SQLException {
         return consultar("SELECT municipio, SUM(valor), COUNT(*) FROM contratos "
                 + "GROUP BY municipio ORDER BY SUM(valor) DESC", 3);
     }
 
     /** Cada linha: cnpj, nome, total recebido, numero de contratos. Maior total primeiro. */
-    public synchronized ArrayList<Object[]> maioresFornecedores(int limite) throws SQLException {
+    public synchronized List<Object[]> maioresFornecedores(int limite) throws SQLException {
         return consultar("SELECT cnpj, MAX(contratada), SUM(valor), COUNT(*) FROM contratos "
                 + "GROUP BY cnpj ORDER BY SUM(valor) DESC LIMIT " + Math.max(1, limite), 4);
     }
 
     /** Como valorPorMunicipio(), mas so com estes municipios e dentro do intervalo de datas. */
-    public synchronized ArrayList<Object[]> valorPorMunicipio(ArrayList<String> municipios, String de, String ate)
+    public synchronized List<Object[]> valorPorMunicipio(List<String> municipios, String de, String ate)
             throws SQLException {
         return filtrada("SELECT municipio, SUM(valor), COUNT(*) FROM contratos",
                 "GROUP BY municipio ORDER BY SUM(valor) DESC", 3, municipios, de, ate);
     }
 
-    public synchronized ArrayList<Object[]> maioresFornecedores(int limite, ArrayList<String> municipios,
+    public synchronized List<Object[]> maioresFornecedores(int limite, List<String> municipios,
                                                                 String de, String ate) throws SQLException {
         return filtrada("SELECT cnpj, MAX(contratada), SUM(valor), COUNT(*) FROM contratos",
                 "GROUP BY cnpj ORDER BY SUM(valor) DESC LIMIT " + Math.max(1, limite), 4, municipios, de, ate);
     }
 
-    public synchronized ArrayList<Object[]> atosPorDecisao(ArrayList<String> municipios, String de, String ate)
+    public synchronized List<Object[]> atosPorDecisao(List<String> municipios, String de, String ate)
             throws SQLException {
         return filtrada("SELECT decisao, COUNT(*) FROM atos",
                 "GROUP BY decisao ORDER BY COUNT(*) DESC", 2, municipios, de, ate);
     }
 
     /** Monta o WHERE com um "?" para cada municipio: os valores nunca entram no texto do SQL. */
-    private ArrayList<Object[]> filtrada(String selecao, String agrupamento, int colunas,
-                                         ArrayList<String> municipios, String de, String ate) throws SQLException {
-        ArrayList<Object[]> linhas = new ArrayList<>();
+    private List<Object[]> filtrada(String selecao, String agrupamento, int colunas,
+                                         List<String> municipios, String de, String ate) throws SQLException {
+        List<Object[]> linhas = new ArrayList<>();
         if (municipios.isEmpty()) {
             return linhas;
         }
@@ -227,18 +229,18 @@ public class Banco implements AutoCloseable {
     }
 
     /** Cada linha: decisao, quantidade. */
-    public synchronized ArrayList<Object[]> atosPorDecisao() throws SQLException {
+    public synchronized List<Object[]> atosPorDecisao() throws SQLException {
         return consultar("SELECT decisao, COUNT(*) FROM atos GROUP BY decisao "
                 + "ORDER BY COUNT(*) DESC", 2);
     }
 
     /** Cada linha: identidade, municipio, data, titulo, decisao. Procura no titulo e no texto. */
-    public synchronized ArrayList<Object[]> buscarAtos(String termo) throws SQLException {
+    public synchronized List<Object[]> buscarAtos(String termo) throws SQLException {
         String sql = "SELECT identidade, municipio, data, titulo, decisao FROM atos "
                 + "WHERE titulo LIKE ? ESCAPE '\\' OR texto LIKE ? ESCAPE '\\' "
                 + "ORDER BY data DESC, identidade LIMIT 500";
         String padrao = "%" + termo.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
-        ArrayList<Object[]> linhas = new ArrayList<>();
+        List<Object[]> linhas = new ArrayList<>();
         try (PreparedStatement ps = conexao.prepareStatement(sql)) {
             ps.setString(1, padrao);
             ps.setString(2, padrao);
@@ -251,8 +253,8 @@ public class Banco implements AutoCloseable {
         return linhas;
     }
 
-    private ArrayList<Object[]> consultar(String sql, int colunas) throws SQLException {
-        ArrayList<Object[]> linhas = new ArrayList<>();
+    private List<Object[]> consultar(String sql, int colunas) throws SQLException {
+        List<Object[]> linhas = new ArrayList<>();
         try (Statement st = conexao.createStatement(); ResultSet rs = st.executeQuery(sql)) {
             while (rs.next()) {
                 linhas.add(lerLinha(rs, colunas));

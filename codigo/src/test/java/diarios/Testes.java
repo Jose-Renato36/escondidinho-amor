@@ -32,6 +32,7 @@ import diarios.persistencia.Banco;
 import diarios.persistencia.ExportadorCsv;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -50,7 +51,7 @@ class Testes {
     @DisplayName("formata real em Windows portugues")
     void formataReal() {
         conferir("formata real em Windows portugues", "R$ 8.323.312,07",
-                diarios.modelo.Contrato.formatarReal(8323312.07));
+                diarios.modelo.Contrato.formatarReal(new java.math.BigDecimal("8323312.07")));
     }
 
     @Test
@@ -58,10 +59,10 @@ class Testes {
     void testarExtratorValor() {
         ExtratorValor e = new ExtratorValor();
 
-        ArrayList<Fato> achados = e.extrair("valor global de R$ 184.500,00 para o exercicio");
+        List<Fato> achados = e.extrair("valor global de R$ 184.500,00 para o exercicio");
         conferir("acha um valor", 1, achados.size());
         conferir("valor certo", "R$ 184.500,00", achados.get(0).getValor());
-        conferir("converte para numero", 184500.0, ExtratorValor.paraNumero("R$ 184.500,00"));
+        conferir("converte para numero", new java.math.BigDecimal("184500.00"), ExtratorValor.paraNumero("R$ 184.500,00"));
         conferir("ignora R$ sem centavos", 0, e.extrair("multa de R$ 18 por dia").size());
 
         String texto = "abcde R$ 1.000,00 fim";
@@ -76,7 +77,7 @@ class Testes {
         ExtratorCnpj e = new ExtratorCnpj();
 
         String real = "Deferidos: AKASULO, CNPJ: 48.356.311/0001-14; FLB ATACADO LTDA";
-        ArrayList<Fato> achados = e.extrair(real);
+        List<Fato> achados = e.extrair(real);
         conferir("acha o CNPJ", 1, achados.size());
         conferir("CNPJ certo", "48.356.311/0001-14", achados.get(0).getValor());
         conferir("nao confunde com CPF", 0, e.extrair("CPF 069.555.516-20").size());
@@ -90,7 +91,7 @@ class Testes {
         conferir("lei simples", "lei:11065",
                 e.extrair("da Lei nº 11.065, de 2017").get(0).getValor());
 
-        ArrayList<Fato> comSigla =
+        List<Fato> comSigla =
                 e.extrair("O Art. 2º da Portaria SMC nº 073/2025 passa a vigorar");
         conferir("portaria com sigla de orgao", 1, comSigla.size());
         conferir("numero da portaria", "portaria:073", comSigla.get(0).getValor());
@@ -130,7 +131,7 @@ class Testes {
                 + "{\"date\":\"2026-03-25\",\"txt_url\":\"http://a/1.txt\",\"edition\":\"7466\"},"
                 + "{\"date\":\"2026-03-26\",\"txt_url\":null}]}";
 
-        ArrayList<String> objetos = Json.objetos(resposta, "gazettes");
+        List<String> objetos = Json.objetos(resposta, "gazettes");
         conferir("separa as duas edicoes", 2, objetos.size());
         conferir("le a data", "2026-03-25", Json.campo(objetos.get(0), "date"));
         conferir("le a url", "http://a/1.txt", Json.campo(objetos.get(0), "txt_url"));
@@ -167,7 +168,7 @@ class Testes {
         primeira.alternar("3106200");
         conferir("desligar BH tira uma", 5, primeira.ligadas().size());
 
-        ArrayList<Municipio> achados = new ArrayList<>();
+        List<Municipio> achados = new ArrayList<>();
         achados.add(new Municipio("3509502", "Campinas", "SP"));
         achados.add(new Municipio("3550308", "Sao Paulo", "SP"));
         conferir("descoberta so conta o que e novo", 1,
@@ -297,7 +298,7 @@ class Testes {
                 "TERMO", trechoReal, 0));
         new Extracao().extrair(d);
 
-        ArrayList<Diario> lista = new ArrayList<>();
+        List<Diario> lista = new ArrayList<>();
         lista.add(d);
 
         PainelContratos p = new PainelContratos();
@@ -308,15 +309,15 @@ class Testes {
         conferir("a empresa multada nao vira fornecedor", 1,
                 p.contarDescartadosDoPapel(PainelContratos.NOTIFICADO));
         conferir("nenhum contrato neste trecho", 0, p.getContratos().size());
-        conferir("multa nao entra no total", 0.0, p.total());
+        conferir("multa nao entra no total", 0, p.total().signum());
     }
 
     @Test
     @DisplayName("pipeline completo, sobre os diarios reais")
     void testarPipelineCompleto() {
 
-        ArrayList<String> falhas = new ArrayList<>();
-        ArrayList<Diario> lidos = new Ingestao(Aplicacao.PASTA_DIARIOS).lerTodos(falhas);
+        List<String> falhas = new ArrayList<>();
+        List<Diario> lidos = new Ingestao(Aplicacao.PASTA_DIARIOS).lerTodos(falhas);
         conferirMaiorQue("leu diarios da pasta", lidos.size(), 1);
 
         Limpeza limpeza = new Limpeza();
@@ -324,7 +325,7 @@ class Testes {
         Portao portao = new Portao();
 
         int recusados = 0;
-        ArrayList<Diario> ok = new ArrayList<>();
+        List<Diario> ok = new ArrayList<>();
 
         for (Diario d : lidos) {
             try {
@@ -356,7 +357,7 @@ class Testes {
         }
         conferir("todo ato tem decisao e motivo", true, todosDecididos);
 
-        ArrayList<String> identidades = new ArrayList<>();
+        List<String> identidades = new ArrayList<>();
         boolean repetida = false;
         for (Ato a : bh.getAtos()) {
             if (identidades.contains(a.getIdentidade())) {
@@ -405,7 +406,7 @@ class Testes {
         testarBancoComDadosReais(ok, painel, grafo);
     }
 
-    private static void testarBancoComDadosReais(ArrayList<Diario> ok, PainelContratos painel,
+    private static void testarBancoComDadosReais(List<Diario> ok, PainelContratos painel,
                                                  GrafoNormas grafo) {
         try (Banco banco = Banco.emMemoria()) {
             banco.salvar(ok, painel, grafo);
@@ -424,12 +425,12 @@ class Testes {
             for (Object[] linha : banco.valorPorMunicipio()) {
                 somaSql += ((Number) linha[1]).doubleValue();
             }
-            marcar(Math.abs(somaSql - painel.total()) < 0.01,
+            marcar(Math.abs(somaSql - painel.total().doubleValue()) < 0.01,
                     "SQL soma o mesmo total que o PainelContratos",
                     "sql " + somaSql + " x painel " + painel.total());
 
-            ArrayList<diarios.analise.Fornecedor> rankingJava = painel.ranking();
-            ArrayList<Object[]> rankingSql = banco.maioresFornecedores(1);
+            List<diarios.analise.Fornecedor> rankingJava = painel.ranking();
+            List<Object[]> rankingSql = banco.maioresFornecedores(1);
             conferir("o maior fornecedor no SQL e o mesmo do ranking em Java",
                     rankingJava.get(0).getCnpj(), rankingSql.get(0)[0]);
 
@@ -449,7 +450,7 @@ class Testes {
     void testarCsv() {
         try {
             Path arquivo = Files.createTempFile("diarios-teste", ".csv");
-            ArrayList<String[]> linhas = new ArrayList<>();
+            List<String[]> linhas = new ArrayList<>();
             linhas.add(new String[] {"Padaria \"Boa\"; Ltda", "R$ 1.000,00", null});
             ExportadorCsv.escrever(arquivo, new String[] {"nome", "valor", "obs"}, linhas);
             String texto = Files.readString(arquivo, java.nio.charset.StandardCharsets.UTF_8);

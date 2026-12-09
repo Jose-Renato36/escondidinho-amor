@@ -12,10 +12,10 @@ public class Achado {
     private final String evidencia;
 
     public Achado(String nivel, String titulo, String frase, String evidencia) {
-        this.nivel = nivel;
-        this.titulo = titulo;
-        this.frase = frase;
-        this.evidencia = evidencia;
+        this.nivel = Exigir.preenchido(nivel, "nível");
+        this.titulo = Exigir.preenchido(titulo, "título");
+        this.frase = Exigir.presente(frase, "frase");
+        this.evidencia = Exigir.presente(evidencia, "evidência");
     }
 
     public String getNivel()     { return nivel; }

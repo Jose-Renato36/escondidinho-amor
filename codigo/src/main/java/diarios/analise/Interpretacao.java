@@ -8,7 +8,11 @@ import diarios.modelo.Decisao;
 import diarios.modelo.Diario;
 import diarios.modelo.Fato;
 import diarios.modelo.Relacao;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 public class Interpretacao {
 
@@ -18,7 +22,7 @@ public class Interpretacao {
     private static final int SEM_PROCESSO_ALTO = 30;
     private static final int DUVIDA_ALTA = 25;
 
-    private final ArrayList<Achado> achados = new ArrayList<>();
+    private final List<Achado> achados = new ArrayList<>();
     private String resumo = "";
 
     public void limpar() {
@@ -26,7 +30,7 @@ public class Interpretacao {
         resumo = "";
     }
 
-    public void interpretar(ArrayList<Diario> diarios, Cobertura cobertura,
+    public void interpretar(List<Diario> diarios, Cobertura cobertura,
                             PainelContratos painel, GrafoNormas grafo) {
         limpar();
         montarResumo(diarios, painel, grafo);
@@ -41,11 +45,11 @@ public class Interpretacao {
         oQueNaoFoiEntendido(diarios, cobertura);
     }
 
-    private void montarResumo(ArrayList<Diario> diarios, PainelContratos painel,
+    private void montarResumo(List<Diario> diarios, PainelContratos painel,
                               GrafoNormas grafo) {
         int atos = 0;
         String periodo = periodoDe(diarios);
-        ArrayList<String> municipios = new ArrayList<>();
+        List<String> municipios = new ArrayList<>();
 
         for (Diario d : diarios) {
             if (!d.isUtilizavel()) {
@@ -93,7 +97,7 @@ public class Interpretacao {
         resumo = s.toString().trim();
     }
 
-    private void perfilDoDiario(ArrayList<Diario> diarios) {
+    private void perfilDoDiario(List<Diario> diarios) {
         int total = 0;
         int contratacao = 0;
         int pessoal = 0;
@@ -140,20 +144,25 @@ public class Interpretacao {
                 + orcamento + " de orçamento."));
     }
 
+    /** Quanto a parte representa do total, em porcentagem inteira. */
+    private static int porcentagem(BigDecimal parte, BigDecimal total) {
+        return parte.multiply(BigDecimal.valueOf(100)).divide(total, 0, RoundingMode.HALF_UP).intValue();
+    }
+
     private void concentracaoDeGasto(PainelContratos painel) {
-        ArrayList<Fornecedor> ranking = painel.ranking();
-        double total = painel.total();
-        if (ranking.size() < 3 || total <= 0) {
+        List<Fornecedor> ranking = painel.ranking();
+        BigDecimal total = painel.total();
+        if (ranking.size() < 3 || total.signum() <= 0) {
             return;
         }
 
-        double top3 = 0;
+        BigDecimal top3 = BigDecimal.ZERO;
         StringBuilder nomes = new StringBuilder();
         for (int i = 0; i < 3; i++) {
-            top3 += ranking.get(i).getTotal();
+            top3 = top3.add(ranking.get(i).getTotal());
             nomes.append(i > 0 ? ", " : "").append(Rotulos.empresa(ranking.get(i).getNome()));
         }
-        int pct = (int) Math.round(top3 * 100 / total);
+        int pct = porcentagem(top3, total);
 
         String leitura = pct >= CONCENTRACAO_ALTA
                 ? "O gasto está concentrado: três empresas ficam com a maior parte do "
@@ -169,19 +178,19 @@ public class Interpretacao {
     }
 
     private void contratoDominante(PainelContratos painel) {
-        ArrayList<Contrato> contratos = painel.getContratos();
-        double total = painel.total();
-        if (contratos.isEmpty() || total <= 0) {
+        List<Contrato> contratos = painel.getContratos();
+        BigDecimal total = painel.total();
+        if (contratos.isEmpty() || total.signum() <= 0) {
             return;
         }
 
         Contrato maior = contratos.get(0);
         for (Contrato c : contratos) {
-            if (c.getValor() > maior.getValor()) {
+            if (c.getValor().compareTo(maior.getValor()) > 0) {
                 maior = c;
             }
         }
-        int pct = (int) Math.round(maior.getValor() * 100 / total);
+        int pct = porcentagem(maior.getValor(), total);
         if (pct < UM_SO_CONTRATO_ALTO) {
             return;
         }
@@ -195,7 +204,7 @@ public class Interpretacao {
     }
 
     private void fornecedorRepetido(PainelContratos painel) {
-        ArrayList<Fornecedor> repetidos = painel.repeticoes(REPETICAO_MINIMA);
+        List<Fornecedor> repetidos = painel.repeticoes(REPETICAO_MINIMA);
         if (repetidos.isEmpty()) {
             return;
         }
@@ -216,7 +225,7 @@ public class Interpretacao {
     }
 
     private void rastreabilidade(PainelContratos painel) {
-        ArrayList<Contrato> contratos = painel.getContratos();
+        List<Contrato> contratos = painel.getContratos();
         if (contratos.isEmpty()) {
             return;
         }
@@ -255,7 +264,7 @@ public class Interpretacao {
     }
 
     private void normasDesatualizadas(GrafoNormas grafo) {
-        ArrayList<String[]> mexidas = grafo.maisAlteradas();
+        List<String[]> mexidas = grafo.maisAlteradas();
         if (mexidas.isEmpty()) {
             return;
         }
@@ -289,7 +298,7 @@ public class Interpretacao {
                 cobertura.getRecusados() + " de " + cobertura.getLidos() + " diários."));
     }
 
-    private void oQueNaoFoiEntendido(ArrayList<Diario> diarios, Cobertura cobertura) {
+    private void oQueNaoFoiEntendido(List<Diario> diarios, Cobertura cobertura) {
         if (cobertura.getTotalAtos() == 0) {
             return;
         }
@@ -298,8 +307,8 @@ public class Interpretacao {
             return;
         }
 
-        ArrayList<String> motivos = new ArrayList<>();
-        ArrayList<Integer> vezes = new ArrayList<>();
+        List<String> motivos = new ArrayList<>();
+        List<Integer> vezes = new ArrayList<>();
         for (Diario d : diarios) {
             for (Ato a : d.getAtos()) {
                 if (a.getDecisao() != Decisao.DUVIDOSO) {
@@ -329,7 +338,7 @@ public class Interpretacao {
                 lista + "."));
     }
 
-    private int contarAtosDoAssunto(ArrayList<Diario> diarios, String assunto) {
+    private int contarAtosDoAssunto(List<Diario> diarios, String assunto) {
         int n = 0;
         for (Diario d : diarios) {
             if (!d.isUtilizavel()) {
@@ -349,7 +358,7 @@ public class Interpretacao {
         return parenteses > 0 ? motivo.substring(0, parenteses).trim() : motivo;
     }
 
-    private String periodoDe(ArrayList<Diario> diarios) {
+    private String periodoDe(List<Diario> diarios) {
         String menor = null;
         String maior = null;
         for (Diario d : diarios) {
@@ -371,12 +380,12 @@ public class Interpretacao {
         return resumo;
     }
 
-    public ArrayList<Achado> getAchados() {
-        return achados;
+    public List<Achado> getAchados() {
+        return Collections.unmodifiableList(achados);
     }
 
-    public ArrayList<Achado> doNivel(String nivel) {
-        ArrayList<Achado> lista = new ArrayList<>();
+    public List<Achado> doNivel(String nivel) {
+        List<Achado> lista = new ArrayList<>();
         for (Achado a : achados) {
             if (a.getNivel().equals(nivel)) {
                 lista.add(a);

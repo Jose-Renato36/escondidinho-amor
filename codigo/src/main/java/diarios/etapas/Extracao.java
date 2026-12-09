@@ -10,10 +10,11 @@ import diarios.modelo.Ato;
 import diarios.modelo.Diario;
 import diarios.modelo.Fato;
 import java.util.ArrayList;
+import java.util.List;
 
 public class Extracao {
 
-    private final ArrayList<Extrator> extratores = new ArrayList<>();
+    private final List<Extrator> extratores = new ArrayList<>();
 
     public Extracao() {
         extratores.add(new ExtratorData());

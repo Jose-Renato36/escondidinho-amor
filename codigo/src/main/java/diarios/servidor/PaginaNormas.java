@@ -5,6 +5,7 @@ import diarios.extratores.Extrator;
 import diarios.modelo.Acao;
 import diarios.modelo.Relacao;
 import java.util.ArrayList;
+import java.util.List;
 
 /** Quem altera, revoga, prorroga ou cita qual norma. Por padrao so o que muda alguma coisa. */
 class PaginaNormas implements Pagina {
@@ -35,7 +36,7 @@ class PaginaNormas implements Pagina {
     public String montar(Pedido p) {
         String mostrar = p.p("mostrar");
         String palavra = Extrator.semAcento(p.p("q").toLowerCase()).replace("nº ", "");
-        ArrayList<Relacao> lista = new ArrayList<>();
+        List<Relacao> lista = new ArrayList<>();
         for (Relacao r : p.visao.getGrafo().getArestas()) {
             boolean citacao = r.getAcao() == Acao.CITA;
             boolean doTipo = mostrar.equals("tudo") || (mostrar.equals("citacoes") == citacao);
