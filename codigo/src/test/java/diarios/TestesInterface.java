@@ -7,8 +7,16 @@ import diarios.modelo.Ato;
 import diarios.modelo.Contrato;
 import diarios.modelo.Decisao;
 import diarios.modelo.Diario;
+import java.io.InputStream;
+import java.lang.reflect.Field;
+import java.util.Set;
+import java.util.TreeSet;
+import javafx.fxml.FXML;
+import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -80,6 +88,44 @@ class TestesInterface {
             assertTrue(c.getComoFoiLido().startsWith("soma de")
                             || prova.getTrecho().contains(Contrato.formatarReal(c.getValor()).substring(3)),
                     "trecho sem o valor: " + c);
+        }
+    }
+
+    private static final String[] TELAS = {
+        "inicio", "contratos", "empresas", "atos", "normas", "graficos", "coleta", "ajuda"
+    };
+
+    /** Um nome trocado aqui so apareceria ao abrir a janela; o teste acha antes, sem tela. */
+    @Test
+    @DisplayName("em cada tela, os fx:id e onAction do FXML combinam com o Controller")
+    void fxmlCombinaComOController() throws Exception {
+        var fabrica = DocumentBuilderFactory.newInstance();
+        for (String tela : TELAS) {
+            try (InputStream arquivo = getClass().getResourceAsStream("/diarios/fxml/" + tela + ".fxml")) {
+                assertNotNull(arquivo, "sem o arquivo " + tela + ".fxml");
+                Element raiz = fabrica.newDocumentBuilder().parse(arquivo).getDocumentElement();
+                Class<?> controller = Class.forName(raiz.getAttribute("fx:controller"));
+                Set<String> ids = new TreeSet<>();
+                NodeList elementos = raiz.getOwnerDocument().getElementsByTagName("*");
+                for (int i = 0; i < elementos.getLength(); i++) {
+                    Element elemento = (Element) elementos.item(i);
+                    if (elemento.hasAttribute("fx:id")) {
+                        ids.add(elemento.getAttribute("fx:id"));
+                    }
+                    String acao = elemento.getAttribute("onAction");
+                    if (!acao.isEmpty()) {
+                        // lanca excecao se o metodo nao existir
+                        controller.getDeclaredMethod(acao.substring(1));
+                    }
+                }
+                Set<String> campos = new TreeSet<>();
+                for (Field campo : controller.getDeclaredFields()) {
+                    if (campo.isAnnotationPresent(FXML.class)) {
+                        campos.add(campo.getName());
+                    }
+                }
+                assertEquals(ids, campos, tela);
+            }
         }
     }
 

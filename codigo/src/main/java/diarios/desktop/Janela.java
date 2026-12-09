@@ -6,15 +6,25 @@ import atlantafx.base.theme.PrimerLight;
 import atlantafx.base.theme.Styles;
 import diarios.Aplicacao;
 import diarios.analise.Rotulos;
+import diarios.desktop.controller.AjudaController;
+import diarios.desktop.controller.AtosController;
+import diarios.desktop.controller.ColetaController;
+import diarios.desktop.controller.ContratosController;
+import diarios.desktop.controller.EmpresasController;
+import diarios.desktop.controller.GraficosController;
+import diarios.desktop.controller.InicioController;
+import diarios.desktop.controller.NormasController;
 import diarios.empresas.ClienteBrasilApi;
 import diarios.empresas.ServicoEmpresas;
 import diarios.modelo.Contrato;
 import diarios.persistencia.Banco;
 import diarios.servidor.Servidor;
+import java.io.IOException;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import javafx.application.Application;
 import javafx.concurrent.Task;
+import javafx.fxml.FXMLLoader;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -60,11 +70,11 @@ public class Janela extends Application implements Navegador {
     private Banco banco;
     private Servidor servidorWeb;
 
-    private AbaContratos contratos;
-    private AbaEmpresas empresas;
-    private AbaAtos atos;
-    private AbaColeta coleta;
-    private AbaGraficos graficos;
+    private ContratosController contratos;
+    private EmpresasController empresas;
+    private AtosController atos;
+    private ColetaController coleta;
+    private GraficosController graficos;
     private Acervo acervo;
     private BarraDeFiltros filtros;
 
@@ -87,20 +97,7 @@ public class Janela extends Application implements Navegador {
         ServicoEmpresas servico = new ServicoEmpresas(banco, new ClienteBrasilApi());
         acervo = new Acervo(app, servico);
         filtros = new BarraDeFiltros(app, acervo, this::atualizarTelas);
-        graficos = new AbaGraficos(banco, acervo, this);
-        contratos = new AbaContratos(app, acervo, this);
-        empresas = new AbaEmpresas(app, servico, acervo, this);
-        atos = new AbaAtos(app, acervo);
-        coleta = new AbaColeta(app, this::reprocessarSemLer);
-
-        abas.add(new AbaResumo(app, acervo, this));
-        abas.add(contratos);
-        abas.add(empresas);
-        abas.add(atos);
-        abas.add(new AbaNormas(acervo, this));
-        abas.add(graficos);
-        abas.add(coleta);
-        abas.add(new AbaAjuda());
+        montarTelas(servico);
 
         BorderPane raiz = new BorderPane();
         raiz.setLeft(montarLateral());
@@ -129,6 +126,39 @@ public class Janela extends Application implements Navegador {
 
         irPara(abas.get(0));
         executar("Lendo os diários…", true);
+    }
+
+    /** Carrega cada tela do seu .fxml e entrega ao Controller o que ele precisa. */
+    private void montarTelas(ServicoEmpresas servico) {
+        InicioController inicio = carregar("inicio.fxml");
+        inicio.iniciar(acervo, this);
+        contratos = carregar("contratos.fxml");
+        contratos.iniciar(acervo, this);
+        empresas = carregar("empresas.fxml");
+        empresas.iniciar(servico, acervo, this);
+        atos = carregar("atos.fxml");
+        atos.iniciar(app, acervo);
+        NormasController normas = carregar("normas.fxml");
+        normas.iniciar(acervo, this);
+        graficos = carregar("graficos.fxml");
+        graficos.iniciar(banco, acervo, this);
+        coleta = carregar("coleta.fxml");
+        coleta.iniciar(app, this::reprocessarSemLer);
+        AjudaController ajuda = carregar("ajuda.fxml");
+
+        // a ordem aqui e a ordem do menu e dos atalhos Ctrl+1 a Ctrl+8
+        abas.addAll(java.util.List.of(inicio, contratos, empresas, atos, normas, graficos, coleta, ajuda));
+    }
+
+    /** O FXMLLoader le o arquivo, cria os componentes e o Controller indicado em fx:controller. */
+    private static <T> T carregar(String arquivo) {
+        FXMLLoader leitor = new FXMLLoader(Janela.class.getResource("/diarios/fxml/" + arquivo));
+        try {
+            leitor.load();
+        } catch (IOException e) {
+            throw new IllegalStateException("Não consegui montar a tela " + arquivo, e);
+        }
+        return leitor.getController();
     }
 
     private VBox montarLateral() {
@@ -228,10 +258,10 @@ public class Janela extends Application implements Navegador {
                 t.setSelected(true);
             }
         }
-        filtros.setVisible(aba != coleta && !(aba instanceof AbaAjuda));
+        filtros.setVisible(aba != coleta && !(aba instanceof AjudaController));
         tituloDaPagina.setText(aba.getTitulo());
         descricaoDaPagina.setText(aba.getDescricao());
-        if (carregado || aba instanceof AbaAjuda) {
+        if (carregado || aba instanceof AjudaController) {
             area.getChildren().setAll(aba.getConteudo());
         } else {
             area.getChildren().setAll(Estilo.vazio("Lendo os diários…", "Isso leva alguns segundos.", null));

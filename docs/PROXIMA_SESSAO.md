@@ -16,6 +16,11 @@ ficou mais rápido e leve, com filtro por estado, município e período.
 **Falta:** o grupo conferir o gabarito, medir num diário novo, testar o pacote para Windows e baixar
 um diário novo pela coleta.
 
+**Alinhamento com os slides da 2ª unidade** (08/12/2026): as oito telas estão em MVC com FXML
+(`resources/diarios/fxml/` + `desktop/controller/`). Faltam: o menu e a barra de filtros
+(`Janela`, `BarraDeFiltros`) em FXML; `BigDecimal` para dinheiro; não devolver listas internas;
+validar nos construtores do `modelo/`; declarar com `List`; usar uma fila (`ArrayDeque`) na busca.
+
 **O JavaFX é obrigatório no trabalho** (informado em 02/12/2026): a janela é a interface principal.
 O navegador é uma segunda forma de ver os mesmos dados e deve ficar com as mesmas telas.
 
@@ -27,7 +32,7 @@ O navegador é uma segunda forma de ver os mesmos dados e deve ficar com as mesm
   cd escondidinho-amor
   git checkout claude/adoring-carson-hqanl6
   ```
-- Rodar os testes (esperado: **52 testes, 0 falhas**):
+- Rodar os testes (esperado: **54 testes, 0 falhas**):
   ```
   cd codigo
   mvn test
@@ -67,8 +72,9 @@ codigo/src/main/java/diarios/
   coleta/        Coletor (Querido Diário), Fontes, Rodada, Json (Jackson)
   empresas/      Cnpj, Empresa, ClienteBrasilApi, ServicoEmpresas   <- padrão para novas fontes
   persistencia/  Banco (SQLite), ExportadorCsv
-  desktop/       Janela, Abrir, Aba e Navegador (interfaces) + AbaResumo/Graficos/Atos/Contratos/Empresas/
-                 Normas/Coleta/Ajuda, Acervo, BarraDeFiltros, Estilo, Tabelas  (estilo.css e glossario.txt)
+  desktop/       Janela, Abrir, Aba e Navegador (interfaces), Acervo, BarraDeFiltros, Estilo, Tabelas
+                 (estilo.css e glossario.txt)
+                 controller/  um Controller por tela; a tela em resources/diarios/fxml/*.fxml
   servidor/      painel no navegador (HttpServer do JDK): Servidor, Moldura, Pedido, Contexto, Html e
                  uma classe Pagina por tela (estilo.css e app.js em resources/diarios/web)
 codigo/src/test/java/diarios/   Testes, TestesEmpresas, TestesQualidade (gabarito), TestesInterface, TestesFiltros
@@ -96,7 +102,7 @@ leitura **tolerante** do JSON, cache no banco e teste contra um `HttpServer` loc
   os clientes usam `ProxySelector.getDefault()`.
 - No Windows, `curl` pode ser alias do PowerShell: use `curl.exe`.
 - O Java do pacote é montado com `jlink` e **precisa dos módulos** `java.se`, `jdk.httpserver`,
-  `jdk.unsupported`, `jdk.crypto.ec` (HTTPS), `jdk.localedata` (formato pt-BR) e `javafx.controls`.
+  `jdk.unsupported`, `jdk.crypto.ec` (HTTPS), `jdk.localedata` (formato pt-BR), `javafx.controls` e `javafx.fxml`.
 - O JavaFX avisa "Unsupported JavaFX configuration" quando roda pelo classpath: é só um aviso.
 - Se a coleta falhar com `Tunnel failed, got: 403`, é bloqueio de rede (proxy), não bug do programa.
 

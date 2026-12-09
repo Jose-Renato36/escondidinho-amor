@@ -24,8 +24,8 @@ isso. Não decore: entenda, e ensaie dizendo em voz alta.
 |---|---|---|
 | 1 | `modelo/` + `extratores/` | `Fato`, `Ato`, `Extrator` e as filhas (herança) |
 | 2 | `etapas/` | `Limpeza`, `Fragmentacao`, `Portao`, `Ingestao`, `Relatorio` |
-| 3 | `analise/` | `PainelContratos`, `GrafoNormas`, `Interpretacao` |
-| 4 | `Aplicacao` + `coleta/` + `servidor/` | o fluxo e a parte "fora da aula" |
+| 3 | `analise/` | `PainelContratos`, `EscolhaDoValor`, `GrafoNormas`, `Interpretacao`, `Visao` |
+| 4 | `Aplicacao` + `coleta/` + `empresas/` + `servidor/` | o fluxo e a parte "fora da aula" |
 | 5 (ou dividir a 4) | `desktop/` + `persistencia/` | a janela JavaFX, o banco SQLite e o CSV (Seção 3-B) |
 
 **Todos** precisam saber explicar `Aplicacao.processarPasta()`.
@@ -36,7 +36,7 @@ isso. Não decore: entenda, e ensaie dizendo em voz alta.
 
 ### `Fato.java`
 - **O que é um Fato?** Um dado achado no texto (CNPJ, data, valor) junto com a
-  posição exata onde foi achado (`inicio` e `fim`).
+  posição exata onde foi achado (`inicio` e `fim`). O tipo é um `enum` (`TipoFato`).
 - **Por que guardar a posição?** Para provar de onde saiu. O método `provar()`
   recorta o trecho original em volta. Sem posição, o programa pediria pra
   acreditar nele.
@@ -82,6 +82,8 @@ isso. Não decore: entenda, e ensaie dizendo em voz alta.
 - **Qual o problema principal?** O sumário parece uma lista de atos.
 - **Como resolve?** `temCorpo`: o título só vira ato se houver texto de verdade
   depois. **Na dúvida, não corta.**
+- **E uma linha que começa com "Decreto" no meio de uma frase?** `ehContinuacaoDeFrase`:
+  se termina em vírgula, ou a linha anterior parou numa preposição, não é título.
 - **Por que `LEI COMPLEMENTAR` vem antes de `LEI` na lista?** Porque a busca
   para no primeiro que casa; se `LEI` viesse antes, `LEI COMPLEMENTAR` seria
   lida como `LEI`.
@@ -101,10 +103,11 @@ isso. Não decore: entenda, e ensaie dizendo em voz alta.
   e devolve lista vazia; o programa não cai.
 
 ### `PainelContratos.java`
-- **Como calcula o ranking?** Agrupa por CNPJ (`indexOf` num `ArrayList`) e
-  ordena por **seleção**: acha o maior, marca como usado, repete.
-- **Qual a complexidade?** O(n²). Com dezenas de fornecedores é instantâneo.
-  Com milhares, valeria outra estrutura (`HashMap`, ainda não dada).
+- **Como calcula o ranking?** Para cada contratação, procura o fornecedor com aquele CNPJ
+  num `ArrayList` (`buscar`) e soma; depois ordena com `sort`, do maior total para o menor.
+- **Quanto custa?** A procura é um laço dentro de outro, O(n²) no pior caso; a ordenação é
+  O(n log n). Com dezenas de fornecedores é instantâneo; com milhares, um `HashMap` por CNPJ
+  resolveria a procura.
 - **Por que agrupar por CNPJ e não por nome?** O nome vem escrito de várias
   formas; o CNPJ não.
 - **O que são os papéis (NOTIFICANTE, CONTRATADA)?** Descobrem se o CNPJ é
@@ -117,13 +120,16 @@ isso. Não decore: entenda, e ensaie dizendo em voz alta.
   diário de BH e quase todas são cláusula de contrato.
 - **Qual a ordem das regras?** (1) verbo depois da citação, (2) fundamento
   legal, (3) verbo antes. Na dúvida, a relação mais fraca (`CITA`).
+- **Como evita relação repetida?** Um `HashSet` guarda as já vistas, usando o
+  `equals` e o `hashCode` de `Relacao`.
 
 ### `Coletor.java`
-- **Como baixa?** `HttpClient` faz um GET na API do Querido Diário; o JSON é
-  lido à mão por `Json.java` com `indexOf` e `substring`.
+- **Como baixa?** `HttpClient` faz um GET na API do Querido Diário, com 1,5 s entre
+  pedidos; `Json.java` lê a resposta usando a biblioteca Jackson.
 - **E se a API falhar?** Tenta de novo com espera crescente (5s, 15s, 45s) e,
   depois de 3 fontes seguidas com falha, a rodada para.
-- **Por que `Json.java` à mão?** Não usar biblioteca externa.
+- **Por que existe `Json.java`, se há o Jackson?** Para o resto do `Coletor` pedir só
+  "a lista" e "o campo"; trocar de biblioteca mexeria numa classe só.
 
 ---
 
@@ -132,7 +138,22 @@ isso. Não decore: entenda, e ensaie dizendo em voz alta.
 ### `Aba` (interface) e as oito telas
 - **O que é `Aba`?** Uma interface: `getTitulo()`, `getDescricao()`, `getConteudo()`, `atualizar()` e
   `focarBusca()`, este com um corpo padrão (`default`) para as telas sem busca.
-  Cada tela (`AbaResumo`, `AbaContratos`, `AbaAtos`...) a implementa.
+  Cada tela (`InicioController`, `ContratosController`, `AtosController`...) a implementa.
+- **Onde está o MVC?** Nas oito telas. Exemplo, Contratos: o **Model** é `modelo/Contrato`, a **View** é
+  `resources/diarios/fxml/contratos.fxml` e o **Controller** é `desktop/controller/ContratosController`.
+- **Tudo está no FXML?** O que é fixo, sim. O que depende dos dados (barras, cartões de aviso, links,
+  linhas do glossário) o Controller cria. O menu lateral e a barra de filtros ainda são montados em
+  Java (`Janela` e `BarraDeFiltros`).
+- **O que faz o `FXMLLoader`?** Lê o `.fxml`, cria os componentes, cria o Controller indicado em
+  `fx:controller`, preenche os campos `@FXML` que têm o mesmo nome do `fx:id` e chama `initialize()`.
+  Veja `Janela.carregar`.
+- **Para que serve o `iniciar(...)` do Controller?** O `FXMLLoader` cria o Controller sem argumentos;
+  os dados e a navegação são entregues depois, com `getController()`.
+- **Onde há binding?** O total de Contratos acompanha a lista filtrada; o botão "Abrir a publicação"
+  desliga sozinho sem linha escolhida; e o que está escondido não ocupa espaço (`managed` ligado a
+  `visible`).
+- **O que acontece se um `fx:id` for renomeado só de um lado?** O campo fica `null` e a tela quebra ao
+  abrir. Um teste (`fxmlCombinaComOController`) compara os dois sem precisar abrir a janela.
 - **O que é `Navegador`?** Outra interface, implementada pela `Janela`. A tela pede "abra este
   contrato" sem conhecer as outras telas.
 - **Para que servem `Rotulos` e `Prova`?** `Rotulos` traduz o valor interno ("DUVIDOSO",
@@ -152,7 +173,7 @@ isso. Não decore: entenda, e ensaie dizendo em voz alta.
 - **Onde está o polimorfismo?** `Janela` guarda um `ArrayList<Aba>` e, quando os
   dados mudam, chama `atualizar()` em cada uma sem saber qual é qual.
 - **Por que não duplicar a lógica?** As abas só *mostram*; quem lê e analisa é a
-  mesma `Aplicacao` do painel web.
+  mesma `Aplicacao` usada pelo painel no navegador.
 
 ### Painel no navegador (`servidor/`)
 - **Onde está o polimorfismo?** `Servidor` guarda um `ArrayList<Pagina>`; para cada pedido acha a
@@ -169,8 +190,10 @@ isso. Não decore: entenda, e ensaie dizendo em voz alta.
 - **Como a tela não trava durante o processamento?** `executar()` roda o trabalho
   numa `Task` (outra thread) e só no `setOnSucceeded` mexe nas abas, de volta na
   thread da interface. Mexer em tela fora dessa thread dá erro.
-- **Como a aba Coleta sabe que a coleta acabou?** Um `Timeline` pergunta a cada
-  500 ms se `app.isOcupado()`. Quando passa de ocupado para livre, avisa a `Janela`.
+- **Como a tela Buscar diários sabe que a busca acabou?** Enquanto há busca, um `Timeline`
+  pergunta a cada 500 ms se `app.isOcupado()`. Quando fica livre, avisa a `Janela` e para.
+- **Como a janela se ajusta a uma tela pequena?** `TamanhoDaJanela` calcula pela área útil
+  da tela; se não couber 1280×800, abre maximizada e com menos folgas.
 - **Por que existe a classe `Abrir`, separada?** O Java recusa iniciar direto uma
   classe que estende `Application` se o JavaFX não estiver no module-path. `Abrir`
   não estende nada e chama `Application.launch`.
@@ -184,8 +207,9 @@ isso. Não decore: entenda, e ensaie dizendo em voz alta.
   soma por município dentro do banco. Em Java seria um laço com acumulador.
 - **Como sabe que o banco soma certo?** Há teste que compara a soma do SQL com
   `PainelContratos.total()` e o maior fornecedor do SQL com o de `ranking()`.
-- **Por que a busca escapa `%` e `_`?** No `LIKE` eles são curingas; sem escapar,
-  quem buscasse `%` casaria com tudo.
+- **Por que `buscarAtos` escapa `%` e `_`?** No `LIKE` eles são curingas; sem escapar,
+  quem buscasse `%` casaria com tudo. (Hoje só os testes usam esse método: a busca das telas
+  é feita em Java, para ignorar acentos.)
 - **O que é `try (Banco b = ...)`?** *try-with-resources*: fecha a conexão sozinho,
   pelo `AutoCloseable`, mesmo se der erro.
 
@@ -200,8 +224,8 @@ isso. Não decore: entenda, e ensaie dizendo em voz alta.
 - **Por que o cliente recebe a URL no construtor?** Para o teste apontar para um servidor local
   (`HttpServer` do JDK) em vez da internet. Ninguém precisa de rede para rodar os testes.
 - **O que acontece se a BrasilAPI cair?** `ColetaException` com o motivo; a janela mostra e continua.
-- **Por que `Empresa.deJson` é "tolerante"?** Campo que não veio vira vazio. O formato real só se
-  confirma na primeira consulta de verdade; o teste usa um JSON de exemplo escrito à mão.
+- **Por que `Empresa.deJson` é "tolerante"?** Campo que não veio vira vazio. Os nomes dos campos
+  foram conferidos com uma resposta real (`docs/amostras/`); o teste usa um JSON escrito à mão.
 
 ### `SinaisDaEmpresa`
 - **Isso é uma acusação?** Não. Cada sinal traz o que ele **não prova** (empresa nova pode ganhar contrato
@@ -230,8 +254,13 @@ pode atacar. **Saiba onde estão e tenha a resposta honesta pronta.**
 | `() ->` (lambda) | `new Thread(() -> {...})` | "É um jeito curto de passar um bloco de código. Equivale a uma classe que implementa `Runnable`." |
 | `this::atender` | `Servidor.iniciar` | "Referência a um método: diz ao servidor qual método chamar em cada endereço." |
 | `HttpServer` | `Servidor` | "Vem no JDK; recebe pedido do navegador e devolve a página." |
+| `Pattern` (expressão regular) | `EscolhaDoValor`, `PainelContratos` | "Descreve um formato de texto, como a linha 'Cidade, dia de mês de ano'. Usamos onde `indexOf` ficaria longo demais." |
+| `HashMap`, `HashSet` | `Ingestao`, `GrafoNormas`, `Fragmentacao` | "Acham um item pela chave sem percorrer a lista toda." |
+| `Comparator` | `PaginaContratos.listar` | "Diz como comparar dois itens, para ordenar por valor, nome ou data." |
+| `switch` com `->` | `Rotulos` | "Devolve um valor para cada caso; com `enum`, o compilador exige todos os casos." |
+| método `default` em interface | `Aba.focarBusca`, `Pagina.usaFiltro` | "Um corpo padrão: só quem precisa de outro comportamento sobrescreve." |
 | `Locale.ROOT` | `Contrato.formatarReal` | "No Windows em português o `String.format` usa vírgula; foi um erro real que só aparecia lá." |
-| Maven (`pom.xml`) | raiz | "Formato que o IntelliJ entende. Declara duas dependências: JavaFX e SQLite JDBC; o Maven baixa as duas." |
+| Maven (`pom.xml`) | `codigo/` | "Descreve o projeto e baixa as bibliotecas: JavaFX (controles e FXML), AtlantaFX, SQLite JDBC e Jackson, mais o JUnit para os testes." |
 | JUnit 5 | `src/test/.../Testes.java` | "Biblioteca padrão de testes em Java. `@Test` marca o método, `assertEquals` compara o esperado com o obtido, e o `mvn test` roda tudo. O GitHub Actions roda isso a cada push." |
 | Jackson | `coleta/Json`, `empresas/Empresa` | "Biblioteca que lê JSON. Antes tínhamos um leitor feito à mão (109 linhas); agora são 40, e o Jackson já trata acento escapado, `null` e aninhamento." |
 | `HttpClient` + cache | `empresas/` | "Consulta a BrasilAPI; a resposta fica no banco, então a segunda vez não usa rede." |
@@ -241,9 +270,9 @@ pode atacar. **Saiba onde estão e tenha a resposta honesta pronta.**
 | `Task` do JavaFX | `Janela.executar` | "A interface só pode ser mexida pela thread dela. O trabalho pesado roda numa `Task` e, quando termina, a tela é atualizada de volta na thread certa." |
 
 **Se ele perguntar "por que usou isso se não foi dado?"** a resposta é:
-*"Sem `HttpClient` não haveria como buscar o dado real, e sem `HttpServer` não
-haveria o painel. O núcleo usa só o que já vem no JDK. A janela desktop e o banco
-foram pedidos pelo professor e usam duas bibliotecas: JavaFX e SQLite JDBC."*
+*"Sem `HttpClient` não haveria como buscar o dado real, e sem `HttpServer` não haveria o painel
+no navegador. A janela JavaFX e o banco foram pedidos pelo professor. São quatro bibliotecas:
+JavaFX, AtlantaFX para os temas, SQLite JDBC para o banco e Jackson para ler JSON."*
 
 ---
 
@@ -252,13 +281,19 @@ foram pedidos pelo professor e usam duas bibliotecas: JavaFX e SQLite JDBC."*
 Muito professor pede isso. **Treinem os três até fazer sem olhar.**
 
 ### Exercício A — achar um tipo novo de dado (CEP)
-1. Em `Fato.java`, acrescente `public static final String CEP = "CEP";`
+1. Em `modelo/TipoFato.java`, acrescente `CEP` à lista do `enum`.
 2. Crie `extratores/ExtratorCep.java`:
 ```java
+package diarios.extratores;
+
+import diarios.modelo.Fato;
+import diarios.modelo.TipoFato;
+import java.util.ArrayList;
+
 public class ExtratorCep extends Extrator {
     private static final String MOLDE = "99999-999";
 
-    public ExtratorCep() { super(Fato.CEP); }
+    public ExtratorCep() { super(TipoFato.CEP); }
 
     @Override
     public ArrayList<Fato> extrair(String texto) {
@@ -274,46 +309,55 @@ public class ExtratorCep extends Extrator {
     }
 }
 ```
-3. Em `Extracao.java`, no construtor: `extratores.add(new ExtratorCep());`
+3. Em `etapas/Extracao.java`: o `import diarios.extratores.ExtratorCep;` e, no construtor,
+   `extratores.add(new ExtratorCep());`
+4. Em `analise/Rotulos.java`, no método `tipoDeFato`: `case CEP -> "CEPs";`
 
-**Testado:** no diário de BH acha 4 CEPs reais (ex.: `03333-050`), e os testes
-continuam passando.
+**Sem o passo 4 não compila**, e vale mostrar: o `switch` sobre um `enum` exige todos os casos, então
+o compilador aponta o lugar esquecido.
 
-**O que isso prova:** polimorfismo. Só acrescentou uma classe e uma linha;
-nada mais mudou. (Cuidado: o molde pode pegar pedaço de outro número; se ele
-notar, diga que é uma limitação e que o passo seguinte seria checar o que vem
-antes e depois.)
+**Testado:** os testes continuam passando. No diário de BH o extrator acha 4 ocorrências (por
+exemplo `03333-050`), e uma delas (`98427-436`) é um pedaço de telefone.
+
+**O que isso prova:** herança e polimorfismo; o laço de `Extracao` não mudou. **A limitação:** o
+molde pega pedaço de outro número; o passo seguinte seria conferir o que vem antes e depois, como
+`ExtratorCnpj` já faz.
 
 ### Exercício B — deixar o portão mais rígido
-Em `Portao.java`, mude `FATOS_MINIMOS = 2` para `3`. **Resultado medido:**
-o diário de BH passa de **67 aceitos / 24 duvidosos** para **60 aceitos / 31
-duvidosos**. Mostre no painel ("Reler a pasta", depois de recompilar). *Por que isso é bom de mostrar:*
-comprova que o limite é um parâmetro, e que o número de "duvidosos" responde
-a ele.
+Em `etapas/Portao.java`, mude `FATOS_MINIMOS = 2` para `3`. **Resultado medido:** o diário de BH passa
+de **67 aceitos / 24 duvidosos** para **60 aceitos / 31 duvidosos**. Feche o programa, rode de novo
+e mostre na tela **Gráficos**, em "Quanto da leitura é confiável": os atos a conferir sobem de 25
+para 33. *Por que isso é bom de mostrar:* comprova que o limite é um parâmetro.
 
 ### Exercício C — reconhecer outro tipo de ato
-Em `Fragmentacao.java`, acrescente `"CONVENIO"` à lista `ESPECIES`. Atenção à
-ordem: nomes mais longos antes dos curtos.
+Em `etapas/Fragmentacao.java`, acrescente `"CONVENIO"` à lista `ESPECIES`. Atenção à ordem: nomes
+mais longos antes dos curtos.
+
+**Resultado medido:** nestes diários nada muda, porque nenhum ato tem título começando por
+"Convênio". Avise antes de rodar. Se a palavra acrescentada aparecer nos diários (por exemplo
+`"PREGAO"`), os atos são cortados em outros pontos e há **teste que falha de propósito**: o resultado
+mudou e precisa ser conferido de novo.
 
 ### Exercício D — uma consulta nova no banco
 Em `Banco.java`, acrescente `contratosPorPapel()` copiando `atosPorDecisao()` e
 trocando o SQL por `SELECT papel, COUNT(*) FROM contratos GROUP BY papel`. Depois
-diga onde ligaria o resultado em `AbaGraficos` (um novo gráfico no `atualizar()`).
+diga onde ligaria o resultado em `graficos.fxml` (um novo cartão) e em `GraficosController.atualizar()`.
 **O que isso prova:** que dá para criar uma consulta nova sem mexer na análise.
 
 ---
 
 ## 6. Perguntas gerais que costumam aparecer
 
-- **Por que `ArrayList` e não `HashMap`?** `HashMap` não foi dado. Com dezenas
-  ou centenas de itens a diferença de tempo não aparece.
+- **Quando usam `ArrayList` e quando `HashMap`?** `ArrayList` para guardar em ordem e
+  percorrer, que é o caso comum. `HashMap` ou `HashSet` onde se procura muito por uma chave:
+  diários já lidos, relações já vistas, atos por identidade.
 - **Por que o banco, se o texto já bastava?** O texto continua sendo a fonte
   da verdade (qualquer pessoa abre e confere). O banco guarda uma cópia do
   resultado para consultar com SQL (soma por município, ranking) sem
   reprocessar tudo, e é o que alimenta os gráficos.
 - **O que acontece se o diário vier vazio?** `Limpeza` lança
   `DiarioIlegivelException`, o diário é recusado com motivo e o programa segue.
-- **Como você sabe que o programa acerta?** 52 testes JUnit 5 sobre diários reais; um deles
+- **Como você sabe que o programa acerta?** 54 testes JUnit 5 sobre diários reais; um deles
   compara as contratações com um gabarito anotado à mão (precisão, revocação e valor 24/24, medidos nos
   mesmos diários usados para corrigir as regras; em diário novo esperamos erros). E a página do ato mostra cada
   fato com o trecho original.
@@ -322,7 +366,8 @@ diga onde ligaria o resultado em `AbaGraficos` (um novo gráfico no `atualizar()
   "ato" pode juntar várias publicações quando o título da seguinte não é reconhecido.
 - **Quais são as limitações?** Só foi validado com diários de texto; PDF
   escaneado não é lido (precisaria de OCR); alguns nomes de empresa não são
-  identificados; 31% dos atos ficam em dúvida, e isso aparece no painel.
+  identificados; contrato sem CNPJ no texto não entra no total; 20% dos atos ficam
+  marcados como "Conferir", e isso aparece na tela.
 - **Por que um projeto de diários oficiais?** Dado público, real e bagunçado,
   que exige decisões de programação, não só ler arquivo.
 
@@ -336,10 +381,13 @@ diga onde ligaria o resultado em `AbaGraficos` (um novo gráfico no `atualizar()
 4. O que a `Limpeza` faz e quando lança exceção?
 5. Por que o `Portao` tem três saídas?
 6. Como o `Fragmentacao` evita contar o sumário como atos?
-7. Por que `ranking()` é O(n²) e por que isso não é problema aqui?
+7. Como o `ranking()` soma por CNPJ, quanto isso custa e por que não é problema aqui?
 8. Faça o Exercício A sem olhar.
 9. Explique o que `synchronized` faz e onde aparece.
 10. O que acontece se a API estiver fora do ar?
+
+Para a janela e o banco:
+
 11. Por que a janela usa `Task` e não faz o trabalho direto no clique do botão?
 12. Por que `salvar` do banco usa transação?
 13. Como o dígito verificador do CNPJ é calculado? Mostre em `Cnpj.digito`.

@@ -3,7 +3,7 @@ package diarios.desktop;
 import diarios.modelo.Contrato;
 
 /** Os caminhos entre telas: clicar num numero leva ate o que ele conta. */
-interface Navegador {
+public interface Navegador {
 
     /** @param selecionado a contratacao a destacar, ou null para so abrir a lista */
     void abrirContratos(Contrato selecionado);

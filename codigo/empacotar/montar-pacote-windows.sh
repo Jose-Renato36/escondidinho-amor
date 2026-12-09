@@ -29,7 +29,7 @@ rm -rf "$PACOTE"
 mkdir -p "$PACOTE/_sistema/lib"
 jlink \
   --module-path "$(echo "$TRABALHO"/jdk-win/*/jmods):$(echo "$TRABALHO"/jfx-win/*)" \
-  --add-modules java.se,jdk.httpserver,jdk.unsupported,jdk.crypto.ec,jdk.localedata,jdk.charsets,javafx.controls \
+  --add-modules java.se,jdk.httpserver,jdk.unsupported,jdk.crypto.ec,jdk.localedata,jdk.charsets,javafx.controls,javafx.fxml \
   --strip-debug --no-man-pages --no-header-files \
   --output "$PACOTE/_sistema/java"
 

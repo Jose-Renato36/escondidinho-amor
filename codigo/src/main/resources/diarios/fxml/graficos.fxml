@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Tela Graficos: tres cartoes; as barras entram pelo GraficosController. -->
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane fx:id="raiz" fitToWidth="true"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="diarios.desktop.controller.GraficosController">
+    <VBox spacing="16" maxWidth="1100">
+        <padding><Insets top="20" right="24" bottom="24" left="24"/></padding>
+
+        <!-- sem dados, ou o banco falhou -->
+        <VBox fx:id="semDados" spacing="8" alignment="CENTER">
+            <padding><Insets top="24" right="24" bottom="24" left="24"/></padding>
+            <Label fx:id="tituloSemDados" wrapText="true" styleClass="label, cartao-titulo"/>
+            <Label fx:id="textoSemDados" wrapText="true" maxWidth="360" minHeight="-Infinity"
+                   alignment="CENTER" textAlignment="CENTER" styleClass="label, sub"/>
+            <Button fx:id="botaoBuscar" text="Buscar diários" onAction="#buscarDiarios" minWidth="-Infinity"
+                    styleClass="button, accent"/>
+        </VBox>
+
+        <VBox fx:id="graficos" spacing="16">
+            <VBox spacing="4" styleClass="cartao">
+                <Label text="Valor contratado por município" wrapText="true" styleClass="label, cartao-titulo"/>
+                <Label text="Soma das contratações encontradas." wrapText="true" minHeight="-Infinity"
+                       styleClass="label, sub"/>
+                <VBox fx:id="barrasDeMunicipio" spacing="4"/>
+            </VBox>
+
+            <VBox spacing="4" styleClass="cartao">
+                <Label text="Empresas com maior valor" wrapText="true" styleClass="label, cartao-titulo"/>
+                <Label text="Somado por CNPJ. Clique para ver a empresa." wrapText="true" minHeight="-Infinity"
+                       styleClass="label, sub"/>
+                <VBox fx:id="barrasDeEmpresa" spacing="4"/>
+            </VBox>
+
+            <VBox spacing="4" styleClass="cartao">
+                <Label text="Quanto da leitura é confiável" wrapText="true" styleClass="label, cartao-titulo"/>
+                <Label wrapText="true" minHeight="-Infinity" styleClass="label, sub"
+                       text="Atos marcados como &quot;Conferir&quot; têm poucos dados: leia o original antes de usar."/>
+                <GridPane fx:id="faixa" hgap="2"/>
+                <GridPane fx:id="legenda" hgap="20"/>
+            </VBox>
+        </VBox>
+    </VBox>
+</ScrollPane>

@@ -1,26 +1,29 @@
 # Diários Oficiais municipais — coleta, leitura e análise
 
-O núcleo (coleta, leitura e análise) usa só o JDK 17+. Bibliotecas, todas baixadas pelo Maven:
-
-| biblioteca | para quê |
-|---|---|
-| **JavaFX** | a janela desktop |
-| **AtlantaFX** | temas claro/escuro da janela |
-| **SQLite JDBC** | banco de dados embutido (um arquivo `.db`) |
-| **Jackson** | ler o JSON das APIs |
-| **JUnit 5** | testes (só no teste) |
-
-O programa sobe um **painel no navegador**, coleta diários oficiais de
-municípios brasileiros, separa cada diário em atos individuais, lê o que cada
-ato faz e produz informação que **não está escrita em nenhum dos documentos**:
+Programa em Java que baixa diários oficiais de municípios brasileiros, separa cada diário em atos,
+lê o que cada ato faz e produz informação que **não está escrita em nenhum dos documentos**:
 
 1. quanto cada município contratou, com quem, e quais fornecedores se repetem;
 2. um grafo de quais normas foram alteradas, revogadas ou prorrogadas;
 3. uma leitura, em português, do que cada ato faz;
 4. um relatório do que o programa **não conseguiu ler**, e por quê.
 
-Tudo é **determinístico**: a mesma pasta de diários produz sempre os mesmos
-números e as mesmas frases. Nenhuma interpretação usa IA.
+A interface principal é uma **janela JavaFX**. Há também um **painel no navegador** com as mesmas
+telas.
+
+Tudo é **determinístico**: a mesma pasta de diários produz sempre os mesmos números e as mesmas
+frases. Nenhuma interpretação usa IA.
+
+Precisa de Java 17 ou mais novo e do Maven, que baixa as bibliotecas:
+
+| biblioteca | para quê |
+|---|---|
+| **JavaFX** | a janela desktop |
+| **JavaFX FXML** | telas descritas em arquivos `.fxml` |
+| **AtlantaFX** | temas claro e escuro da janela |
+| **SQLite JDBC** | banco de dados embutido (um arquivo `.db`) |
+| **Jackson** | ler o JSON das APIs |
+| **JUnit 5** | testes (só no teste) |
 
 ---
 
@@ -34,57 +37,48 @@ números e as mesmas frases. Nenhuma interpretação usa IA.
 
 ### No IntelliJ (recomendado)
 
-1. **File → Open** e escolha a pasta **`projeto-diarios`** (a que tem o `pom.xml`).
-2. Se perguntar, escolha **"Open as Project"** / **"Trust Project"**. O IntelliJ
-   reconhece o Maven e configura tudo sozinho (espere a barra de progresso
-   embaixo terminar).
-3. Se aparecer *"Project JDK is not defined"*, clique em **Setup SDK** e escolha
-   um JDK 17 ou mais novo.
+1. **File → Open** e escolha a pasta **`codigo`** (a que tem o `pom.xml`).
+2. Se perguntar, escolha **"Open as Project"** / **"Trust Project"**. O IntelliJ reconhece o Maven
+   e configura tudo sozinho (espere a barra de progresso embaixo terminar).
+3. Se aparecer *"Project JDK is not defined"*, clique em **Setup SDK** e escolha um JDK 17 ou mais
+   novo.
 4. Abra `src/main/java/diarios/desktop/Abrir.java`, clique na setinha ▶ verde ao lado de
    `public static void main` e escolha **Run**. Abre a **janela JavaFX**, que é a interface do
    trabalho.
+
+O programa lê a pasta `dados/` a partir da pasta em que foi iniciado. Em cada configuração de
+execução (**Run → Edit Configurations**), ponha em **Working directory** a **raiz do repositório**,
+a pasta acima de `codigo`. Se a tela abrir sem nenhum diário, é isso.
 
 Para a versão no navegador, que é uma segunda forma de ver os mesmos dados: botão **Abrir no
 navegador** na janela, ou rode `diarios.servidor.Servidor` (abre `http://localhost:8080` e começa
 a coletar 1 dia para trás em segundo plano).
 
-Para rodar os testes: `mvn test`, ou abra `src/test/java/diarios/Testes.java` e aperte ▶
-(são testes **JUnit 5**: 52, sobre os diários reais, mais servidores HTTP locais). Para o menu de terminal: `src/main/java/diarios/Principal.java`.
+Para rodar os testes, use o painel do Maven (**Lifecycle → test**): são **54 testes JUnit 5**, sobre
+os diários reais, mais servidores HTTP locais. O menu de terminal é
+`src/main/java/diarios/Principal.java`.
 
-> Se o IntelliJ marcar o código todo em vermelho, clique com o botão direito
-> no `pom.xml` → **Maven → Reload Project**.
+> Se o IntelliJ marcar o código todo em vermelho, clique com o botão direito no `pom.xml` →
+> **Maven → Reload Project**.
 
-### Pelo cmd (sem IntelliJ)
+### Pelo terminal, com o Maven
 
-Precisa só do JDK 17+ (`javac -version` para conferir).
-
-```
-rodar.bat      abre o painel
-testar.bat     roda os testes (no Maven: mvn test)
-```
-
-### Pelo Maven (se tiver instalado)
+Na **raiz do repositório**:
 
 ```
-mvn -f codigo/pom.xml test                   roda os testes
-mvn -f codigo/pom.xml compile exec:java      abre o painel
+mvn -f codigo/pom.xml test                        roda os testes
+mvn -f codigo/pom.xml compile javafx:run          abre a janela
+mvn -f codigo/pom.xml compile exec:java           abre o painel no navegador
 ```
 
-Rode na **raiz do repositório**: o programa lê `dados/` a partir da pasta atual.
+Opções do painel (em `-Dexec.args="..."`): `--sem-coleta`, `--sem-navegador`, `--porta=9090`.
 
-```
-```
+### Pacote para Windows, sem instalar nada
 
-Opções da linha de comando: `--sem-coleta`, `--sem-navegador`, `--porta=9090`.
+`empacotar/montar-pacote-windows.sh` (ou o workflow *empacotar* no GitHub) monta um zip com o Java
+dentro: dois cliques em `ABRIR_JANELA.bat`. **O pacote ainda não foi testado num Windows.**
 
 ### A janela desktop (JavaFX)
-
-```
-mvn javafx:run          abre a janela
-```
-
-No IntelliJ: rode `diarios.desktop.Abrir` (a classe com `main`). No pacote portátil
-para Windows: dois cliques em `ABRIR_JANELA.bat`.
 
 | tela | o que se faz |
 |---|---|
@@ -146,13 +140,13 @@ antes de pôr na página.
 
 ### Status de uma fonte
 
-| status | significa |
-|---|---|
-| `COM_DADO` | baixou diário com texto, ou já tinha na pasta |
-| `SEM_EDICAO` | a API respondeu, mas não houve edição no período |
-| `SO_PDF` | houve edição, mas só em PDF escaneado — sem texto |
-| `FALHOU` | a rede ou a API não respondeu (o motivo aparece ao passar o mouse) |
-| `NUNCA_TENTADA` | ainda não foi coletada |
+| na tela | no arquivo | significa |
+|---|---|---|
+| Com diários | `COM_DADO` | baixou diário com texto, ou já tinha na pasta |
+| Sem edição no período | `SEM_EDICAO` | a API respondeu, mas não houve edição |
+| Só PDF escaneado | `SO_PDF` | houve edição, mas sem texto |
+| Falhou | `FALHOU` | a rede ou a API não respondeu (o motivo fica na coluna Observação) |
+| Ainda não buscado | `NUNCA_TENTADA` | nunca foi coletado |
 
 O estado das fontes (ligada/desligada, último status) fica em
 `dados/estado/fontes.txt`, e o histórico em `dados/estado/rodadas.txt` — os dois são
@@ -168,14 +162,13 @@ API pública e gratuita.
 
 A lista começa com as **27 capitais**, com 5 ligadas (Belo Horizonte, Recife,
 Fortaleza, Curitiba, Aracaju). Nem todo município tem diário com texto no
-Querido Diário — por isso existe o botão **Descobrir municípios com publicação
-recente**: em vez de adivinhar quais fontes têm conteúdo, o programa pergunta à
+Querido Diário — por isso existe o botão **Procurar mais municípios**: em vez de adivinhar quais fontes têm conteúdo, o programa pergunta à
 API quem publicou texto nos últimos dias e acrescenta esses municípios à lista
 (desligados; você liga os que quiser).
 
 Cuidados que estão no código:
 
-- **1 segundo entre requisições** — o servidor é público e gratuito;
+- **1,5 segundo entre requisições** — o servidor é público e gratuito;
 - **User-Agent identificando o trabalho**, em vez de fingir ser navegador;
 - **diário que já está na pasta não é baixado de novo**;
 - **falha de uma fonte não derruba a rodada**: ela fica marcada `FALHOU` com o
@@ -242,28 +235,29 @@ o Excel em português espera. Campos com `;` ou aspas são protegidos.
 
 ---
 
-## Duas peças que não foram dadas em aula
+## O que vai além do que foi dado em aula
 
-O professor ensinou até a Aula 05. Duas peças do JDK foram usadas além disso,
-porque sem elas o programa não teria como buscar o dado real nem mostrar o
-painel:
+O professor ensinou até a Aula 05. Isto foi usado além disso; cada item tem uma resposta pronta no
+[PREPARO_ARGUICAO.md](PREPARO_ARGUICAO.md):
 
-| peça | para quê | por que ela |
-|---|---|---|
-| `java.net.http.HttpClient` | baixar os diários da API | vem no JDK; nenhuma biblioteca externa |
-| `com.sun.net.httpserver.HttpServer` | servir o painel em `localhost` | vem no JDK; evita Spring, Tomcat, Maven |
+| peça | para quê |
+|---|---|
+| `HttpClient` (JDK) | baixar os diários e consultar a Receita |
+| `HttpServer` (JDK) | servir o painel em `localhost` |
+| JavaFX e AtlantaFX | a janela |
+| JDBC com SQLite | o banco usado pelos gráficos e pelo cache de empresas |
+| Jackson | ler JSON |
+| `Thread`, `Task`, `synchronized` | trabalhar sem travar a tela |
+| expressões regulares (`Pattern`) | escolher o valor e o nome de cada contratação |
+| `HashMap`, `HashSet` | achar sem percorrer a lista inteira |
+| lambdas e `Comparator` | ordenar e reagir a cliques |
 
-O resto — ler o JSON da API, ler os formulários do painel, montar o HTML — é
-feito à mão com `indexOf`, `substring`, `split` e `StringBuilder`, que são as
-Aulas 03 e 04. O painel **não tem JavaScript**: cada botão é um formulário HTML
-comum; o Java recebe o clique, faz a ação e devolve a página de novo.
-
-A coleta roda numa `Thread` separada só para a página não ficar travada
-enquanto baixa.
+O HTML do painel é montado à mão com `StringBuilder`; o único JavaScript (`app.js`) aplica o filtro
+ao escolher numa lista e guarda o modo claro ou escuro.
 
 ---
 
-## Arquitetura: um cérebro, duas portas
+## Arquitetura: um cérebro, três portas
 
 ```
                  ┌──────────────────────────┐
@@ -303,7 +297,7 @@ sempre os mesmos nos três.
 ## Sobre os dados pessoais
 
 Diários oficiais publicam **CPF completo** de servidores nomeados, exonerados,
-licenciados. O painel mostra esses CPFs mascarados (`***.***.***-20`). A máscara
+licenciados. O programa mostra esses CPFs mascarados (`***.***.***-20`). A máscara
 troca caractere por caractere, então o texto mantém o mesmo tamanho e as
 posições dos fatos continuam apontando para o lugar certo.
 
@@ -311,15 +305,15 @@ posições dos fatos continuam apontando para o lugar certo.
 
 ## O que o programa produz
 
-Sobre os dois diários do corpus que vem junto:
+Sobre os diários que vêm junto (aqui, o recusado e o de Belo Horizonte):
 
 ```
 aracaju_2026-03-11.txt          RECUSADO
    motivo: PDF sem texto extraível (provavelmente escaneado)
-   evidência: 1 linha de corpo em 1.715 linhas
+   evidência: 1 linha de corpo em 1.717 linhas
 
 belo-horizonte_2026-03-25.txt   PROCESSADO
-   limpeza      : 16.338 linhas → 5.478 removidas como lixo
+   limpeza      : 16.342 linhas → 5.478 removidas como lixo
    fragmentação : 221 títulos candidatos → 130 descartados → 91 atos
    portão       : ACEITO 67 · DUVIDOSO 24 · REJEITADO 0
    contratações : 19, somando R$ 2.964.127,60
@@ -340,14 +334,15 @@ Notificação, intimação ou multa envolvendo 17 CNPJ(s); não conta como contr
 
 ## As decisões de projeto
 
-Esta seção é a documentação do **porquê**. O código não tem comentários: as
-razões estão aqui, onde dá para ler de uma vez.
+Esta seção é a documentação do **porquê**. O código tem poucos comentários: as
+razões maiores estão aqui, onde dá para ler de uma vez.
 
 ### 1. O texto bruto nunca é alterado
 
-`Diario` guarda `textoBruto` e `textoLimpo` lado a lado. Se a limpeza ou a
-fragmentação tiverem defeito, conserta-se o código e roda de novo. Alterar o
-original é a única perda que nenhum conserto futuro alcança.
+`Diario` guarda o texto limpo e consegue reler o bruto do arquivo (`getTextoBruto()`),
+que sai da memória depois do processamento. Se a limpeza ou a fragmentação tiverem
+defeito, conserta-se o código e roda de novo. Alterar o original é a única perda que
+nenhum conserto futuro alcança.
 
 ### 2. Recusar é melhor que fingir que leu
 
@@ -361,7 +356,7 @@ o motivo **e a evidência numérica** que sustenta a recusa.
 ### 3. Descartar, nunca remontar
 
 A marca d'água vertical do PDF ("Documento assinado digitalmente") sai picotada,
-uma ou duas letras por linha, no meio do texto — **5.478 das 16.338 linhas** do
+uma ou duas letras por linha, no meio do texto — **5.478 das 16.342 linhas** do
 diário de BH.
 
 A tentação é colar os fragmentos de volta em palavras. Foi testado e **piora**:
@@ -394,7 +389,7 @@ número no relatório.
 
 Não é "achei a data 24/03/2026". É "achei `24/03/2026` entre os caracteres
 4.502 e 4.512". O método `Fato.provar()` recorta o trecho original em volta, e
-a opção 9 do menu mostra isso ato por ato.
+a opção 11 do menu de terminal mostra isso ato por ato.
 
 Um extrator sem posição pede para acreditar nele. Um extrator com posição
 mostra a prova.
@@ -407,7 +402,7 @@ mostra a prova.
 | descarta coisa boa | **não aparece nunca** |
 
 Com duas saídas, o caso duvidoso é empurrado para um dos lados e some. Com a
-terceira, ele fica contável — os 30 DUVIDOSO do BH são a lista do que o
+terceira, ele fica contável — os 24 DUVIDOSO do BH são a lista do que o
 programa ainda não trata.
 
 `ACEITO` exige sinal positivo. Nenhum caminho leva a "aceita porque não achei
@@ -425,21 +420,20 @@ Quase nenhuma fala de norma:
 "revoga as contratações dos candidatos"                  → pessoal
 ```
 
-Um classificador que só procura a palavra criaria **270 relações falsas** num
-diário que tem **5 verdadeiras**. Por isso `GrafoNormas.classificar()` começa
+Um classificador que só procura a palavra daria até **270 alarmes** num diário
+em que só **4 normas** realmente mudaram. Por isso `GrafoNormas.classificar()` começa
 eliminando: citação de fundamento legal ("nos termos do Decreto X") e forma
 não-dispositiva viram apenas `CITA`.
 
 A ordem das regras também importa. Em `O Art. 2º da Portaria SMC nº 073/2025
 passa a vigorar`, o trecho começa com "Art.", que é marca de fundamento — mas o
-"passa a vigorar" logo depois é evidência mais forte. Na ordem inversa, a única
+"passa a vigorar" logo depois é evidência mais forte. Na ordem inversa, uma
 alteração real do diário virava menção.
 
 ### 8. Sigla de órgão no meio da citação
 
 `Portaria SMC nº 073/2025` não era encontrada porque o extrator não passava
-pela sigla do órgão — e essa era a **única** alteração de norma do diário
-inteiro. `ExtratorReferencia` aceita a sigla, mas só em MAIÚSCULA no texto
+pela sigla do órgão — e a alteração se perdia. `ExtratorReferencia` aceita a sigla, mas só em MAIÚSCULA no texto
 original: aceitar minúscula faria "lei que trata do artigo 5" virar citação a
 uma lei número 5.
 
@@ -468,7 +462,7 @@ preposição, é continuação de texto.
 Em `Portaria SMC Nº 074/2025, publicada no DOM em 25 de novembro de 2025,
 passa a vigorar`, o verbo fica a ~60 caracteres da citação. Com a janela de
 60 a alteração se perdia; com 90 ela aparece, e as alterações encontradas
-foram conferidas uma a uma no texto (a busca do painel faz isso em segundos).
+foram conferidas uma a uma no texto (a tela Atos publicados faz isso em segundos).
 
 ---
 
@@ -481,7 +475,9 @@ foram conferidas uma a uma no texto (a busca do painel faz isso em segundos).
 | `etapas/` | as etapas do pipeline | `String`, `ArrayList`, arquivos |
 | `analise/` | contratos, grafo, interpretação, leitura do ato | agregação, ordenação, percurso em grafo |
 | `coleta/` | API, JSON, fontes, rodadas | `String`, `ArrayList`, arquivos, exceções |
-| `desktop/` | a janela JavaFX | interfaces, polimorfismo, threads (`Task`) |
+| `empresas/` | CNPJ e consulta à Receita | classes, exceções (+ `HttpClient`) |
+| `persistencia/` | banco e CSV | arquivos, `try-with-resources` (+ JDBC) |
+| `desktop/` | a janela JavaFX | interfaces, polimorfismo, threads (`Task`), MVC com FXML |
 | `servidor/` | o painel no navegador | interface `Pagina`, `String`, `StringBuilder` (+ `HttpServer`) |
 | `erros/` | duas exceções próprias | **exceção personalizada** |
 | `Principal.java` | menu de console | `Scanner`, `switch` |
@@ -491,26 +487,32 @@ foram conferidas uma a uma no texto (a busca do painel faz isso em segundos).
 ## Estrutura
 
 ```
-projeto-diarios/
-├── pom.xml                     configuracao do Maven (Java 17, sem dependencias)
-├── README.md
-├── rodar.bat · testar.bat      rodar pelo cmd do Windows
+escondidinho-amor/               raiz do repositorio
+├── LEIA-ME.txt                  instrucoes do pacote para Windows
+├── ABRIR_PAINEL.bat             atalho usado no pacote
 ├── dados/
-│   ├── diarios/                entrada: um .txt por diario
-│   ├── estado/                 fontes ligadas e historico de rodadas (gerado)
-│   └── saida/                  relatorios gravados pelo menu (gerado)
-└── src/
-    ├── main/java/diarios/
-    │   ├── Aplicacao.java      o "cerebro": coletar, ler, interpretar
-    │   ├── Principal.java      menu de terminal
-    │   ├── desktop/            janela JavaFX: Janela, uma classe Aba por tela
-    │   ├── servidor/           painel no navegador: Servidor, Moldura, uma classe Pagina por tela
-    │   ├── coleta/             API, JSON, fontes, rodadas
-    │   ├── etapas/             ingestao, limpeza, fragmentacao, extracao, portao
-    │   ├── extratores/         data, valor, CNPJ, processo, norma (heranca)
-    │   ├── analise/            contratos, grafo, interpretacao, leitura do ato
-    │   ├── modelo/             Diario, Ato, Fato, Contrato, Relacao, Achado
-    │   └── erros/              excecoes proprias
-    └── test/java/diarios/
-        └── Testes.java         testes JUnit 5 sobre dados reais
+│   ├── diarios/                 entrada: um .txt por diario
+│   ├── estado/                  fontes ligadas e historico de buscas
+│   └── saida/                   banco SQLite e relatorios (gerado, fora do git)
+├── docs/                        plano, roteiro e respostas reais das APIs
+└── codigo/
+    ├── pom.xml                  configuracao do Maven (Java 17)
+    ├── empacotar/               script e atalhos do pacote para Windows
+    └── src/
+        ├── main/java/diarios/
+        │   ├── Aplicacao.java   o "cerebro": coletar, ler, interpretar
+        │   ├── Principal.java   menu de terminal
+        │   ├── desktop/         janela JavaFX: menu, filtros e apoio comum
+        │   │   └── controller/  um Controller por tela (a tela esta em resources/diarios/fxml)
+        │   ├── servidor/        painel no navegador: Servidor e uma classe Pagina por tela
+        │   ├── coleta/          API, JSON, fontes, rodadas
+        │   ├── empresas/        CNPJ e BrasilAPI
+        │   ├── etapas/          ingestao, limpeza, fragmentacao, extracao, portao
+        │   ├── extratores/      data, valor, CNPJ, processo, norma (heranca)
+        │   ├── analise/         contratos, grafo, interpretacao, filtros, leitura do ato
+        │   ├── persistencia/    banco SQLite e CSV
+        │   ├── modelo/          Diario, Ato, Fato, Contrato, Relacao, Achado
+        │   └── erros/           excecoes proprias
+        ├── main/resources/      telas .fxml, estilos, JavaScript e glossario
+        └── test/                testes JUnit 5 e o gabarito
 ```

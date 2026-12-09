@@ -28,6 +28,12 @@
             <artifactId>javafx-controls</artifactId>
             <version>${javafx.version}</version>
         </dependency>
+        <!-- Telas descritas em arquivos .fxml, carregadas pelo FXMLLoader. -->
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-fxml</artifactId>
+            <version>${javafx.version}</version>
+        </dependency>
         <!-- Temas modernos (claro/escuro) para a interface JavaFX. -->
         <dependency>
             <groupId>io.github.mkpaz</groupId>

@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Tela Inicio: o essencial do periodo. As barras e os cartoes de aviso entram pelo InicioController. -->
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane fx:id="raiz" fitToWidth="true"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="diarios.desktop.controller.InicioController">
+    <VBox spacing="16" maxWidth="1100">
+        <padding><Insets top="20" right="24" bottom="24" left="24"/></padding>
+
+        <!-- quando o filtro nao encontra nada -->
+        <VBox fx:id="semNada" spacing="8" alignment="CENTER">
+            <padding><Insets top="24" right="24" bottom="24" left="24"/></padding>
+            <Label fx:id="tituloSemNada" wrapText="true" styleClass="label, cartao-titulo"/>
+            <Label fx:id="textoSemNada" wrapText="true" maxWidth="360" minHeight="-Infinity"
+                   alignment="CENTER" textAlignment="CENTER" styleClass="label, sub"/>
+            <Button text="Buscar diários" onAction="#buscarDiarios" minWidth="-Infinity" styleClass="button, accent"/>
+            <Button fx:id="botaoLimpar" text="Limpar filtros" onAction="#limparFiltros" minWidth="-Infinity"
+                    styleClass="button, button-outlined"/>
+        </VBox>
+
+        <VBox fx:id="resumo" spacing="16">
+            <Label fx:id="periodo" wrapText="true" styleClass="label, title-3"/>
+
+            <!-- numeros grandes: cada um e um botao, para funcionar tambem pelo teclado -->
+            <HBox spacing="12">
+                <Button fx:id="tileContratos" onAction="#verContratos" maxWidth="1.7976931348623157E308"
+                        alignment="TOP_LEFT" HBox.hgrow="ALWAYS" styleClass="button, tile">
+                    <graphic>
+                        <VBox spacing="2">
+                            <Label fx:id="valorTotal" styleClass="label, tile-numero"/>
+                            <Label fx:id="quantasContratacoes" styleClass="label, sub"/>
+                            <Label text="Ver contratos  →" styleClass="label, tile-acao"/>
+                        </VBox>
+                    </graphic>
+                </Button>
+                <Button fx:id="tileEmpresas" onAction="#verEmpresas" maxWidth="1.7976931348623157E308"
+                        alignment="TOP_LEFT" HBox.hgrow="ALWAYS" styleClass="button, tile">
+                    <graphic>
+                        <VBox spacing="2">
+                            <Label fx:id="quantasEmpresas" styleClass="label, tile-numero"/>
+                            <Label text="empresas contratadas" styleClass="label, sub"/>
+                            <Label text="Ver empresas  →" styleClass="label, tile-acao"/>
+                        </VBox>
+                    </graphic>
+                </Button>
+                <Button fx:id="tileAtos" onAction="#verAtos" maxWidth="1.7976931348623157E308"
+                        alignment="TOP_LEFT" HBox.hgrow="ALWAYS" styleClass="button, tile">
+                    <graphic>
+                        <VBox spacing="2">
+                            <Label fx:id="quantosAtos" styleClass="label, tile-numero"/>
+                            <Label text="atos publicados" styleClass="label, sub"/>
+                            <Label text="Ver atos  →" styleClass="label, tile-acao"/>
+                        </VBox>
+                    </graphic>
+                </Button>
+                <Button fx:id="tileDiarios" onAction="#buscarDiarios" maxWidth="1.7976931348623157E308"
+                        alignment="TOP_LEFT" HBox.hgrow="ALWAYS" styleClass="button, tile">
+                    <graphic>
+                        <VBox spacing="2">
+                            <Label fx:id="quantosDiarios" styleClass="label, tile-numero"/>
+                            <Label text="diários lidos" styleClass="label, sub"/>
+                            <Label text="Buscar mais  →" styleClass="label, tile-acao"/>
+                        </VBox>
+                    </graphic>
+                </Button>
+            </HBox>
+
+            <VBox spacing="8" styleClass="cartao, faixa-aviso">
+                <Label fx:id="avisoDeLeitura" wrapText="true" minHeight="-Infinity"/>
+            </VBox>
+
+            <VBox fx:id="porEstado" spacing="2" styleClass="cartao">
+                <Label text="Por estado" wrapText="true" styleClass="label, cartao-titulo"/>
+                <Label wrapText="true" minHeight="-Infinity" styleClass="label, sub"
+                       text="Soma só os municípios com diários guardados, não o estado inteiro. Clique para filtrar."/>
+                <VBox fx:id="barrasDeEstado" spacing="2"/>
+            </VBox>
+
+            <VBox fx:id="maioresEmpresas" spacing="2" styleClass="cartao">
+                <Label text="Empresas com maior valor contratado" wrapText="true" styleClass="label, cartao-titulo"/>
+                <VBox fx:id="barrasDeEmpresa" spacing="2"/>
+                <HBox spacing="12" alignment="CENTER_LEFT">
+                    <padding><Insets top="8"/></padding>
+                    <Label fx:id="totalDoPeriodo" wrapText="true" minHeight="-Infinity"
+                           maxWidth="1.7976931348623157E308" HBox.hgrow="ALWAYS" styleClass="label, sub"/>
+                    <Button text="Ver o maior contrato" onAction="#verMaiorContrato" minWidth="-Infinity"
+                            styleClass="button, button-outlined"/>
+                </HBox>
+            </VBox>
+
+            <Label text="O que chama atenção" wrapText="true" styleClass="label, cartao-titulo"/>
+            <VBox fx:id="achados" spacing="16"/>
+        </VBox>
+    </VBox>
+</ScrollPane>

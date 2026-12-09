@@ -1,9 +1,13 @@
-package diarios.desktop;
+package diarios.desktop.controller;
 
-import diarios.Aplicacao;
 import diarios.analise.Fornecedor;
 import diarios.analise.Rotulos;
 import diarios.analise.SinaisDaEmpresa;
+import diarios.desktop.Aba;
+import diarios.desktop.Acervo;
+import diarios.desktop.Estilo;
+import diarios.desktop.Navegador;
+import diarios.desktop.Tabelas;
 import diarios.empresas.Cnpj;
 import diarios.empresas.Empresa;
 import diarios.empresas.ServicoEmpresas;
@@ -13,12 +17,14 @@ import diarios.modelo.Contrato;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.List;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
 import javafx.concurrent.Task;
-import javafx.geometry.Insets;
+import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -26,7 +32,6 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
@@ -35,83 +40,76 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /**
- * Empresas contratadas a esquerda; a ficha (Receita Federal, via BrasilAPI), os contratos e
- * os sinais de atencao a direita. A consulta so acontece quando o usuario clica, e a resposta
- * fica guardada no banco: da segunda vez nao usa a rede.
+ * Controller da tela Empresas. A consulta a Receita (BrasilAPI) so acontece quando a pessoa
+ * clica, e a resposta fica guardada no banco: da segunda vez nao usa a rede.
  */
-public class AbaEmpresas implements Aba {
+public class EmpresasController implements Aba {
 
-    private static final String TITULO = "Empresas";
+    @FXML private SplitPane raiz;
+    @FXML private TextField busca;
+    @FXML private CheckBox soComAlerta;
+    @FXML private Button consultarTodas;
+    @FXML private HBox situacao;
+    @FXML private ProgressBar progresso;
+    @FXML private Label andamento;
+    @FXML private TableView<Linha> tabela;
+    @FXML private TableColumn<Linha, String> colunaEmpresa;
+    @FXML private TableColumn<Linha, Double> colunaTotal;
+    @FXML private TableColumn<Linha, Integer> colunaSinais;
+    @FXML private VBox nadaEscolhido;
+    @FXML private VBox ficha;
+    @FXML private Label nome;
+    @FXML private Label valor;
+    @FXML private Label resumo;
+    @FXML private FlowPane etiquetas;
+    @FXML private VBox erro;
+    @FXML private Label textoDoErro;
+    @FXML private VBox convite;
+    @FXML private Label textoDoConvite;
+    @FXML private Button botaoConsultar;
+    @FXML private VBox dadosDaReceita;
+    @FXML private GridPane grade;
+    @FXML private VBox listaDeSinais;
+    @FXML private VBox contratosDaEmpresa;
 
-    private final Aplicacao app;
-    private final ServicoEmpresas servico;
-    private final Acervo acervo;
-    private final Navegador navegador;
     private final ObservableList<Linha> todas = FXCollections.observableArrayList();
     private final FilteredList<Linha> filtradas = new FilteredList<>(todas, l -> true);
-    private final TableView<Linha> tabela = new TableView<>();
-    private final TextField busca = Estilo.busca("Buscar por nome ou CNPJ");
-    private final CheckBox soComAlerta = new CheckBox("Só com sinais de atenção");
-    private final Button consultarTodas;
-    private final ProgressBar progresso = new ProgressBar(0);
-    private final Label andamento = new Label();
-    private final VBox ficha = new VBox(14);
-    private final Node conteudo;
+    private ServicoEmpresas servico;
+    private Acervo acervo;
+    private Navegador navegador;
 
-    AbaEmpresas(Aplicacao app, ServicoEmpresas servico, Acervo acervo, Navegador navegador) {
-        this.app = app;
-        this.servico = servico;
-        this.acervo = acervo;
-        this.navegador = navegador;
-
-        consultarTodas = Estilo.botao("Consultar todas na Receita", this::consultarTodasAsEmpresas);
-        Estilo.dica(consultarTodas, "Busca na BrasilAPI os dados públicos de cada empresa ainda não consultada.");
-        Estilo.aoDigitar(busca, this::filtrar);
-        soComAlerta.selectedProperty().addListener((o, a, b) -> filtrar());
-        progresso.setPrefWidth(120);
-        progresso.setVisible(false);
-        progresso.managedProperty().bind(progresso.visibleProperty());
-
-        FlowPane acoes = new FlowPane(12, 8, soComAlerta, consultarTodas);
-        acoes.setRowValignment(javafx.geometry.VPos.CENTER);
-        HBox situacao = new HBox(10, progresso, andamento);
-        situacao.visibleProperty().bind(andamento.textProperty().isNotEmpty());
-        situacao.managedProperty().bind(situacao.visibleProperty());
-        andamento.getStyleClass().add("sub");
-        VBox barra = new VBox(8, new HBox(busca), acoes, situacao);
-        barra.setPadding(new Insets(12));
-
+    @FXML
+    private void initialize() {
         montarTabela();
-        VBox.setVgrow(tabela, Priority.ALWAYS);
-        VBox esquerda = new VBox(barra, tabela);
+        Estilo.aoDigitar(busca, this::filtrar);
+        soComAlerta.selectedProperty().addListener((o, antes, agora) -> filtrar());
 
-        ficha.setPadding(new Insets(18));
-        ScrollPane rolagem = new ScrollPane(ficha);
-        rolagem.setFitToWidth(true);
-
-        SplitPane divisao = new SplitPane(esquerda, rolagem);
-        divisao.setDividerPositions(0.55);
-        conteudo = divisao;
+        // a linha de andamento so aparece quando ha o que dizer
+        situacao.visibleProperty().bind(andamento.textProperty().isNotEmpty());
+        for (Node parte : List.of(situacao, progresso, nadaEscolhido, ficha, erro, convite, botaoConsultar,
+                dadosDaReceita)) {
+            parte.managedProperty().bind(parte.visibleProperty());
+        }
         mostrar(null);
     }
 
+    public void iniciar(ServicoEmpresas servico, Acervo acervo, Navegador navegador) {
+        this.servico = servico;
+        this.acervo = acervo;
+        this.navegador = navegador;
+    }
+
     private void montarTabela() {
-        Tabelas.preparar(tabela, Estilo.vazio("Nenhuma empresa encontrada",
-                "Mude a busca ou desmarque o filtro de sinais.", Estilo.botao("Limpar filtros", this::limparFiltros)));
-        TableColumn<Linha, String> nome = Tabelas.duasLinhas("Empresa", 260, l -> l.nome,
+        Tabelas.ligarDuasLinhas(colunaEmpresa, l -> l.nome,
                 l -> "CNPJ " + l.fornecedor.getCnpj()
                         + (Cnpj.valido(l.fornecedor.getCnpj()) ? "" : " · número inválido"));
-        TableColumn<Linha, Double> total = Tabelas.reais("Total contratado", 140, l -> l.fornecedor.getTotal());
-        TableColumn<Linha, Integer> sinais = new TableColumn<>("Sinais");
-        sinais.setMinWidth(90);
-        sinais.setMaxWidth(110);
-        sinais.setCellValueFactory(v -> new javafx.beans.property.SimpleObjectProperty<>(v.getValue().sinais));
-        sinais.setCellFactory(c -> new TableCell<>() {
+        Tabelas.ligarReais(colunaTotal, l -> l.fornecedor.getTotal());
+        colunaSinais.setCellValueFactory(v -> new SimpleObjectProperty<>(v.getValue().sinais));
+        colunaSinais.setCellFactory(c -> new TableCell<>() {
             @Override
             protected void updateItem(Integer item, boolean vazio) {
                 super.updateItem(item, vazio);
@@ -125,19 +123,17 @@ public class AbaEmpresas implements Aba {
                 setGraphic(Estilo.chip(Rotulos.plural(item, "sinal", "sinais"), "aviso"));
             }
         });
-        tabela.getColumns().addAll(java.util.List.of(nome, total, sinais));
         SortedList<Linha> ordenadas = new SortedList<>(filtradas);
         ordenadas.comparatorProperty().bind(tabela.comparatorProperty());
         tabela.setItems(ordenadas);
-        total.setSortType(TableColumn.SortType.DESCENDING);
-        tabela.getSortOrder().add(total);
+        tabela.getSortOrder().add(colunaTotal);
         tabela.getSelectionModel().selectedItemProperty().addListener((o, antes, agora) ->
                 mostrar(agora == null ? null : agora.fornecedor));
     }
 
     @Override
     public String getTitulo() {
-        return TITULO;
+        return "Empresas";
     }
 
     @Override
@@ -147,7 +143,7 @@ public class AbaEmpresas implements Aba {
 
     @Override
     public Node getConteudo() {
-        return conteudo;
+        return raiz;
     }
 
     @Override
@@ -168,12 +164,12 @@ public class AbaEmpresas implements Aba {
         }
     }
 
-    void esquecerFichas() {
+    public void esquecerFichas() {
         acervo.esquecerFichas();
     }
 
     /** Vindo de outra tela: limpa os filtros para a empresa aparecer e a seleciona. */
-    void selecionar(String cnpj) {
+    public void selecionar(String cnpj) {
         limparFiltros();
         marcar(cnpj);
     }
@@ -188,6 +184,7 @@ public class AbaEmpresas implements Aba {
         }
     }
 
+    @FXML
     private void limparFiltros() {
         busca.clear();
         soComAlerta.setSelected(false);
@@ -203,14 +200,14 @@ public class AbaEmpresas implements Aba {
 
     /** Refaz a tabela; a coluna Sinais usa a ficha em cache quando ela existe. */
     private void recarregarLinhas() {
-        ArrayList<Linha> linhas = new ArrayList<>();
+        List<Linha> linhas = new ArrayList<>();
         SinaisDaEmpresa regras = new SinaisDaEmpresa();
         int faltam = 0;
         for (Fornecedor f : acervo.visao().getPainel().ranking()) {
-            Empresa ficha = acervo.ficha(f.getCnpj());
+            Empresa empresa = acervo.ficha(f.getCnpj());
             linhas.add(new Linha(f, acervo.nomeDaEmpresa(f.getCnpj(), f.getNome()),
-                    regras.avaliar(f, ficha).size()));
-            if (ficha == null && Cnpj.valido(f.getCnpj())) {
+                    regras.avaliar(f, empresa).size()));
+            if (empresa == null && Cnpj.valido(f.getCnpj())) {
                 faltam++;
             }
         }
@@ -221,8 +218,9 @@ public class AbaEmpresas implements Aba {
     }
 
     /** Consulta uma por vez (o cliente ja espera 1 s entre chamadas) e mostra o andamento. */
+    @FXML
     private void consultarTodasAsEmpresas() {
-        ArrayList<Fornecedor> alvo = new ArrayList<>();
+        List<Fornecedor> alvo = new ArrayList<>();
         acervo.esquecerFichas();
         for (Linha l : todas) {
             if (Cnpj.valido(l.fornecedor.getCnpj()) && acervo.ficha(l.fornecedor.getCnpj()) == null) {
@@ -250,10 +248,8 @@ public class AbaEmpresas implements Aba {
         };
         progresso.progressProperty().bind(tarefa.progressProperty());
         andamento.textProperty().bind(tarefa.messageProperty());
-        tarefa.setOnSucceeded(e -> {
-            terminarConsulta(tarefa.getValue() == 0 ? "Consulta concluída."
-                    : "Concluída, mas " + tarefa.getValue() + " não responderam. Tente de novo mais tarde.");
-        });
+        tarefa.setOnSucceeded(e -> terminarConsulta(tarefa.getValue() == 0 ? "Consulta concluída."
+                : "Concluída, mas " + tarefa.getValue() + " não responderam. Tente de novo mais tarde."));
         tarefa.setOnFailed(e -> terminarConsulta("Não foi possível consultar. Verifique a internet."));
         Thread t = new Thread(tarefa, "consulta-todas");
         t.setDaemon(true);
@@ -269,77 +265,59 @@ public class AbaEmpresas implements Aba {
         atualizar();
     }
 
-    /** Uma linha da tabela: o fornecedor, o nome exibido e quantos sinais ele tem hoje. */
-    private static final class Linha {
-        final Fornecedor fornecedor;
-        final String nome;
-        final int sinais;
-
-        Linha(Fornecedor fornecedor, String nome, int sinais) {
-            this.fornecedor = fornecedor;
-            this.nome = nome;
-            this.sinais = sinais;
-        }
-    }
-
     // ---------- ficha
 
     private void mostrar(Fornecedor f) {
-        ficha.getChildren().clear();
-        if (f == null) {
-            ficha.getChildren().add(Estilo.vazio("Escolha uma empresa",
-                    "A ficha, os contratos e os sinais de atenção aparecem aqui.", null));
-            return;
+        nadaEscolhido.setVisible(f == null);
+        ficha.setVisible(f != null);
+        if (f != null) {
+            desenhar(f, "");
         }
-        desenhar(f, "");
     }
 
     private void desenhar(Fornecedor f, String aviso) {
-        ficha.getChildren().clear();
         Empresa empresa = acervo.ficha(f.getCnpj());
-
-        Label nome = Estilo.texto(acervo.nomeDaEmpresa(f.getCnpj(), f.getNome()));
-        nome.getStyleClass().add("title-4");
-        Label valor = new Label(f.getTotalFormatado());
-        valor.getStyleClass().add("valor-grande");
-        Label resumo = Estilo.discreto("em " + Rotulos.plural(f.getContratos(), "contratação", "contratações")
+        nome.setText(acervo.nomeDaEmpresa(f.getCnpj(), f.getNome()));
+        valor.setText(f.getTotalFormatado());
+        resumo.setText("em " + Rotulos.plural(f.getContratos(), "contratação", "contratações")
                 + " desde " + Rotulos.data(f.getPrimeiraData()));
 
-        FlowPane chips = new FlowPane(8, 8);
-        chips.getChildren().add(Cnpj.valido(f.getCnpj())
+        etiquetas.getChildren().setAll(Cnpj.valido(f.getCnpj())
                 ? Estilo.chip("CNPJ " + f.getCnpj(), "neutro") : Estilo.chip("CNPJ inválido: " + f.getCnpj(), "ruim"));
         if (empresa != null && !empresa.getSituacao().isEmpty()) {
-            chips.getChildren().add(Estilo.chip("Empresa " + empresa.getSituacao().toLowerCase(),
+            etiquetas.getChildren().add(Estilo.chip("Empresa " + empresa.getSituacao().toLowerCase(),
                     empresa.isAtiva() ? "ok" : "ruim"));
         }
-        ficha.getChildren().addAll(nome, valor, resumo, chips);
 
-        if (!aviso.isEmpty()) {
-            VBox erro = Estilo.cartao(Estilo.texto(aviso));
-            erro.getStyleClass().add("borda-ruim");
-            ficha.getChildren().add(erro);
+        erro.setVisible(!aviso.isEmpty());
+        textoDoErro.setText(aviso);
+        convite.setVisible(empresa == null);
+        dadosDaReceita.setVisible(empresa != null);
+        if (empresa == null) {
+            mostrarConvite(f);
+        } else {
+            mostrarDadosDaReceita(empresa);
         }
-        ficha.getChildren().add(empresa == null ? convite(f) : dadosDaReceita(empresa));
-        ficha.getChildren().addAll(sinais(f, empresa), contratos(f));
+        mostrarSinais(f, empresa);
+        mostrarContratos(f);
     }
 
     /** Sem ficha ainda: explica o que a consulta traz antes de pedir o clique. */
-    private Node convite(Fornecedor f) {
-        if (!Cnpj.valido(f.getCnpj())) {
-            return Estilo.cartao(Estilo.titulo("Dados da Receita Federal"), Estilo.discreto(
-                    "Este CNPJ tem os dígitos errados no diário, então não dá para consultá-lo."));
-        }
-        Button consultar = Estilo.botaoPrincipal("Consultar na Receita", () -> { });
-        consultar.setOnAction(e -> consultar(f, consultar));
-        return Estilo.cartao(Estilo.titulo("Dados da Receita Federal"),
-                Estilo.discreto("Nome oficial, situação, data de abertura, atividade e capital social. "
-                        + "Usa a internet uma única vez."),
-                consultar);
+    private void mostrarConvite(Fornecedor f) {
+        boolean valido = Cnpj.valido(f.getCnpj());
+        textoDoConvite.setText(valido
+                ? "Nome oficial, situação, data de abertura, atividade e capital social. Usa a internet uma única vez."
+                : "Este CNPJ tem os dígitos errados no diário, então não dá para consultá-lo.");
+        botaoConsultar.setVisible(valido);
+        botaoConsultar.setDisable(false);
+        botaoConsultar.setText("Consultar na Receita");
     }
 
-    private void consultar(Fornecedor f, Button botao) {
-        botao.setDisable(true);
-        botao.setText("Consultando…");
+    @FXML
+    private void consultarNaReceita() {
+        Fornecedor f = tabela.getSelectionModel().getSelectedItem().fornecedor;
+        botaoConsultar.setDisable(true);
+        botaoConsultar.setText("Consultando…");
         Task<Empresa> tarefa = new Task<>() {
             @Override
             protected Empresa call() throws Exception {
@@ -362,20 +340,16 @@ public class AbaEmpresas implements Aba {
         t.start();
     }
 
-    private Node dadosDaReceita(Empresa e) {
-        GridPane grade = new GridPane();
-        grade.setHgap(16);
-        grade.setVgap(6);
+    private void mostrarDadosDaReceita(Empresa e) {
+        grade.getChildren().clear();
         int linha = 0;
-        linha = linhaDaFicha(grade, linha, "Nome fantasia", e.getNomeFantasia());
-        linha = linhaDaFicha(grade, linha, "Aberta em", abertura(e));
-        linha = linhaDaFicha(grade, linha, "Atividade", e.getAtividade());
-        linha = linhaDaFicha(grade, linha, "Porte", e.getPorte());
-        linha = linhaDaFicha(grade, linha, "Município", (e.getMunicipio() + " " + e.getUf()).trim());
-        linhaDaFicha(grade, linha, "Capital social", e.getCapitalSocial() > 0
+        linha = linhaDaFicha(linha, "Nome fantasia", e.getNomeFantasia());
+        linha = linhaDaFicha(linha, "Aberta em", abertura(e));
+        linha = linhaDaFicha(linha, "Atividade", e.getAtividade());
+        linha = linhaDaFicha(linha, "Porte", e.getPorte());
+        linha = linhaDaFicha(linha, "Município", (e.getMunicipio() + " " + e.getUf()).trim());
+        linhaDaFicha(linha, "Capital social", e.getCapitalSocial() > 0
                 ? Contrato.formatarReal(e.getCapitalSocial()) : "");
-        return Estilo.cartao(Estilo.titulo("Dados da Receita Federal"), grade,
-                Estilo.discreto("Fonte: BrasilAPI. Mostra a situação de hoje, não a da data do contrato."));
     }
 
     private static String abertura(Empresa e) {
@@ -390,41 +364,38 @@ public class AbaEmpresas implements Aba {
                 + (resto == 1 ? " mês" : " meses") + ")";
     }
 
-    private static int linhaDaFicha(GridPane grade, int linha, String rotulo, String valor) {
-        if (valor == null || valor.isBlank()) {
+    private int linhaDaFicha(int linha, String rotulo, String texto) {
+        if (texto == null || texto.isBlank()) {
             return linha;
         }
         Label r = new Label(rotulo);
         r.getStyleClass().add("ficha-rotulo");
         r.setMinWidth(Region.USE_PREF_SIZE); // sem isso o valor longo espreme o rótulo em "..."
-        Label v = new Label(valor);
+        Label v = new Label(texto);
         v.getStyleClass().add("ficha-valor");
         v.setWrapText(true);
         grade.add(r, 0, linha);
         grade.add(v, 1, linha);
-        GridPane.setHgrow(v, Priority.ALWAYS);
         return linha + 1;
     }
 
-    private Node sinais(Fornecedor f, Empresa empresa) {
-        VBox caixa = new VBox(8, Estilo.titulo("Sinais de atenção"),
-                Estilo.discreto("Sinal não é acusação: é um lugar onde vale olhar. Cada um diz o que não prova."));
-        java.util.List<Achado> lista = new SinaisDaEmpresa().avaliar(f, empresa);
+    private void mostrarSinais(Fornecedor f, Empresa empresa) {
+        listaDeSinais.getChildren().clear();
+        List<Achado> lista = new SinaisDaEmpresa().avaliar(f, empresa);
         if (lista.isEmpty()) {
-            caixa.getChildren().add(Estilo.texto("Nenhum sinal pelas regras atuais."
+            listaDeSinais.getChildren().add(Estilo.texto("Nenhum sinal pelas regras atuais."
                     + (empresa == null ? " Consulte a Receita para aplicar todas as regras." : "")));
         }
         for (Achado a : lista) {
             VBox cartao = Estilo.cartao(Estilo.titulo(a.getTitulo()), Estilo.texto(a.getFrase()),
                     Estilo.discreto(a.getEvidencia()));
             cartao.getStyleClass().add(Achado.ATENCAO.equals(a.getNivel()) ? "borda-aviso" : "borda-ok");
-            caixa.getChildren().add(cartao);
+            listaDeSinais.getChildren().add(cartao);
         }
-        return caixa;
     }
 
-    private Node contratos(Fornecedor f) {
-        VBox caixa = Estilo.cartao(Estilo.titulo("Contratos desta empresa"));
+    private void mostrarContratos(Fornecedor f) {
+        contratosDaEmpresa.getChildren().clear();
         for (Contrato c : acervo.visao().getPainel().getContratos()) {
             if (!c.getCnpj().equals(f.getCnpj())) {
                 continue;
@@ -432,8 +403,20 @@ public class AbaEmpresas implements Aba {
             Hyperlink link = new Hyperlink(Rotulos.data(c.getData()) + "  ·  " + Rotulos.municipio(c.getMunicipio())
                     + "  ·  " + Contrato.formatarReal(c.getValor()) + "  →");
             link.setOnAction(e -> navegador.abrirContratos(c));
-            caixa.getChildren().add(link);
+            contratosDaEmpresa.getChildren().add(link);
         }
-        return caixa;
+    }
+
+    /** Uma linha da tabela: o fornecedor, o nome exibido e quantos sinais ele tem hoje. */
+    private static final class Linha {
+        private final Fornecedor fornecedor;
+        private final String nome;
+        private final int sinais;
+
+        private Linha(Fornecedor fornecedor, String nome, int sinais) {
+            this.fornecedor = fornecedor;
+            this.nome = nome;
+            this.sinais = sinais;
+        }
     }
 }

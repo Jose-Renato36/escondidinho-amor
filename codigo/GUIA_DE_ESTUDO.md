@@ -13,7 +13,7 @@ oficial) em informação organizada.
 ```
    diário (.txt)                          o que sai
    ─────────────                          ──────────
-   16.338 linhas misturadas    ──▶  91 atos separados
+   16.342 linhas misturadas    ──▶  91 atos separados
                                      ├─ cada um com datas, valores, CNPJs
                                      ├─ cada um com uma nota (aceito/duvidoso/rejeitado)
                                      └─ e uma frase dizendo o que ele faz
@@ -28,11 +28,13 @@ Tudo que existe no código serve a uma destas cinco perguntas:
 | **como limpar e separar** o dado? | `etapas/` | `Limpeza`, `Fragmentacao` |
 | **o que achar** no texto? | `extratores/` | `ExtratorCnpj`, `ExtratorData` |
 | **o que isso significa**? | `analise/` | `GrafoNormas`, `Interpretacao` |
+| **quem é a empresa**? | `empresas/` | `Cnpj`, `ClienteBrasilApi` |
+| **onde guardar**? | `persistencia/` | `Banco`, `ExportadorCsv` |
 
 As pastas `desktop/` (a janela JavaFX) e `servidor/` (o navegador) só **mostram** o resultado.
 
-> **Regra pra não se perder:** se você está lendo a pasta `servidor/` e não
-> entende algo, PARE. Ela é só apresentação. O coração do projeto está em
+> **Regra pra não se perder:** se você está lendo `desktop/` ou `servidor/` e não
+> entende algo, PARE por enquanto. Elas são apresentação. O coração do projeto está em
 > `etapas/` e `extratores/`.
 
 ---
@@ -43,7 +45,7 @@ Abra `modelo/Fato.java`. É a classe mais simples e a mais importante do projeto
 
 ```java
 public class Fato {
-    private final String tipo;    // "CNPJ", "DATA", "VALOR"...
+    private final TipoFato tipo;  // enum: CNPJ, DATA, VALOR...
     private final String valor;   // "48.356.311/0001-14"
     private final int inicio;     // em que caractere do texto começa
     private final int fim;        // em que caractere termina
@@ -84,33 +86,34 @@ public abstract class Extrator {
     protected static boolean casaMolde(String texto, int posicao, String molde)
 ```
 
-Agora abra `extratores/ExtratorCnpj.java` (tem só 25 linhas):
+Agora abra `extratores/ExtratorData.java`. Veja o trecho que acha datas como `24/03/2026`:
 
 ```java
-public class ExtratorCnpj extends Extrator {
-    private static final String MOLDE = "99.999.999/9999-99";
-
-    @Override
-    public ArrayList<Fato> extrair(String texto) {
-        ArrayList<Fato> achados = new ArrayList<>();
-        for (int i = 0; i + MOLDE.length() <= texto.length(); i++) {
-            if (casaMolde(texto, i, MOLDE)) {
-                achados.add(criar(texto.substring(i, i + MOLDE.length()),
-                                  i, i + MOLDE.length()));
-                i += MOLDE.length() - 1;
+public class ExtratorData extends Extrator {
+    ...
+    private void acharNumericas(String texto, ArrayList<Fato> achados) {
+        for (int i = 0; i < texto.length(); i++) {
+            if (!ehDigito(texto.charAt(i))) {
+                continue;
+            }
+            if (casaMolde(texto, i, "99/99/9999")) {
+                achados.add(criar(texto.substring(i, i + 10), i, i + 10));
+                i += 9;
+            } else if (casaMolde(texto, i, "99/99/99")) {
+                ...
             }
         }
-        return achados;
     }
 }
 ```
 
-**Como funciona o `MOLDE`:** cada `9` significa "qualquer dígito"; qualquer
+**Como funciona o molde:** cada `9` significa "qualquer dígito"; qualquer
 outro caractere tem que ser igual. O método `casaMolde` (em `Extrator.java`)
-anda caractere por caractere comparando. Nenhuma expressão regular: é só
-`charAt`, `substring`, `for` (Aula 04).
+anda caractere por caractere comparando. Os extratores não usam expressão
+regular: é `charAt`, `substring`, `for` (Aula 04). `ExtratorCnpj` segue a mesma ideia, e também
+aceita o número quebrado em duas linhas.
 
-**Exercício:** abra `ExtratorData.java` e `ExtratorValor.java`. Todos têm o
+**Exercício:** abra `ExtratorValor.java` e `ExtratorProcesso.java`. Todos têm o
 mesmo método `extrair`, e cada um faz do seu jeito. Isso é **polimorfismo**
 (Aula 02, o exemplo do `FazerSom()` do Cachorro e do Gato).
 
@@ -127,30 +130,32 @@ for (Extrator e : extratores) {
 ```
 
 O laço chama `e.extrair(...)` sem saber qual filha é. Cada uma responde do seu
-jeito. **Se você quiser achar CEPs, cria uma classe filha e acrescenta uma
-linha. Nada mais muda.**
+jeito. **Para achar CEPs, cria-se uma classe filha, e o laço não muda.** Os passos completos
+estão no Exercício A do `PREPARO_ARGUICAO.md`.
 
 ---
 
 ## Parte 3 — O pipeline, que é o esqueleto do projeto (30 minutos)
 
-Abra `Aplicacao.java` e ache o método `processarPasta()`. **Este método é o
-projeto inteiro em 30 linhas.** Leia devagar:
+Abra `Aplicacao.java` e ache `processarPasta()`, que chama `lerEAnalisar()`. **Este método é o
+projeto inteiro em poucas linhas.** Leia devagar:
 
 ```java
-ArrayList<Diario> lidos = new Ingestao(PASTA_DIARIOS).lerTodos(falhas);   // 1
+ArrayList<Diario> lidos = new Ingestao(PASTA_DIARIOS).lerTodos(falhas, jaLidos);   // 1
 
 for (Diario d : lidos) {
-    try {
-        limpeza.limpar(d);                                                // 2
-    } catch (DiarioIlegivelException e) {
-        novaCobertura.registrarRecusa(...);                               // 2b
-        novos.add(d);
-        continue;
+    novos.add(d);
+    if (!d.isProcessado()) {          // diario ja lido antes nao e processado de novo
+        try {
+            limpeza.limpar(d);                                            // 2
+            new Fragmentacao().fragmentar(d);                             // 3
+            extracao.extrair(d);                                          // 4
+            portao.avaliar(d);                                            // 5
+        } catch (DiarioIlegivelException e) {
+            d.guardarEvidencia(e.getEvidencia());                         // 2b
+        }
+        d.concluir();
     }
-    new Fragmentacao().fragmentar(d);                                     // 3
-    extracao.extrair(d);                                                  // 4
-    portao.avaliar(d);                                                    // 5
     ...
 }
 novoPainel.processar(novos);                                              // 6
@@ -203,6 +208,7 @@ Leia `avaliarAto`. É só uma sequência de `if`:
 
 ```
 texto curto demais?           → REJEITADO  (com o motivo)
+sem espécie identificada?     → REJEITADO
 poucos fatos?                 → DUVIDOSO   (com o motivo)
 sem número/valor/norma?       → DUVIDOSO
 sem nenhuma data?             → DUVIDOSO
@@ -222,7 +228,7 @@ Depois de ter os atos com fatos, `analise/` responde perguntas:
 
 ## Parte 4 — Os trechos mais difíceis (leia por último)
 
-Quando o resto estiver claro, estes três são os que mais custam:
+Quando o resto estiver claro, estes quatro são os que mais custam:
 
 **`analise/GrafoNormas.classificar()`** — decide se um ato ALTERA, REVOGA,
 PRORROGA ou só CITA uma norma. A dificuldade: a palavra "altera" aparece 145
@@ -238,6 +244,10 @@ fornecedor, ou é o órgão que está multando (`NOTIFICANTE`), ou a empresa
 multada (`NOTIFICADO`). Nasceu de um erro real: o programa somava multas como
 contratos.
 
+**`analise/EscolhaDoValor.para()`** — decide qual valor é de qual CNPJ. Tenta, nesta
+ordem: a tabela de homologação, a soma dos lotes e o valor mais próximo na mesma
+publicação, ignorando preço unitário e o texto substituído por uma retificação.
+
 **`coleta/Coletor.consultarApi()`** — tenta de novo com espera crescente
 (5s, 15s, 45s) quando a API recusa por excesso de pedidos.
 
@@ -247,10 +257,11 @@ contratos.
 
 No IntelliJ, use o **Debug**:
 
-1. Abra `Aplicacao.java`, vá ao método `processarPasta()`.
+1. Abra `Aplicacao.java`, vá ao método `lerEAnalisar()`.
 2. Clique na **margem esquerda** ao lado da linha `limpeza.limpar(d);` —
    aparece uma bolinha vermelha (breakpoint).
-3. Rode `Servidor.java` com o botão do **inseto 🐞** (Debug), não o ▶.
+3. Rode `diarios.desktop.Abrir` com o botão do **inseto 🐞** (Debug), não o ▶
+   (com o *Working directory* na raiz do repositório).
 4. O programa **para** nessa linha. Embaixo aparece a aba **Variables**:
    abra `d` e veja o texto bruto do diário.
 5. Aperte **F8** (Step Over) para avançar uma linha por vez, e **F7**
@@ -272,12 +283,12 @@ depois com 91 atos, depois cada ato com seus fatos.
 | se o professor perguntar... | aponte para... |
 |---|---|
 | "Mostra o uso de herança." | `Extrator` + `ExtratorCnpj` (Parte 2) |
-| "Mostra tratamento de exceção." | `Limpeza.limpar()` lança, `Aplicacao.processarPasta()` captura |
+| "Mostra tratamento de exceção." | `Limpeza.limpar()` lança, `Aplicacao.lerEAnalisar()` captura |
 | "Onde você usa arquivos?" | `Ingestao` (lê), `Relatorio` (escreve), ambos com `try-with-resources` |
 | "Onde você usa ArrayList?" | quase em todo lugar: `Ato.fatos`, `Diario.atos`... |
-| "Como você sabe que não inventou o dado?" | `Fato.provar()` e a página de um ato no painel |
+| "Como você sabe que não inventou o dado?" | `Fato.provar()` e o trecho destacado na tela Contratos |
 | "Por que não usou banco?" | usou: o texto continua sendo a fonte da verdade e o SQLite guarda uma cópia para consultas (GROUP BY) e gráficos |
-| "O que é essa parte de servidor?" | só mostra o resultado; o trabalho está em `etapas/` |
+| "O que é essa parte de servidor?" | só mostra o resultado no navegador; o trabalho está em `etapas/` e `analise/` |
 
 ---
 
@@ -287,8 +298,8 @@ depois com 91 atos, depois cada ato com seus fatos.
 |---|---|---|
 | 1 | Partes 0 e 1: as classes de `modelo/` | 30 min |
 | 1 | Parte 2: `Extrator` e as filhas | 30 min |
-| 2 | Parte 3: `processarPasta()` + `Limpeza` + `Portao` | 1 h |
-| 2 | Parte 5: debugar `processarPasta()` | 30 min |
+| 2 | Parte 3: `lerEAnalisar()` + `Limpeza` + `Portao` | 1 h |
+| 2 | Parte 5: debugar `lerEAnalisar()` | 30 min |
 | 3 | `Fragmentacao` e `Ingestao` | 1 h |
 | 3 | Parte 4: `GrafoNormas` | 1 h |
 

@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Tela Empresas: a lista a esquerda e a ficha a direita. Quem preenche e o EmpresasController. -->
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressBar?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<SplitPane fx:id="raiz" dividerPositions="0.55"
+           xmlns:fx="http://javafx.com/fxml"
+           fx:controller="diarios.desktop.controller.EmpresasController">
+
+    <VBox>
+        <VBox spacing="8">
+            <padding><Insets top="12" right="12" bottom="12" left="12"/></padding>
+            <HBox>
+                <TextField fx:id="busca" promptText="Buscar por nome ou CNPJ"
+                           accessibleText="Buscar por nome ou CNPJ" prefWidth="260" HBox.hgrow="ALWAYS"/>
+            </HBox>
+            <FlowPane hgap="12" vgap="8" rowValignment="CENTER">
+                <CheckBox fx:id="soComAlerta" text="Só com sinais de atenção"/>
+                <Button fx:id="consultarTodas" text="Consultar todas na Receita" onAction="#consultarTodasAsEmpresas"
+                        minWidth="-Infinity" styleClass="button, button-outlined">
+                    <tooltip>
+                        <Tooltip text="Busca na BrasilAPI os dados públicos de cada empresa ainda não consultada."
+                                 showDelay="250ms" wrapText="true" maxWidth="320"/>
+                    </tooltip>
+                </Button>
+            </FlowPane>
+            <HBox fx:id="situacao" spacing="10">
+                <ProgressBar fx:id="progresso" progress="0" prefWidth="120" visible="false"/>
+                <Label fx:id="andamento" styleClass="label, sub"/>
+            </HBox>
+        </VBox>
+
+        <TableView fx:id="tabela" styleClass="table-view, striped" VBox.vgrow="ALWAYS">
+            <columnResizePolicy>
+                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/>
+            </columnResizePolicy>
+            <columns>
+                <TableColumn fx:id="colunaEmpresa" text="Empresa" prefWidth="260"/>
+                <TableColumn fx:id="colunaTotal" text="Total contratado" prefWidth="140" minWidth="140"
+                             sortType="DESCENDING"/>
+                <TableColumn fx:id="colunaSinais" text="Sinais" minWidth="90" maxWidth="110"/>
+            </columns>
+            <placeholder>
+                <VBox spacing="8" alignment="CENTER">
+                    <padding><Insets top="24" right="24" bottom="24" left="24"/></padding>
+                    <Label text="Nenhuma empresa encontrada" wrapText="true" styleClass="label, cartao-titulo"/>
+                    <Label text="Mude a busca ou desmarque o filtro de sinais." wrapText="true" maxWidth="360"
+                           minHeight="-Infinity" alignment="CENTER" textAlignment="CENTER" styleClass="label, sub"/>
+                    <Button text="Limpar filtros" onAction="#limparFiltros" minWidth="-Infinity"
+                            styleClass="button, button-outlined"/>
+                </VBox>
+            </placeholder>
+        </TableView>
+    </VBox>
+
+    <ScrollPane fitToWidth="true">
+        <VBox spacing="14">
+            <padding><Insets top="18" right="18" bottom="18" left="18"/></padding>
+
+            <VBox fx:id="nadaEscolhido" spacing="8" alignment="CENTER">
+                <padding><Insets top="24" right="24" bottom="24" left="24"/></padding>
+                <Label text="Escolha uma empresa" wrapText="true" styleClass="label, cartao-titulo"/>
+                <Label text="A ficha, os contratos e os sinais de atenção aparecem aqui." wrapText="true"
+                       maxWidth="360" minHeight="-Infinity" alignment="CENTER" textAlignment="CENTER"
+                       styleClass="label, sub"/>
+            </VBox>
+
+            <VBox fx:id="ficha" spacing="14">
+                <Label fx:id="nome" wrapText="true" minHeight="-Infinity" styleClass="label, title-4"/>
+                <Label fx:id="valor" styleClass="label, valor-grande"/>
+                <Label fx:id="resumo" wrapText="true" minHeight="-Infinity" styleClass="label, sub"/>
+                <FlowPane fx:id="etiquetas" hgap="8" vgap="8"/>
+
+                <VBox fx:id="erro" spacing="8" styleClass="cartao, borda-ruim">
+                    <Label fx:id="textoDoErro" wrapText="true" minHeight="-Infinity"/>
+                </VBox>
+
+                <!-- antes da consulta -->
+                <VBox fx:id="convite" spacing="8" styleClass="cartao">
+                    <Label text="Dados da Receita Federal" wrapText="true" styleClass="label, cartao-titulo"/>
+                    <Label fx:id="textoDoConvite" wrapText="true" minHeight="-Infinity" styleClass="label, sub"/>
+                    <Button fx:id="botaoConsultar" text="Consultar na Receita" onAction="#consultarNaReceita"
+                            minWidth="-Infinity" styleClass="button, accent"/>
+                </VBox>
+
+                <!-- depois da consulta; as linhas vazias nem entram na grade -->
+                <VBox fx:id="dadosDaReceita" spacing="8" styleClass="cartao">
+                    <Label text="Dados da Receita Federal" wrapText="true" styleClass="label, cartao-titulo"/>
+                    <GridPane fx:id="grade" hgap="16" vgap="6">
+                        <columnConstraints>
+                            <ColumnConstraints/>
+                            <ColumnConstraints hgrow="ALWAYS"/>
+                        </columnConstraints>
+                    </GridPane>
+                    <Label wrapText="true" minHeight="-Infinity" styleClass="label, sub"
+                           text="Fonte: BrasilAPI. Mostra a situação de hoje, não a da data do contrato."/>
+                </VBox>
+
+                <VBox spacing="8">
+                    <Label text="Sinais de atenção" wrapText="true" styleClass="label, cartao-titulo"/>
+                    <Label wrapText="true" minHeight="-Infinity" styleClass="label, sub"
+                           text="Sinal não é acusação: é um lugar onde vale olhar. Cada um diz o que não prova."/>
+                    <VBox fx:id="listaDeSinais" spacing="8"/>
+                </VBox>
+
+                <VBox spacing="8" styleClass="cartao">
+                    <Label text="Contratos desta empresa" wrapText="true" styleClass="label, cartao-titulo"/>
+                    <VBox fx:id="contratosDaEmpresa" spacing="8"/>
+                </VBox>
+            </VBox>
+        </VBox>
+    </ScrollPane>
+</SplitPane>

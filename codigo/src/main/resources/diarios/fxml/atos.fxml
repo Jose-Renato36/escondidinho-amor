@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Tela Atos publicados: busca e lista a esquerda, o ato escolhido a direita. -->
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<SplitPane fx:id="raiz" dividerPositions="0.6"
+           xmlns:fx="http://javafx.com/fxml"
+           fx:controller="diarios.desktop.controller.AtosController">
+
+    <VBox>
+        <VBox spacing="8">
+            <padding><Insets top="12" right="12" bottom="12" left="12"/></padding>
+            <HBox spacing="8">
+                <TextField fx:id="busca" promptText="Buscar uma palavra no título ou no texto"
+                           accessibleText="Buscar uma palavra no título ou no texto" prefWidth="260"
+                           HBox.hgrow="ALWAYS"/>
+            </HBox>
+            <FlowPane hgap="8" vgap="8">
+                <ComboBox fx:id="assunto"/>
+                <ComboBox fx:id="situacao"/>
+                <Button text="Limpar" onAction="#limparFiltros" minWidth="-Infinity"
+                        styleClass="button, button-outlined"/>
+            </FlowPane>
+            <Label fx:id="contagem" styleClass="label, sub"/>
+        </VBox>
+
+        <!-- a publicacao e o que se le primeiro e fica com toda a largura que sobrar -->
+        <TableView fx:id="tabela" styleClass="table-view, striped" VBox.vgrow="ALWAYS">
+            <columnResizePolicy>
+                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+            </columnResizePolicy>
+            <columns>
+                <TableColumn fx:id="colunaPublicacao" text="Publicação" prefWidth="300"/>
+                <TableColumn fx:id="colunaAssunto" text="Assunto" prefWidth="105" minWidth="100" maxWidth="120"/>
+                <TableColumn fx:id="colunaSituacao" text="Situação" prefWidth="105" minWidth="105" maxWidth="120"/>
+            </columns>
+            <placeholder>
+                <VBox spacing="8" alignment="CENTER">
+                    <padding><Insets top="24" right="24" bottom="24" left="24"/></padding>
+                    <Label text="Nenhum ato encontrado" wrapText="true" styleClass="label, cartao-titulo"/>
+                    <Label text="Tente outra palavra ou limpe os filtros." wrapText="true" maxWidth="360"
+                           minHeight="-Infinity" alignment="CENTER" textAlignment="CENTER" styleClass="label, sub"/>
+                    <Button text="Limpar filtros" onAction="#limparFiltros" minWidth="-Infinity"
+                            styleClass="button, button-outlined"/>
+                </VBox>
+            </placeholder>
+        </TableView>
+    </VBox>
+
+    <ScrollPane fitToWidth="true">
+        <VBox spacing="12">
+            <padding><Insets top="18" right="18" bottom="18" left="18"/></padding>
+
+            <VBox fx:id="nadaEscolhido" spacing="8" alignment="CENTER">
+                <padding><Insets top="24" right="24" bottom="24" left="24"/></padding>
+                <Label text="Escolha uma publicação" wrapText="true" styleClass="label, cartao-titulo"/>
+                <Label text="O resumo, os dados encontrados e o texto original aparecem aqui." wrapText="true"
+                       maxWidth="360" minHeight="-Infinity" alignment="CENTER" textAlignment="CENTER"
+                       styleClass="label, sub"/>
+            </VBox>
+
+            <VBox fx:id="detalhe" spacing="12">
+                <Label fx:id="titulo" wrapText="true" minHeight="-Infinity" styleClass="label, title-4"/>
+                <FlowPane fx:id="etiquetas" hgap="8" vgap="8"/>
+
+                <VBox spacing="8" styleClass="cartao">
+                    <Label text="Em resumo" wrapText="true" styleClass="label, cartao-titulo"/>
+                    <Label fx:id="resumo" wrapText="true" minHeight="-Infinity"/>
+                </VBox>
+
+                <VBox spacing="8" styleClass="cartao">
+                    <Label text="Texto original" wrapText="true" styleClass="label, cartao-titulo"/>
+                    <TextArea fx:id="textoOriginal" editable="false" wrapText="true" prefRowCount="12"/>
+                </VBox>
+
+                <VBox spacing="8" styleClass="cartao">
+                    <Label text="Dados encontrados" wrapText="true" styleClass="label, cartao-titulo"/>
+                    <VBox fx:id="dados" spacing="8"/>
+                </VBox>
+
+                <VBox spacing="8" styleClass="cartao">
+                    <Label fx:id="porQue" wrapText="true" styleClass="label, cartao-titulo"/>
+                    <Label fx:id="explicacao" wrapText="true" minHeight="-Infinity"/>
+                    <Label fx:id="motivo" wrapText="true" minHeight="-Infinity" styleClass="label, sub"/>
+                </VBox>
+            </VBox>
+        </VBox>
+    </ScrollPane>
+</SplitPane>

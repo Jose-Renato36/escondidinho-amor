@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Tela Ajuda: o texto fixo esta aqui; o glossario vem de glossario.txt, facil de editar. -->
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane fx:id="raiz" fitToWidth="true"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="diarios.desktop.controller.AjudaController">
+    <VBox spacing="14" maxWidth="900">
+        <padding><Insets top="20" right="24" bottom="24" left="24"/></padding>
+
+        <VBox spacing="8" styleClass="cartao">
+            <Label text="Como usar" wrapText="true" styleClass="label, cartao-titulo"/>
+            <Label wrapText="true" minHeight="-Infinity"
+                   text="1.  Em Início, veja o resumo e clique num número para saber o que ele conta."/>
+            <Label wrapText="true" minHeight="-Infinity"
+                   text="2.  Em Contratos, escolha uma linha e confira o trecho do diário à direita."/>
+            <Label wrapText="true" minHeight="-Infinity"
+                   text="3.  Em Empresas, consulte a Receita para ver os dados oficiais e os sinais de atenção."/>
+            <Label wrapText="true" minHeight="-Infinity"
+                   text="4.  Em Buscar diários, marque municípios e baixe publicações novas."/>
+        </VBox>
+
+        <VBox spacing="8" styleClass="cartao">
+            <Label text="Dá para confiar nos números?" wrapText="true" styleClass="label, cartao-titulo"/>
+            <Label wrapText="true" minHeight="-Infinity"
+                   text="O programa lê o texto por regras fixas, sem inteligência artificial. Ele pode deixar passar um contrato ou ler o valor errado, principalmente em tabelas."/>
+            <Label wrapText="true" minHeight="-Infinity"
+                   text="Por isso cada contrato mostra o trecho original. Antes de citar um número ou o nome de uma empresa, leia o trecho."/>
+        </VBox>
+
+        <VBox spacing="8" styleClass="cartao">
+            <Label text="Atalhos do teclado" wrapText="true" styleClass="label, cartao-titulo"/>
+            <Label wrapText="true" minHeight="-Infinity" text="Ctrl + 1 a Ctrl + 8: muda de tela."/>
+            <Label wrapText="true" minHeight="-Infinity" text="Ctrl + F: vai para o campo de busca da tela."/>
+            <Label wrapText="true" minHeight="-Infinity" text="Enter ou dois cliques numa norma: abre a publicação."/>
+        </VBox>
+
+        <Label text="Glossário" wrapText="true" styleClass="label, cartao-titulo"/>
+        <TextField fx:id="busca" promptText="Procurar uma palavra no glossário"
+                   accessibleText="Procurar uma palavra no glossário" prefWidth="260"/>
+        <VBox fx:id="termos" spacing="10"/>
+    </VBox>
+</ScrollPane>
