@@ -10,7 +10,6 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
-/** Consulta o cadastro de CNPJ na BrasilAPI (dados publicos da Receita Federal). */
 public class ClienteBrasilApi {
 
     public static final String URL_PADRAO = "https://brasilapi.com.br/api/cnpj/v1";
@@ -27,7 +26,6 @@ public class ClienteBrasilApi {
         this(System.getProperty("diarios.brasilapi", URL_PADRAO));
     }
 
-    /** A url base e parametro para os testes poderem apontar para um servidor local. */
     public ClienteBrasilApi(String urlBase) {
         this(urlBase, PAUSA_PADRAO_MS);
     }
@@ -44,11 +42,10 @@ public class ClienteBrasilApi {
                 .build();
     }
 
-    /** Devolve o JSON bruto da empresa. Nao consulta CNPJ que ja reprova nos digitos. */
     public synchronized String consultar(String cnpj) throws ColetaException {
         String digitos = Cnpj.somenteDigitos(cnpj);
         if (!Cnpj.valido(digitos)) {
-            throw new ColetaException(urlBase, "CNPJ invalido (digito verificador errado): " + cnpj);
+            throw new ColetaException("CNPJ invalido (digito verificador errado): " + cnpj);
         }
         esperarSuaVez();
         String url = urlBase + "/" + digitos;
@@ -62,10 +59,10 @@ public class ClienteBrasilApi {
                     HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             return tratar(url, resposta.statusCode(), resposta.body());
         } catch (IOException e) {
-            throw new ColetaException(url, "sem conexao com a BrasilAPI: " + e.getMessage(), true, 0);
+            throw new ColetaException("sem conexao com a BrasilAPI: " + e.getMessage(), true, 0);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new ColetaException(url, "consulta interrompida");
+            throw new ColetaException("consulta interrompida");
         }
     }
 
@@ -74,16 +71,15 @@ public class ClienteBrasilApi {
             return corpo;
         }
         if (status == 404) {
-            throw new ColetaException(url, "CNPJ nao encontrado na base da Receita");
+            throw new ColetaException("CNPJ nao encontrado na base da Receita");
         }
         if (status == 429) {
-            throw new ColetaException(url, "limite de consultas da BrasilAPI atingido; tente de novo em instantes",
+            throw new ColetaException("limite de consultas da BrasilAPI atingido; tente de novo em instantes",
                     true, 10000);
         }
-        throw new ColetaException(url, "BrasilAPI respondeu HTTP " + status, status >= 500, 5000);
+        throw new ColetaException("BrasilAPI respondeu HTTP " + status, status >= 500, 5000);
     }
 
-    /** Educacao com o servidor publico: no maximo uma consulta por segundo. */
     private void esperarSuaVez() throws ColetaException {
         long espera = ultimaConsulta + pausaEntreConsultasMs - System.currentTimeMillis();
         if (espera > 0) {
@@ -91,7 +87,7 @@ public class ClienteBrasilApi {
                 Thread.sleep(espera);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                throw new ColetaException(urlBase, "consulta interrompida");
+                throw new ColetaException("consulta interrompida");
             }
         }
         ultimaConsulta = System.currentTimeMillis();

@@ -13,7 +13,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/** A lista de contratacoes; ao lado, a escolhida e a prova no diario. */
 class PaginaContratos implements Pagina {
 
     private final Contexto contexto;
@@ -42,12 +41,10 @@ class PaginaContratos implements Pagina {
         return "M3 1 H10 L13 4 V15 H3 Z M5 7 H11 V8.5 H5 Z M5 10.5 H11 V12 H5 Z";
     }
 
-    /** Identifica um contrato no endereco, sem depender da posicao na lista. */
     static String chave(Contrato c) {
         return c.getIdentidadeAto() + "~" + c.getCnpj() + "~" + c.getValor().movePointRight(2).longValue();
     }
 
-    /** Os contratos do recorte que combinam com a busca, na ordem pedida. */
     List<Contrato> listar(Pedido p) {
         String palavra = Extrator.semAcento(p.p("q").toLowerCase());
         String digitos = Cnpj.somenteDigitos(palavra);

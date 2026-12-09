@@ -55,8 +55,7 @@ navegador** na janela, ou rode `diarios.servidor.Servidor` (abre `http://localho
 a coletar 1 dia para trás em segundo plano).
 
 Para rodar os testes, use o painel do Maven (**Lifecycle → test**): são **57 testes JUnit 5**, sobre
-os diários reais, mais servidores HTTP locais. O menu de terminal é
-`src/main/java/diarios/Principal.java`.
+os diários reais, mais servidores HTTP locais.
 
 > Se o IntelliJ marcar o código todo em vermelho, clique com o botão direito no `pom.xml` →
 > **Maven → Reload Project**.
@@ -221,6 +220,15 @@ pelo grupo**.
 O 100% mostra o limite da medida, não que o programa não erra: um diário com outro formato de
 tabela ou de extrato ainda não foi medido.
 
+**Como o gabarito foi anotado** (à mão, lendo o texto):
+
+- uma linha por ato e empresa contratada; ato sem contratação tem `cnpj` igual a `-`;
+- é contratação quando a publicação registra contrato, aditivo, apostila, compra, adjudicação,
+  homologação, patrocínio ou repasse em favor do CNPJ **e** informa o valor;
+- não é: registro cadastral, designação de fiscal, multa, notificação, licença, prorrogação sem valor;
+- `valores`: todos os aceitáveis, separados por `|`; com vários lotes, vale a soma;
+- `posicao`: início do ato no texto limpo (`Ato.getPosicao()`).
+
 Como o valor é escolhido (`EscolhaDoValor`), e cada contrato diz qual regra usou:
 
 1. coluna "homologado", em tabelas de fornecedores sem `R$`;
@@ -263,16 +271,12 @@ ao escolher numa lista e guarda o modo claro ou escuro.
   janela    ───▶ │ desktop/Janela (JavaFX)  │──┐
                  └──────────────────────────┘  │
                  ┌──────────────────────────┐  │
-  navegador ───▶ │ servidor/Servidor        │──┤
-                 └──────────────────────────┘  ▼
-                 ┌──────────────────────────┐
-  terminal  ───▶ │ Principal (menu)         │─▶ Aplicacao ─▶ coleta · etapas · analise
+  navegador ───▶ │ servidor/Servidor        │──┴─▶ Aplicacao ─▶ coleta · etapas · analise
                  └──────────────────────────┘
 ```
 
-`Aplicacao` concentra todo o trabalho (coletar, ler, interpretar). O menu de
-console, a janela e o painel só chamam os métodos dela — por isso os números são
-sempre os mesmos nos três.
+`Aplicacao` concentra o trabalho de coletar e ler. A janela e o painel só chamam os
+métodos dela — por isso os números são sempre os mesmos nos dois.
 
 ---
 
@@ -302,14 +306,13 @@ posições dos fatos continuam apontando para o lugar certo.
 
 ---
 
-## O que o programa produz
+## O que o programa tira dos diários
 
 Sobre os diários que vêm junto (aqui, o recusado e o de Belo Horizonte):
 
 ```
 aracaju_2026-03-11.txt          RECUSADO
    motivo: PDF sem texto extraível (provavelmente escaneado)
-   evidência: 1 linha de corpo em 1.717 linhas
 
 belo-horizonte_2026-03-25.txt   PROCESSADO
    limpeza      : 16.342 linhas → 5.478 removidas como lixo
@@ -350,7 +353,7 @@ corpo** — é um PDF escaneado, o conteúdo está em imagem.
 
 Sem a recusa explícita, o programa devolveria "0 atos", que é indistinguível de
 "dia sem publicação". São coisas diferentes, e `DiarioIlegivelException` carrega
-o motivo **e a evidência numérica** que sustenta a recusa.
+o motivo da recusa.
 
 ### 3. Descartar, nunca remontar
 
@@ -382,13 +385,13 @@ A regra: título só vira ato se houver corpo de texto depois dele. No diário d
 BH isso descarta **130 dos 221** títulos candidatos.
 
 Perder um ato é ruim; inventar 30 é pior, porque o erro não aparece — vira
-número no relatório.
+número na tela.
 
 ### 5. Todo fato guarda a posição no texto
 
 Não é "achei a data 24/03/2026". É "achei `24/03/2026` entre os caracteres
 4.502 e 4.512". O método `Fato.provar()` recorta o trecho original em volta, e
-a opção 11 do menu de terminal mostra isso ato por ato.
+a tela de atos mostra esse trecho para cada dado encontrado.
 
 Um extrator sem posição pede para acreditar nele. Um extrator com posição
 mostra a prova.
@@ -480,7 +483,6 @@ foram conferidas uma a uma no texto (a tela Atos publicados faz isso em segundos
 | `desktop/` | a janela JavaFX | interfaces, polimorfismo, threads (`Task`), MVC com FXML |
 | `servidor/` | o painel no navegador | interface `Pagina`, `String`, `StringBuilder` (+ `HttpServer`) |
 | `erros/` | duas exceções próprias | **exceção personalizada** |
-| `Principal.java` | menu de console | `Scanner`, `switch` |
 
 ---
 
@@ -493,7 +495,7 @@ escondidinho-amor/               raiz do repositorio
 ├── dados/
 │   ├── diarios/                 entrada: um .txt por diario
 │   ├── estado/                  fontes ligadas e historico de buscas
-│   └── saida/                   banco SQLite e relatorios (gerado, fora do git)
+│   └── saida/                   banco SQLite (gerado, fora do git)
 ├── docs/                        plano, roteiro e respostas reais das APIs
 └── codigo/
     ├── pom.xml                  configuracao do Maven (Java 17)
@@ -501,7 +503,6 @@ escondidinho-amor/               raiz do repositorio
     └── src/
         ├── main/java/diarios/
         │   ├── Aplicacao.java   o "cerebro": coletar, ler, interpretar
-        │   ├── Principal.java   menu de terminal
         │   ├── desktop/         janela JavaFX: abre a janela e o apoio comum as telas
         │   │   └── controller/  um Controller por tela (a tela esta em resources/diarios/fxml)
         │   ├── servidor/        painel no navegador: Servidor e uma classe Pagina por tela

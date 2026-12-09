@@ -253,7 +253,6 @@ Modalidade, objeto, vigência, número do contrato, órgão. Todos com teste e e
 |---|---|---|
 | Dividir `Aplicacao` (processar / coletar / histórico / threads) e usar `ExecutorService` no lugar de `Thread` + `volatile` | classe faz coisa demais (16 `synchronized`) | **alto** (zona vermelha) |
 | Arquivo de configuração (`dados/config.properties`): URLs das APIs, limites por ano, pausas, porta | hoje há constantes espalhadas | baixo |
-| Verificar se `Principal.java` (486 linhas, 123 `println`), `etapas/PaginaHtml` e `etapas/Visualizador` ainda são usados; **apagar o que sobrou** | parecem sobras do menu de terminal e do HTML estático | baixo |
 | Unificar acentuação: textos da `Interpretacao` e do painel web estão **sem acento**; os novos da janela têm | inconsistência visível | baixo |
 | `Banco`: migrações de esquema (versão do banco) | hoje só `CREATE TABLE IF NOT EXISTS` | médio |
 | Log com `java.util.logging` no lugar de `System.out` | já há `println` em `Aplicacao` e `Fontes` | baixo |
@@ -327,7 +326,8 @@ explicar sem olhar.
       falsos positivos maiores (R$ 4,2 milhões e R$ 1,4 milhão), pareados através do fecho de uma publicação.
 - [x] Coletar amostras reais das APIs (ver `amostras/ACHADOS.md`; CEIS e portal de BH não coletados).
 - [ ] Rodar o pacote no Windows e registrar o resultado.
-- [ ] Arquivo de configuração e limpeza de código morto (seção 6, itens baratos).
+- [ ] Arquivo de configuração (seção 6).
+- [x] Limpeza de código morto, com o menu de terminal (09/12/2026).
 
 ### Fase B: cruzamentos sem API nova + descrição (C4, C6, C5)
 - [ ] C4: "também aparece em" na ficha da empresa.

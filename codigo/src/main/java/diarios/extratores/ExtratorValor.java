@@ -49,7 +49,6 @@ public class ExtratorValor extends Extrator {
         return digitoExtra ? -1 : p + 3;
     }
 
-    /** "R$ 1.234,50" vira 1234.50, sempre com duas casas. */
     public static BigDecimal paraNumero(String valorTexto) {
         StringBuilder limpo = new StringBuilder();
         for (int i = 0; i < valorTexto.length(); i++) {

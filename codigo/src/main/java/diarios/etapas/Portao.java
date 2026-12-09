@@ -3,7 +3,6 @@ package diarios.etapas;
 import diarios.modelo.Ato;
 import diarios.modelo.Decisao;
 import diarios.modelo.Diario;
-import diarios.modelo.Fato;
 import diarios.modelo.TipoFato;
 
 public class Portao {

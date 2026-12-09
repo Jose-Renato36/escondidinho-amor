@@ -102,14 +102,6 @@ public class Rodada {
         return n;
     }
 
-    public List<String> registro() {
-        List<String> linhas = new ArrayList<>();
-        for (ResultadoColeta r : resultados) {
-            linhas.addAll(r.getRegistro());
-        }
-        return linhas;
-    }
-
     public String paraLinha() {
         return String.join(";", inicio, tipo, String.valueOf(dias), desde, ate, fim,
                 String.valueOf(fontes()), String.valueOf(baixados()),
@@ -119,9 +111,7 @@ public class Rodada {
 
     public String getInicio()     { return inicio; }
     public String getTipo()       { return tipo; }
-    public int getDias()          { return dias; }
     public String getDesde()      { return desde; }
     public String getAte()        { return ate; }
-    public String getFim()        { return fim; }
     public String getObservacao() { return observacao; }
 }

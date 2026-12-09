@@ -31,7 +31,12 @@ import diarios.modelo.Fato;
 import diarios.persistencia.Banco;
 import diarios.persistencia.ExportadorCsv;
 import java.sql.SQLException;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -187,13 +192,13 @@ class Testes {
         reaberta.ligarTodas(false);
         conferir("desligar todas zera", 0, new Fontes(pasta.toString()).ligadas().size());
 
-        ResultadoColeta falha = new ResultadoColeta(new Municipio("1", "X", "XX"));
+        ResultadoColeta falha = new ResultadoColeta();
         falha.marcarFalhaDeRede("sem rede");
         EstadoFonte e = new EstadoFonte(new Municipio("1", "X", "XX"), true, false);
         e.registrarResultado("agora", falha, "2026-03-20", "2026-03-25");
         conferir("falha de rede vira FALHOU", EstadoFonte.FALHOU, e.getStatus());
 
-        ResultadoColeta vazio = new ResultadoColeta(new Municipio("1", "X", "XX"));
+        ResultadoColeta vazio = new ResultadoColeta();
         e.registrarResultado("agora", vazio, "2026-03-20", "2026-03-25");
         conferir("sem edicao vira SEM_EDICAO", EstadoFonte.SEM_EDICAO, e.getStatus());
 
@@ -206,12 +211,12 @@ class Testes {
         conferir("dia seguinte (periodo novo): coleta", false,
                 e.jaCobre("2026-03-21", "2026-03-26"));
 
-        ResultadoColeta baixou = new ResultadoColeta(new Municipio("1", "X", "XX"));
+        ResultadoColeta baixou = new ResultadoColeta();
         baixou.contarBaixado();
         e.registrarResultado("agora", baixou, "2026-03-20", "2026-03-25");
         conferir("com dado: pula", true, e.jaCobre("2026-03-20", "2026-03-25"));
 
-        ResultadoColeta soPdf = new ResultadoColeta(new Municipio("1", "X", "XX"));
+        ResultadoColeta soPdf = new ResultadoColeta();
         soPdf.contarSemTexto();
         e.registrarResultado("agora", soPdf, "2026-03-20", "2026-03-25");
         conferir("so PDF conta como sem conteudo: pula", true, e.jaCobre("2026-03-20", "2026-03-25"));
@@ -267,7 +272,7 @@ class Testes {
     @DisplayName("Rodada: historico gravado e relido")
     void testarRodada() {
         Rodada r = new Rodada("2026-03-25 10:00:00", "coleta", 3, "2026-03-22", "2026-03-25");
-        ResultadoColeta rc = new ResultadoColeta(new Municipio("1", "X", "XX"));
+        ResultadoColeta rc = new ResultadoColeta();
         rc.contarBaixado();
         rc.contarBaixado();
         rc.contarJaExistia();
@@ -312,7 +317,6 @@ class Testes {
         conferir("multa nao entra no total", 0, p.total().signum());
     }
 
-    /** Nome da contratada lido de um termo inventado com um CNPJ e um valor. */
     private String contratadaLida(String credor, String cnpj) {
         String texto = "EXTRATO DO TERMO. Atracao Artistica ORQUESTRA EXEMPLO; " + credor
                 + ", inscrito no CNPJ nº " + cnpj + "; uma apresentacao no valor global de R$ 3.000,00.";
@@ -344,7 +348,7 @@ class Testes {
     void testarPipelineCompleto() {
 
         List<String> falhas = new ArrayList<>();
-        List<Diario> lidos = new Ingestao(Aplicacao.PASTA_DIARIOS).lerTodos(falhas);
+        List<Diario> lidos = new Ingestao(Aplicacao.PASTA_DIARIOS).lerTodos(falhas, new HashMap<>());
         conferirMaiorQue("leu diarios da pasta", lidos.size(), 1);
 
         Limpeza limpeza = new Limpeza();
@@ -433,23 +437,43 @@ class Testes {
         testarBancoComDadosReais(ok, painel, grafo);
     }
 
+    private static Path bancoDeTeste;
+
+    private static String arquivoTemporario() throws IOException {
+        bancoDeTeste = Files.createTempFile("diarios-teste", ".db");
+        bancoDeTeste.toFile().deleteOnExit();
+        return bancoDeTeste.toString();
+    }
+
+    private static int contarLinhas(String tabela) throws SQLException {
+        try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + bancoDeTeste);
+             Statement st = c.createStatement();
+             ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM " + tabela)) {
+            return rs.next() ? rs.getInt(1) : 0;
+        }
+    }
+
     private static void testarBancoComDadosReais(List<Diario> ok, PainelContratos painel,
                                                  GrafoNormas grafo) {
-        try (Banco banco = Banco.emMemoria()) {
+        try (Banco banco = Banco.emArquivo(arquivoTemporario())) {
             banco.salvar(ok, painel, grafo);
 
             int totalAtos = 0;
             for (Diario d : ok) {
                 totalAtos += d.getAtos().size();
             }
-            conferir("o banco tem todos os atos", totalAtos, banco.contar("atos"));
+            conferir("o banco tem todos os atos", totalAtos, contarLinhas("atos"));
             conferir("o banco tem todos os contratos", painel.getContratos().size(),
-                    banco.contar("contratos"));
+                    contarLinhas("contratos"));
             conferir("o banco tem todas as relacoes", grafo.getArestas().size(),
-                    banco.contar("relacoes"));
+                    contarLinhas("relacoes"));
 
             double somaSql = 0;
-            for (Object[] linha : banco.valorPorMunicipio()) {
+            List<String> municipios = new ArrayList<>();
+            for (Diario d : ok) {
+                municipios.add(d.getMunicipio());
+            }
+            for (Object[] linha : banco.valorPorMunicipio(municipios, "0000-00-00", "9999-99-99")) {
                 somaSql += ((Number) linha[1]).doubleValue();
             }
             marcar(Math.abs(somaSql - painel.total().doubleValue()) < 0.01,
@@ -457,17 +481,14 @@ class Testes {
                     "sql " + somaSql + " x painel " + painel.total());
 
             List<diarios.analise.Fornecedor> rankingJava = painel.ranking();
-            List<Object[]> rankingSql = banco.maioresFornecedores(1);
+            List<Object[]> rankingSql = banco.maioresFornecedores(1, municipios, "0000-00-00", "9999-99-99");
             conferir("o maior fornecedor no SQL e o mesmo do ranking em Java",
                     rankingJava.get(0).getCnpj(), rankingSql.get(0)[0]);
 
             banco.salvar(ok, painel, grafo);
             conferir("salvar de novo troca o conteudo, nao duplica", totalAtos,
-                    banco.contar("atos"));
-            conferirMaiorQue("busca por palavra acha atos", banco.buscarAtos("decreto").size(), 0);
-            conferir("busca trata % como texto, nao como curinga", 0,
-                    banco.buscarAtos("%%%palavra-inexistente%%%").size());
-        } catch (SQLException e) {
+                    contarLinhas("atos"));
+        } catch (SQLException | IOException e) {
             marcar(false, "banco SQLite", e.getMessage());
         }
     }

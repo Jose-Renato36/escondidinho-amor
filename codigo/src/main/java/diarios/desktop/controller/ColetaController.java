@@ -34,10 +34,6 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.util.Duration;
 
-/**
- * Controller da coleta. A coleta roda em outra thread (a da Aplicacao); aqui um Timeline
- * pergunta de tempo em tempo "ainda ocupado?" para atualizar a tela e avisar quando acabar.
- */
 public class ColetaController implements Aba {
 
     @FXML private ScrollPane raiz;
@@ -76,12 +72,10 @@ public class ColetaController implements Aba {
         busca.textProperty().addListener((o, antes, agora) -> filtrar());
         montarTabela();
 
-        // o relogio so roda enquanto ha busca: parado, o programa nao gasta processador
         relogio = new Timeline(new KeyFrame(Duration.millis(500), e -> verificar()));
         relogio.setCycleCount(Animation.INDEFINITE);
     }
 
-    /** @param aoTerminar o que a janela faz quando uma busca acaba */
     public void iniciar(Aplicacao app, Runnable aoTerminar) {
         this.app = app;
         this.aoTerminar = aoTerminar;
@@ -141,7 +135,6 @@ public class ColetaController implements Aba {
         relogio.play();
     }
 
-    /** Vindo do filtro: mostra so os municipios daquele estado. */
     public void mostrarEstado(String uf) {
         busca.setText(uf == null ? "" : uf);
         filtrar();
@@ -195,7 +188,6 @@ public class ColetaController implements Aba {
         }
     }
 
-    /** Diz em uma frase o que a busca trouxe, inclusive quando nao trouxe nada. */
     private static String resultado(Rodada r) {
         if (r == null) {
             return "Terminou.";
@@ -235,7 +227,6 @@ public class ColetaController implements Aba {
     @Override
     public void atualizar() {
         List<EstadoFonte> lista = new ArrayList<>(app.getFontes().todas());
-        // os marcados e os que ja tem diario primeiro: e o que a pessoa procura
         lista.sort((a, b) -> {
             int marcados = Boolean.compare(b.isLigada(), a.isLigada());
             return marcados != 0 ? marcados : Integer.compare(b.getDiariosNoAcervo(), a.getDiariosNoAcervo());

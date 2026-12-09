@@ -16,7 +16,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** O painel no navegador, pedido por pedido, num servidor local de verdade. */
 class TestesPainel {
 
     private static Servidor servidor;

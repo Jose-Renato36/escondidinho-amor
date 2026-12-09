@@ -12,7 +12,6 @@ import diarios.modelo.TipoFato;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Todos os atos, com busca e filtros, e o escolhido: resumo primeiro, texto depois. */
 class PaginaAtos implements Pagina {
 
     private static final int POR_PAGINA = 60;
@@ -49,7 +48,6 @@ class PaginaAtos implements Pagina {
         return "M1 3 H15 V5 H1 Z M1 7 H15 V9 H1 Z M1 11 H10 V13 H1 Z";
     }
 
-    /** Sem diferenca de acento ou maiuscula, e com todas as palavras digitadas, em qualquer ordem. */
     static List<Ato> listar(Pedido p) {
         String[] palavras = Extrator.semAcento(p.p("q").toLowerCase()).split("\\s+");
         List<Ato> lista = new ArrayList<>();
@@ -75,7 +73,7 @@ class PaginaAtos implements Pagina {
         int paginas = Math.max(1, (lista.size() + POR_PAGINA - 1) / POR_PAGINA);
         int pagina = Math.max(1, Math.min(paginas, Formulario.inteiro("n=" + p.p("n"), "n", 0)));
         if (p.p("n").isEmpty() && escolhido != null && lista.contains(escolhido)) {
-            pagina = lista.indexOf(escolhido) / POR_PAGINA + 1; // abre a pagina onde ele esta
+            pagina = lista.indexOf(escolhido) / POR_PAGINA + 1;
         }
         if (escolhido == null && !lista.isEmpty()) {
             escolhido = lista.get((pagina - 1) * POR_PAGINA);
@@ -177,7 +175,6 @@ class PaginaAtos implements Pagina {
          .append("</p><p class=\"sub\">Neste ato: ").append(Html.esc(a.getMotivo())).append(".</p></div>");
     }
 
-    /** O texto do ato com os fatos marcados e os CPFs mascarados (mascarar nao muda o tamanho). */
     static String marcado(Ato a) {
         String texto = Privacidade.mascararCpf(a.getTexto());
         List<int[]> trechos = new ArrayList<>();
@@ -189,7 +186,7 @@ class PaginaAtos implements Pagina {
         int cursor = 0;
         for (int[] t : trechos) {
             if (t[0] < cursor || t[1] > texto.length()) {
-                continue; // sobreposto a um ja marcado
+                continue;
             }
             s.append(Html.esc(texto.substring(cursor, t[0]))).append("<mark>")
              .append(Html.esc(texto.substring(t[0], t[1]))).append("</mark>");

@@ -22,7 +22,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** O que a interface mostra: textos legiveis, nomes limpos e a prova de cada contrato. */
 class TestesInterface {
 
     @Test
@@ -82,12 +81,11 @@ class TestesInterface {
                     }
                 }
             }
-            assertNotNull(prova, "sem prova: " + c);
-            assertTrue(prova.getMarcas().size() >= 2, "falta destacar CNPJ ou valor: " + c);
-            // soma de lotes nao aparece escrita; nos outros casos o numero tem de estar no trecho
+            assertNotNull(prova, "sem prova: " + c.getCnpj());
+            assertTrue(prova.getMarcas().size() >= 2, "falta destacar CNPJ ou valor: " + c.getCnpj());
             assertTrue(c.getComoFoiLido().startsWith("soma de")
                             || prova.getTrecho().contains(Contrato.formatarReal(c.getValor()).substring(3)),
-                    "trecho sem o valor: " + c);
+                    "trecho sem o valor: " + c.getCnpj());
         }
     }
 
@@ -95,7 +93,6 @@ class TestesInterface {
         "janela", "filtros", "inicio", "contratos", "empresas", "atos", "normas", "graficos", "coleta", "ajuda"
     };
 
-    /** Um nome trocado aqui so apareceria ao abrir a janela; o teste acha antes, sem tela. */
     @Test
     @DisplayName("em cada tela, os fx:id e onAction do FXML combinam com o Controller")
     void fxmlCombinaComOController() throws Exception {
@@ -111,14 +108,12 @@ class TestesInterface {
                     Element elemento = (Element) elementos.item(i);
                     if (elemento.hasAttribute("fx:id")) {
                         ids.add(elemento.getAttribute("fx:id"));
-                        // um fx:include entrega tambem o controller do arquivo incluido
                         if (elemento.getTagName().equals("fx:include")) {
                             ids.add(elemento.getAttribute("fx:id") + "Controller");
                         }
                     }
                     String acao = elemento.getAttribute("onAction");
                     if (!acao.isEmpty()) {
-                        // lanca excecao se o metodo nao existir
                         controller.getDeclaredMethod(acao.substring(1));
                     }
                 }

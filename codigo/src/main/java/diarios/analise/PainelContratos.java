@@ -57,11 +57,6 @@ public class PainelContratos {
     private final List<Contrato> contratos = new ArrayList<>();
     private final List<Contrato> descartados = new ArrayList<>();
 
-    public void limpar() {
-        contratos.clear();
-        descartados.clear();
-    }
-
     public void processar(List<Diario> diarios) {
         for (Diario d : diarios) {
             if (!d.isUtilizavel()) {
@@ -96,8 +91,6 @@ public class PainelContratos {
                         descartados.add(c);
                         continue;
                     }
-                    // mesma empresa, mesmo valor, mesmo diario, outro ato: ata e homologacao
-                    // da mesma compra. Conta uma vez e guarda onde mais saiu.
                     String chave = c.getCnpj() + "|" + c.getValor();
                     Contrato anterior = jaVistos.get(chave);
                     if (anterior != null && !anterior.getIdentidadeAto().equals(c.getIdentidadeAto())) {
@@ -114,21 +107,14 @@ public class PainelContratos {
     private static final String SEM_NOME = "(nao identificada)";
     private static final int FIM_DO_TRECHO = 100;
 
-    // palavras de cabecalho de tabela que grudam no nome da primeira empresa da lista
     private static final Pattern CABECALHO_NO_NOME = Pattern.compile(
             "^.*\\b(Diferença|DIFERENÇA|Homologado|HOMOLOGADO|QUANTIDADE|UNITÁRIO|GLOBAL)\\b\\s*");
 
     private String semCabecalhoDeTabela(String nome) {
-        // o espaco inseparavel dos PDFs escapa do trim()
         String limpo = CABECALHO_NO_NOME.matcher(nome.replace('\u00a0', ' ')).replaceFirst("").trim();
         return limpo.length() >= NOME_MINIMO ? limpo : SEM_NOME;
     }
 
-    /**
-     * O microempreendedor (MEI) e registrado com os oito primeiros numeros do proprio CNPJ antes
-     * do nome da pessoa: "11.222.333 FULANA DE TAL". Como os numeros tem de bater com o CNPJ,
-     * este nome vale mais que o das outras regras.
-     */
     private String nomeDeMei(String nomeLido, String texto, Fato cnpj) {
         String digitos = cnpj.getValor().replaceAll("\\D", "");
         Pattern mei = Pattern.compile("(?<![\\d./])" + digitos.substring(0, 2) + "\\.?"
@@ -139,7 +125,7 @@ public class PainelContratos {
         String nome = nomeLido;
         Matcher achado = mei.matcher(antes);
         while (achado.find()) {
-            nome = achado.group(1).trim().replaceAll(" +", " "); // vale o mais perto do CNPJ
+            nome = achado.group(1).trim().replaceAll(" +", " ");
         }
         return nome;
     }
@@ -161,9 +147,6 @@ public class PainelContratos {
         if (ultimaMarca < 0) {
             return new String[] {INDEFINIDO, seFaltarNome(nomeAntesDe(texto, posicaoCnpj, de), janela)};
         }
-        // numa lista de vencedoras a palavra vale para todas, mas o nome depois dela e o da
-        // primeira: se ha outro CNPJ no meio, o nome deste esta entre os dois
-        // no texto com as quebras de linha, para achar tambem o CNPJ quebrado
         int outroCnpj = fimDoUltimoCnpj(texto.substring(de, posicaoCnpj));
         if (outroCnpj > ultimaMarca) {
             String entre = janela.substring(outroCnpj);
@@ -172,7 +155,6 @@ public class PainelContratos {
         return new String[] {papel, seFaltarNome(nomeDepoisDaMarca(janela, ultimaMarca), janela)};
     }
 
-    // o texto colado antes do CNPJ: "... Fulana Ltda - CNPJ nº " ou "destinada à OSC Fulana, CNPJ: "
     private static final Pattern LIGACAO_ATE_O_CNPJ = Pattern.compile(
             "[\\s,:(\\-–]*((inscrit\\p{L}* (no|sob) o )?(CPF/)?CNPJ(/MF)?( sob o)?( n[º°o.]*)?[\\s:]*)?$");
     private static final Pattern NOME_COM_SUFIXO = Pattern.compile(
@@ -180,7 +162,6 @@ public class PainelContratos {
             + " +(?:LTDA\\.?(?: ?- ?ME\\.?)?|Ltda\\.?|EIRELI|S/A|S\\.A\\.?))$");
     private static final Pattern ENTIDADE = Pattern.compile("\\bOSC +([^,;]{4,90})$");
 
-    /** Quando as regras de papel nao acham nome, tenta o que esta encostado no CNPJ. */
     private String seFaltarNome(String nome, String antesDoCnpj) {
         if (!nome.equals(SEM_NOME)) {
             return nome;
@@ -190,7 +171,6 @@ public class PainelContratos {
         if (entidade.find()) {
             return limparBordas(entidade.group(1));
         }
-        // so o final interessa; procurar no trecho inteiro sai caro
         Matcher comSufixo = NOME_COM_SUFIXO.matcher(limpo.substring(Math.max(0, limpo.length() - FIM_DO_TRECHO)));
         return comSufixo.find() ? comSufixo.group(1).trim() : SEM_NOME;
     }
@@ -203,7 +183,6 @@ public class PainelContratos {
         while (i < janela.length() && (janela.charAt(i) == ':' || janela.charAt(i) == ' ')) {
             i++;
         }
-        // "Item 01 – Fulana Ltda" e "(licitante vencedora): Fulana": o nome vem depois disso
         String resto = janela.substring(Math.min(i, janela.length()))
                 .replaceFirst("^\\([^)]*\\)\\s*:?\\s*", "")
                 .replaceFirst("^(?i)(item|itens|lote)s? [\\d ,ae]+[–-]\\s*", "");
@@ -334,7 +313,6 @@ public class PainelContratos {
         return letras > 0 && (maiusculas * 100 / letras) >= MAIUSCULAS_MINIMAS;
     }
 
-    /** Um painel so com o que veio destes atos (usado pelos filtros de estado e periodo). */
     public PainelContratos recortar(Set<String> atos) {
         PainelContratos menor = new PainelContratos();
         for (Contrato c : contratos) {
@@ -376,7 +354,6 @@ public class PainelContratos {
         return soma;
     }
 
-    /** Fornecedores somados por CNPJ, do que mais recebeu para o que menos recebeu. */
     public List<Fornecedor> ranking() {
         List<Fornecedor> fornecedores = new ArrayList<>();
         for (Contrato c : contratos) {
@@ -387,7 +364,6 @@ public class PainelContratos {
             }
             f.somar(c);
         }
-        // sort e estavel: empatados ficam na ordem em que apareceram nos diarios
         fornecedores.sort((x, y) -> y.getTotal().compareTo(x.getTotal()));
         return fornecedores;
     }

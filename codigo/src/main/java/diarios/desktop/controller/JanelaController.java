@@ -33,18 +33,12 @@ import javafx.scene.control.ToggleGroup;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
-import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 
-/**
- * Controller da janela: carrega as telas, troca de uma para outra e manda ler os diarios.
- * A moldura esta em janela.fxml.
- */
 public class JanelaController implements Navegador {
 
     private static final int PORTA_WEB = 8080;
 
-    @FXML private BorderPane raiz;
     @FXML private ToggleGroup menu;
     @FXML private ToggleButton menuInicio;
     @FXML private ToggleButton menuContratos;
@@ -59,8 +53,8 @@ public class JanelaController implements Navegador {
     @FXML private Label descricaoDaPagina;
     @FXML private ProgressIndicator girando;
     @FXML private Label status;
-    @FXML private javafx.scene.layout.FlowPane filtros;          // o conteudo de filtros.fxml
-    @FXML private FiltrosController filtrosController;           // e o controller dele
+    @FXML private javafx.scene.layout.FlowPane filtros;
+    @FXML private FiltrosController filtrosController;
     @FXML private StackPane area;
 
     private final List<Aba> abas = new ArrayList<>();
@@ -77,7 +71,7 @@ public class JanelaController implements Navegador {
     private AjudaController ajuda;
     private Aba atual;
     private boolean carregado = false;
-    private List<Diario> mostrados = null; // o que as telas exibem
+    private List<Diario> mostrados = null;
 
     @FXML
     private void initialize() {
@@ -86,9 +80,6 @@ public class JanelaController implements Navegador {
                 escuro ? new PrimerDark().getUserAgentStylesheet() : new PrimerLight().getUserAgentStylesheet()));
     }
 
-    /**
-     * @param abrirEndereco como abrir uma pagina no navegador do computador
-     */
     public void iniciar(Aplicacao app, Banco banco, Consumer<String> abrirEndereco) {
         this.app = app;
         this.banco = banco;
@@ -101,7 +92,6 @@ public class JanelaController implements Navegador {
         irPara(abas.get(0));
     }
 
-    /** Carrega cada tela do seu .fxml e entrega ao Controller o que ele precisa. */
     private void montarTelas(ServicoEmpresas servico) {
         InicioController inicio = carregar("inicio.fxml");
         inicio.iniciar(acervo, this);
@@ -119,11 +109,9 @@ public class JanelaController implements Navegador {
         coleta.iniciar(app, this::reprocessarSemLer);
         ajuda = carregar("ajuda.fxml");
 
-        // a ordem aqui e a ordem do menu e dos atalhos Ctrl+1 a Ctrl+8
         abas.addAll(List.of(inicio, contratos, empresas, atos, normas, graficos, coleta, ajuda));
     }
 
-    /** O FXMLLoader le o arquivo, cria os componentes e o Controller indicado em fx:controller. */
     private static <T> T carregar(String arquivo) {
         FXMLLoader leitor = new FXMLLoader(JanelaController.class.getResource("/diarios/fxml/" + arquivo));
         try {
@@ -162,7 +150,6 @@ public class JanelaController implements Navegador {
         });
     }
 
-    /** Troca de tela e mantem o menu marcando onde a pessoa esta, venha ela de onde vier. */
     private void irPara(Aba aba) {
         atual = aba;
         for (javafx.scene.control.Toggle t : menu.getToggles()) {
@@ -220,31 +207,26 @@ public class JanelaController implements Navegador {
         filtrosController.limparTudo();
     }
 
-    /** O filtro mudou: todas as telas se redesenham com o novo recorte. */
     private void atualizarTelas() {
         for (Aba a : abas) {
             a.atualizar();
         }
     }
 
-    /** Primeira leitura da pasta de diarios, com a janela ja na tela. */
     public void lerDiarios() {
         executar("Lendo os diários…", true);
     }
 
-    /** Uma busca feita pelo navegador muda os dados: ao voltar para a janela, redesenha. */
     public void aoVoltarParaAJanela() {
         if (carregado && !app.isOcupado() && app.getDiarios() != mostrados) {
             reprocessarSemLer();
         }
     }
 
-    /** A coleta ja processou a pasta sozinha; aqui so grava no banco e redesenha. */
     private void reprocessarSemLer() {
         executar("Atualizando as telas…", false);
     }
 
-    /** Roda o trabalho pesado fora da thread da interface e so depois mexe nas telas. */
     private void executar(String mensagem, boolean lerPasta) {
         status.setText(mensagem);
         girando.setVisible(true);
@@ -262,8 +244,8 @@ public class JanelaController implements Navegador {
             acervo.recarregar();
             carregado = true;
             mostrados = app.getDiarios();
-            empresas.esquecerFichas(); // consultas feitas no navegador passam a aparecer
-            filtrosController.recarregar(); // redesenha todas as telas
+            empresas.esquecerFichas();
+            filtrosController.recarregar();
             irPara(atual);
             girando.setVisible(false);
             status.setText("Atualizado em " + Rotulos.dataHora(app.getUltimoProcessamento()));
@@ -283,7 +265,6 @@ public class JanelaController implements Navegador {
         t.start();
     }
 
-    /** Grava depois que a tela ja apareceu: a pessoa nao espera o disco. So os graficos usam o banco. */
     private void guardarNoBanco() {
         Task<Void> gravacao = new Task<>() {
             @Override
@@ -313,7 +294,6 @@ public class JanelaController implements Navegador {
         abrirEndereco.accept("http://localhost:" + servidorWeb.getPorta());
     }
 
-    /** Ao fechar a janela: desliga o painel do navegador, se foi aberto. */
     public void encerrar() {
         if (servidorWeb != null) {
             servidorWeb.parar();

@@ -15,18 +15,15 @@ import javafx.scene.control.TableView;
 import javafx.scene.layout.VBox;
 import java.util.function.Consumer;
 
-/** Liga as colunas declaradas no FXML aos dados, para os controllers nao repetirem o mesmo codigo. */
 public final class Tabelas {
 
     private Tabelas() {
     }
 
-    /** Coluna de texto: o leitor diz como tirar o texto de cada linha da tabela. */
     public static <T> void ligarTexto(TableColumn<T, String> coluna, Function<T, String> leitor) {
         coluna.setCellValueFactory(v -> new SimpleStringProperty(leitor.apply(v.getValue())));
     }
 
-    /** Coluna em duas linhas (nome em cima, detalhe embaixo); ordena pela primeira. */
     public static <T> void ligarDuasLinhas(TableColumn<T, String> coluna,
                                            Function<T, String> principal, Function<T, String> detalhe) {
         ligarTexto(coluna, principal);
@@ -48,7 +45,6 @@ public final class Tabelas {
         });
     }
 
-    /** Coluna numerica: ordena pelo numero, mostra em reais e alinha a direita. */
     public static <T> void ligarReais(TableColumn<T, BigDecimal> coluna, Function<T, BigDecimal> leitor) {
         coluna.setCellValueFactory(v -> new SimpleObjectProperty<>(leitor.apply(v.getValue())));
         coluna.setCellFactory(c -> new TableCell<>() {
@@ -61,7 +57,6 @@ public final class Tabelas {
         });
     }
 
-    /** Coluna de data: mostra dd/mm/aaaa mas ordena como aaaa-mm-dd. */
     public static <T> void ligarData(TableColumn<T, String> coluna, Function<T, String> leitorIso) {
         ligarTexto(coluna, leitorIso);
         coluna.setCellFactory(c -> new TableCell<>() {
@@ -73,7 +68,6 @@ public final class Tabelas {
         });
     }
 
-    /** Dois cliques (ou Enter) numa linha abrem o detalhe em outra tela. */
     public static <T> void aoAbrir(TableView<T> tabela, Consumer<T> acao) {
         tabela.setRowFactory(t -> {
             TableRow<T> linha = new TableRow<>();

@@ -7,10 +7,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * O trecho do diario que sustenta um contrato, com o CNPJ e o valor marcados, para a pessoa
- * conferir com os proprios olhos. O CPF sai mascarado.
- */
 public class Prova {
 
     private static final int ANTES = 220;
@@ -25,7 +21,6 @@ public class Prova {
         this.marcas = marcas;
     }
 
-    /** Devolve null se o contrato nao guardou de onde saiu (nao deveria acontecer). */
     public static Prova de(Diario diario, Contrato contrato) {
         List<int[]> posicoes = contrato.getTrechos();
         if (posicoes.isEmpty()) {
@@ -44,7 +39,6 @@ public class Prova {
             recortar(texto, Math.max(0, primeira - ANTES), Math.min(texto.length(), ultima + DEPOIS),
                     posicoes, trecho, marcas);
         } else {
-            // CNPJ e valor longe um do outro (total no fim de uma tabela): dois recortes
             recortar(texto, Math.max(0, primeira - ANTES), Math.min(texto.length(), primeira + DEPOIS * 2),
                     posicoes, trecho, marcas);
             trecho.append("  […]  ");
@@ -58,7 +52,6 @@ public class Prova {
     private static void recortar(String texto, int de, int ate, List<int[]> posicoes,
                                  StringBuilder trecho, List<int[]> marcas) {
         int base = trecho.length();
-        // mascarar CPF e trocar quebras nao muda o tamanho, entao as posicoes continuam validas
         trecho.append(Privacidade.mascararCpf(texto.substring(de, ate).replace('\n', ' ')));
         for (int[] p : posicoes) {
             if (p[0] >= de && p[1] <= ate) {
@@ -71,7 +64,6 @@ public class Prova {
         return trecho;
     }
 
-    /** Pares [inicio, fim) dentro do trecho, em ordem. */
     public List<int[]> getMarcas() {
         return Collections.unmodifiableList(marcas);
     }

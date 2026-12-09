@@ -22,10 +22,4 @@ public class Achado {
     public String getTitulo()    { return titulo; }
     public String getFrase()     { return frase; }
     public String getEvidencia() { return evidencia; }
-
-    @Override
-    public String toString() {
-        return "[" + nivel + "] " + titulo + "\n      " + frase
-                + "\n      evidencia: " + evidencia;
-    }
 }

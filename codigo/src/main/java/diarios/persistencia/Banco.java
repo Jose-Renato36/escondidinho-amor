@@ -16,11 +16,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Guarda atos, contratos e relacoes entre normas num banco SQLite (um arquivo .db).
- * O resultado do pipeline continua sendo calculado em memoria; o banco e uma
- * "fotografia" dele que permite consultar com SQL sem reprocessar os diarios.
- */
 public class Banco implements AutoCloseable {
 
     public static final String ARQUIVO_PADRAO = "dados/saida/diarios.db";
@@ -29,7 +24,6 @@ public class Banco implements AutoCloseable {
 
     public Banco(String url) throws SQLException {
         this.conexao = DriverManager.getConnection(url);
-        // o banco e uma copia refeita a cada leitura: pode gravar sem esperar o disco confirmar
         try (Statement st = conexao.createStatement()) {
             st.execute("PRAGMA synchronous = NORMAL");
             st.execute("PRAGMA journal_mode = WAL");
@@ -61,7 +55,6 @@ public class Banco implements AutoCloseable {
         }
     }
 
-    /** Troca o conteudo do banco pelo resultado do ultimo processamento, tudo numa transacao. */
     public synchronized void salvar(List<Diario> diarios, PainelContratos painel, GrafoNormas grafo)
             throws SQLException {
         conexao.setAutoCommit(false);
@@ -115,7 +108,6 @@ public class Banco implements AutoCloseable {
                 ps.setString(3, c.getCnpj());
                 ps.setString(4, c.getContratada());
                 ps.setString(5, c.getPapel());
-                // o SQLite nao tem tipo decimal; esta copia serve so para os graficos
                 ps.setDouble(6, c.getValor().doubleValue());
                 ps.setString(7, c.getProcesso());
                 ps.setString(8, c.getIdentidadeAto());
@@ -138,10 +130,6 @@ public class Banco implements AutoCloseable {
         }
     }
 
-    /**
-     * Cache das consultas de CNPJ. Fica fora do salvar(): reprocessar os diarios apaga
-     * atos e contratos, mas nao deve apagar o que ja foi consultado na Receita.
-     */
     public synchronized Optional<String> jsonDaEmpresa(String cnpj) throws SQLException {
         try (PreparedStatement ps = conexao.prepareStatement("SELECT json FROM empresas WHERE cnpj = ?")) {
             ps.setString(1, cnpj);
@@ -161,30 +149,6 @@ public class Banco implements AutoCloseable {
         }
     }
 
-    public synchronized int contar(String tabela) throws SQLException {
-        if (!tabela.equals("atos") && !tabela.equals("contratos") && !tabela.equals("relacoes")
-                && !tabela.equals("empresas")) {
-            throw new IllegalArgumentException("tabela desconhecida: " + tabela);
-        }
-        try (Statement st = conexao.createStatement();
-             ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM " + tabela)) {
-            return rs.next() ? rs.getInt(1) : 0;
-        }
-    }
-
-    /** Cada linha: municipio, total contratado, numero de contratos. Maior total primeiro. */
-    public synchronized List<Object[]> valorPorMunicipio() throws SQLException {
-        return consultar("SELECT municipio, SUM(valor), COUNT(*) FROM contratos "
-                + "GROUP BY municipio ORDER BY SUM(valor) DESC", 3);
-    }
-
-    /** Cada linha: cnpj, nome, total recebido, numero de contratos. Maior total primeiro. */
-    public synchronized List<Object[]> maioresFornecedores(int limite) throws SQLException {
-        return consultar("SELECT cnpj, MAX(contratada), SUM(valor), COUNT(*) FROM contratos "
-                + "GROUP BY cnpj ORDER BY SUM(valor) DESC LIMIT " + Math.max(1, limite), 4);
-    }
-
-    /** Como valorPorMunicipio(), mas so com estes municipios e dentro do intervalo de datas. */
     public synchronized List<Object[]> valorPorMunicipio(List<String> municipios, String de, String ate)
             throws SQLException {
         return filtrada("SELECT municipio, SUM(valor), COUNT(*) FROM contratos",
@@ -203,7 +167,6 @@ public class Banco implements AutoCloseable {
                 "GROUP BY decisao ORDER BY COUNT(*) DESC", 2, municipios, de, ate);
     }
 
-    /** Monta o WHERE com um "?" para cada municipio: os valores nunca entram no texto do SQL. */
     private List<Object[]> filtrada(String selecao, String agrupamento, int colunas,
                                          List<String> municipios, String de, String ate) throws SQLException {
         List<Object[]> linhas = new ArrayList<>();
@@ -223,41 +186,6 @@ public class Banco implements AutoCloseable {
                 while (rs.next()) {
                     linhas.add(lerLinha(rs, colunas));
                 }
-            }
-        }
-        return linhas;
-    }
-
-    /** Cada linha: decisao, quantidade. */
-    public synchronized List<Object[]> atosPorDecisao() throws SQLException {
-        return consultar("SELECT decisao, COUNT(*) FROM atos GROUP BY decisao "
-                + "ORDER BY COUNT(*) DESC", 2);
-    }
-
-    /** Cada linha: identidade, municipio, data, titulo, decisao. Procura no titulo e no texto. */
-    public synchronized List<Object[]> buscarAtos(String termo) throws SQLException {
-        String sql = "SELECT identidade, municipio, data, titulo, decisao FROM atos "
-                + "WHERE titulo LIKE ? ESCAPE '\\' OR texto LIKE ? ESCAPE '\\' "
-                + "ORDER BY data DESC, identidade LIMIT 500";
-        String padrao = "%" + termo.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
-        List<Object[]> linhas = new ArrayList<>();
-        try (PreparedStatement ps = conexao.prepareStatement(sql)) {
-            ps.setString(1, padrao);
-            ps.setString(2, padrao);
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    linhas.add(lerLinha(rs, 5));
-                }
-            }
-        }
-        return linhas;
-    }
-
-    private List<Object[]> consultar(String sql, int colunas) throws SQLException {
-        List<Object[]> linhas = new ArrayList<>();
-        try (Statement st = conexao.createStatement(); ResultSet rs = st.executeQuery(sql)) {
-            while (rs.next()) {
-                linhas.add(lerLinha(rs, colunas));
             }
         }
         return linhas;

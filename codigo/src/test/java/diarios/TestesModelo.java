@@ -13,7 +13,6 @@ import java.math.BigDecimal;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** As regras que as classes do modelo garantem sozinhas. */
 class TestesModelo {
 
     private static Contrato contrato(String cnpj, BigDecimal valor) {

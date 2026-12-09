@@ -44,9 +44,4 @@ public class Fato {
     public int hashCode() {
         return (tipo + "|" + valor).hashCode();
     }
-
-    @Override
-    public String toString() {
-        return String.format("%-10s %-30s [%d..%d]", tipo, valor, inicio, fim);
-    }
 }

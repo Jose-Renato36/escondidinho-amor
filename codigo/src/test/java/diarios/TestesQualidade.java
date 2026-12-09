@@ -24,16 +24,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Quanto o PainelContratos acerta, medido nos diarios reais contra o gabarito.csv. */
 class TestesQualidade {
 
-    // Pisos um pouco abaixo do medido: o teste falha se a qualidade piorar.
     private static final double PRECISAO_MINIMA = 0.95;
     private static final double REVOCACAO_MINIMA = 0.95;
     private static final double VALOR_CERTO_MINIMO = 0.95;
 
     private static Aplicacao app;
-    /** identidade do ato -> "arquivo;posicao" */
     private static final Map<String, String> ONDE = new HashMap<>();
 
     @BeforeAll
@@ -55,7 +52,7 @@ class TestesQualidade {
                 .anyMatch(a -> a.getTitulo().startsWith("RESOLUÇÃO CMAS-BH Nº 028/2026"));
         assertTrue(achou, "a resolucao do CMAS deve ser um ato separado");
         for (Contrato c : app.getPainel().getContratos()) {
-            assertFalse(c.getValor().compareTo(new BigDecimal("145.00")) == 0, "valor/hora de outro ato virou contrato: " + c);
+            assertFalse(c.getValor().compareTo(new BigDecimal("145.00")) == 0, "valor/hora de outro ato virou contrato: " + c.getCnpj());
             assertFalse(c.getCnpj().equals("10.987.990/0001-66"), "associacao inscrita virou contratada");
         }
     }
@@ -64,8 +61,8 @@ class TestesQualidade {
     @DisplayName("valor depois do fecho de uma publicacao nao e pareado com CNPJ de antes")
     void fechoSeparaPublicacoes() {
         for (Contrato c : app.getPainel().getContratos()) {
-            assertFalse(c.getCnpj().equals("39.316.457/0001-45"), "notificacao virou contrato: " + c);
-            assertFalse(c.getCnpj().equals("60.860.087/0031-14"), "cancelamento de licenca virou contrato: " + c);
+            assertFalse(c.getCnpj().equals("39.316.457/0001-45"), "notificacao virou contrato: " + c.getCnpj());
+            assertFalse(c.getCnpj().equals("60.860.087/0031-14"), "cancelamento de licenca virou contrato: " + c.getCnpj());
         }
     }
 
@@ -84,9 +81,7 @@ class TestesQualidade {
     @Test
     @DisplayName("preco unitario nao vira valor do contrato")
     void precoUnitarioNaoEContrato() {
-        // "R$ 6,28 R$ 8.792,00": o segundo e o total
         assertEquals(new BigDecimal("8792.00"), valorDe("00.874.929/0001-40"));
-        // tabela com varios itens: vale o "valor da adjudicacao", nao a linha mais proxima
         assertEquals(new BigDecimal("191283.00"), valorDe("26.395.502/0001-52"));
     }
 
@@ -94,7 +89,7 @@ class TestesQualidade {
     @DisplayName("o trecho 'onde se le' de uma retificacao nao conta")
     void textoSubstituidoNaoConta() {
         for (Contrato c : app.getPainel().getContratos()) {
-            assertFalse(c.getValor().compareTo(new BigDecimal("76381.00")) == 0, "valor antigo virou contrato: " + c);
+            assertFalse(c.getValor().compareTo(new BigDecimal("76381.00")) == 0, "valor antigo virou contrato: " + c.getCnpj());
         }
         assertEquals(new BigDecimal("63027.50"), valorDe("23.929.719/0001-07"));
     }
@@ -155,7 +150,7 @@ class TestesQualidade {
         Map<String, Set<BigDecimal>> esperados = new HashMap<>();
         Set<String> atosAnotados = new HashSet<>();
         for (String linha : lerGabarito().split("\\R")) {
-            if (linha.isBlank() || linha.startsWith("#") || linha.startsWith("arquivo;")) {
+            if (linha.isBlank() || linha.startsWith("arquivo;")) {
                 continue;
             }
             String[] campo = linha.split(";", -1);
@@ -170,7 +165,6 @@ class TestesQualidade {
             esperados.put(campo[0] + ";" + campo[1] + ";" + campo[2], valores);
         }
 
-        // se a limpeza ou a fragmentacao mudarem, o gabarito precisa ser revisto
         Set<String> atosComCnpj = new HashSet<>();
         for (Diario d : app.getDiarios()) {
             for (Ato a : d.getAtos()) {

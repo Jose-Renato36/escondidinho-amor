@@ -6,10 +6,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
-/**
- * Escreve uma tabela em CSV no formato que o Excel em portugues abre direto:
- * separador ponto e virgula e UTF-8 com BOM (sem o BOM, os acentos quebram).
- */
 public class ExportadorCsv {
 
     private static final String SEPARADOR = ";";
@@ -20,7 +16,6 @@ public class ExportadorCsv {
         Files.writeString(destino, texto(cabecalho, linhas), StandardCharsets.UTF_8);
     }
 
-    /** O conteudo do CSV, para quem entrega sem gravar arquivo (o painel no navegador). */
     public static String texto(String[] cabecalho, List<String[]> linhas) {
         StringBuilder s = new StringBuilder(BOM);
         s.append(linha(cabecalho));

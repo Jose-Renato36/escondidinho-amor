@@ -11,10 +11,6 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * Traduz o que o programa guarda ("belo-horizonte", "2026-03-25", "DUVIDOSO") para o que uma
- * pessoa le. So muda a escrita: as comparacoes continuam usando os valores internos.
- */
 public final class Rotulos {
 
     public static final String SEM_NOME = "Nome não identificado";
@@ -44,7 +40,6 @@ public final class Rotulos {
     private Rotulos() {
     }
 
-    /** Aprende o nome certo (com acento) dos municipios que o programa conhece. */
     public static synchronized void conhecer(Iterable<EstadoFonte> fontes) {
         for (EstadoFonte f : fontes) {
             Municipio m = f.getMunicipio();
@@ -58,7 +53,6 @@ public final class Rotulos {
         return nome != null ? nome : capitalizar(apelido.replace('-', ' '));
     }
 
-    /** A sigla do estado do municipio, ou "??" se o programa nao o conhece. */
     public static synchronized String uf(String apelido) {
         String uf = ESTADO_DO_MUNICIPIO.get(apelido);
         return uf != null ? uf : "??";
@@ -73,7 +67,6 @@ public final class Rotulos {
         return "Estado não identificado";
     }
 
-    /** As 27 siglas, em ordem alfabetica do nome do estado. */
     public static String[] siglas() {
         String[] s = new String[ESTADOS.length];
         for (int i = 0; i < s.length; i++) {
@@ -82,7 +75,6 @@ public final class Rotulos {
         return s;
     }
 
-    /** "2026-03-25" vira "25/03/2026"; o que nao for data volta como veio. */
     public static String data(String iso) {
         if (iso == null || iso.length() < 10 || iso.charAt(4) != '-' || iso.charAt(7) != '-') {
             return iso == null ? "" : iso;
@@ -90,7 +82,6 @@ public final class Rotulos {
         return iso.substring(8, 10) + "/" + iso.substring(5, 7) + "/" + iso.substring(0, 4);
     }
 
-    /** "2026-09-30 18:52:38" vira "30/09/2026 às 18:52". */
     public static String dataHora(String texto) {
         if (texto == null || texto.length() < 16) {
             return data(texto);
@@ -98,7 +89,6 @@ public final class Rotulos {
         return data(texto.substring(0, 10)) + " às " + texto.substring(11, 16);
     }
 
-    /** Valor curto para destaque: "R$ 4,1 mi", "R$ 63 mil". */
     public static String reaisCurto(BigDecimal v) {
         Locale br = Locale.forLanguageTag("pt-BR");
         if (v.compareTo(BigDecimal.valueOf(1_000_000)) >= 0) {
@@ -110,7 +100,6 @@ public final class Rotulos {
         return Contrato.formatarReal(v);
     }
 
-    /** "1 contrato", "3 contratos". */
     public static String plural(int n, String um, String varios) {
         return n + " " + (n == 1 ? um : varios);
     }
@@ -150,7 +139,6 @@ public final class Rotulos {
         };
     }
 
-    /** "RESOLUCAO" ou "resolucao" vira "Resolução". */
     public static String tipoDeAto(String especie) {
         String s = especie.toLowerCase().replace('-', ' ');
         s = switch (s) {
@@ -173,7 +161,6 @@ public final class Rotulos {
         };
     }
 
-    /** "lei-complementar:116" vira "Lei Complementar nº 116". */
     public static String norma(String chave) {
         int sep = chave.indexOf(':');
         if (sep < 0) {
@@ -182,7 +169,6 @@ public final class Rotulos {
         return tipoDeAto(chave.substring(0, sep)) + " nº " + chave.substring(sep + 1);
     }
 
-    /** "belo-horizonte:decreto:19524:2026-03-25" vira "Decreto nº 19524 · Belo Horizonte, 25/03/2026". */
     public static String ato(String identidade) {
         String[] p = identidade.split(":");
         if (p.length < 4) {
@@ -213,7 +199,6 @@ public final class Rotulos {
         };
     }
 
-    /** Troca o erro tecnico da coleta por uma frase que diz o que fazer. */
     public static String motivoDaFalha(String motivo) {
         if (motivo.contains("HTTP 5")) {
             return "Site fora do ar; tente depois";

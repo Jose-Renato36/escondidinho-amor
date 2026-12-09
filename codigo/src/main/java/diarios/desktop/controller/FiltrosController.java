@@ -21,10 +21,6 @@ import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.util.StringConverter;
 
-/**
- * Controller da barra de filtros. O periodo so oferece dias, semanas e meses que tem diario
- * guardado.
- */
 public class FiltrosController {
 
     private static final String TODOS = "";
@@ -78,14 +74,12 @@ public class FiltrosController {
         }
     }
 
-    /** @param aoMudar o que redesenhar depois que o filtro muda */
     public void iniciar(Aplicacao app, Acervo acervo, Runnable aoMudar) {
         this.app = app;
         this.acervo = acervo;
         this.aoMudar = aoMudar;
     }
 
-    /** Algumas telas nao usam o filtro: nelas a barra some. */
     public void mostrar(boolean visivel) {
         raiz.setVisible(visivel);
     }
@@ -106,7 +100,7 @@ public class FiltrosController {
 
     private void ligarSegmento(ToggleButton botao, Periodo.Tipo escolhido) {
         botao.setOnAction(e -> {
-            botao.setSelected(true); // clicar no marcado nao desmarca
+            botao.setSelected(true);
             tipo = escolhido;
             aplicar(estado.getValue(), municipio.getValue(), null);
         });
@@ -120,12 +114,10 @@ public class FiltrosController {
         return Rotulos.estado(uf) + " (" + uf + ")" + (n == 0 ? " · sem diários" : " · " + n);
     }
 
-    /** Escolha vinda de outra tela, como clicar na barra de um estado. */
     public void escolherEstado(String uf) {
         aplicar(uf, TODOS, qual.getValue());
     }
 
-    // a lista vai do mais novo para o mais antigo: voltar no tempo e descer na lista
     @FXML
     private void periodoAnterior() {
         qual.getSelectionModel().selectNext();
@@ -143,18 +135,15 @@ public class FiltrosController {
         aplicar(TODOS, TODOS, null);
     }
 
-    /** Os diarios mudaram: refaz as listas mantendo o que estava escolhido. */
     public void recarregar() {
         String uf = acervo.uf() == null ? TODOS : acervo.uf();
         String mun = acervo.municipio() == null ? TODOS : acervo.municipio();
         aplicar(uf, mun, acervo.periodo());
     }
 
-    /** Ajusta as listas ao que existe e entrega o filtro ao acervo. */
     private void aplicar(String uf, String mun, Periodo desejado) {
         montando = true;
         contarPorEstado();
-        // estados com diarios primeiro; os outros continuam na lista, marcados como vazios
         List<String> estados = new ArrayList<>();
         estados.add(TODOS);
         estados.addAll(diariosPorEstado.keySet());

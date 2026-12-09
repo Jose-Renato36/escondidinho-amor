@@ -22,7 +22,6 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 
-/** Controller da tela Leis e decretos. Por padrao so mostra o que muda alguma coisa. */
 public class NormasController implements Aba {
 
     private static final String MUDANCAS = "O que muda (altera, revoga, prorroga)";
@@ -59,7 +58,6 @@ public class NormasController implements Aba {
         tabela.setItems(ordenadas);
         Tabelas.aoAbrir(tabela, r -> navegador.abrirAtos(r.getOrigem()));
 
-        // sem linha escolhida, o botao fica desligado
         botaoAbrir.disableProperty().bind(tabela.getSelectionModel().selectedItemProperty().isNull());
     }
 

@@ -27,12 +27,7 @@ public class GrafoNormas {
     };
 
     private final List<Relacao> arestas = new ArrayList<>();
-    private final Set<Relacao> jaVistas = new HashSet<>(); // procurar na lista ficaria lento
-
-    public void limpar() {
-        arestas.clear();
-        jaVistas.clear();
-    }
+    private final Set<Relacao> jaVistas = new HashSet<>();
 
     public void processar(List<Diario> diarios) {
         for (Diario d : diarios) {
@@ -43,7 +38,7 @@ public class GrafoNormas {
                 for (Fato ref : ato.getFatosDoTipo(TipoFato.REFERENCIA)) {
                     Relacao nova = new Relacao(ato.getIdentidade(),
                             classificar(d.getTextoLimpo(), ref.getInicio(), ref.getFim()),
-                            ref.getValor(), ref.getInicio());
+                            ref.getValor());
                     if (jaVistas.add(nova)) {
                         arestas.add(nova);
                     }
@@ -109,7 +104,6 @@ public class GrafoNormas {
         return s.length() > n ? s.substring(s.length() - n) : s;
     }
 
-    /** Um grafo so com as relacoes que partem destes atos. */
     public GrafoNormas recortar(Set<String> atos) {
         GrafoNormas menor = new GrafoNormas();
         for (Relacao r : arestas) {
@@ -123,16 +117,6 @@ public class GrafoNormas {
 
     public List<Relacao> getArestas() {
         return Collections.unmodifiableList(arestas);
-    }
-
-    public List<Relacao> doTipo(Acao acao) {
-        List<Relacao> lista = new ArrayList<>();
-        for (Relacao r : arestas) {
-            if (r.getAcao() == acao) {
-                lista.add(r);
-            }
-        }
-        return lista;
     }
 
     public List<String[]> maisAlteradas() {
@@ -165,32 +149,5 @@ public class GrafoNormas {
             linhas.add(new String[] {alvos.get(melhor), String.valueOf(contagem.get(melhor))});
         }
         return linhas;
-    }
-
-    public List<String> vizinhanca(String norma, int niveis) {
-        List<String> visitados = new ArrayList<>();
-        List<String> fronteira = new ArrayList<>();
-        visitados.add(norma);
-        fronteira.add(norma);
-
-        for (int nivel = 0; nivel < niveis && !fronteira.isEmpty(); nivel++) {
-            List<String> proxima = new ArrayList<>();
-            for (String atual : fronteira) {
-                for (Relacao r : arestas) {
-                    String outro = null;
-                    if (r.getAlvo().equals(atual)) {
-                        outro = r.getOrigem();
-                    } else if (r.getOrigem().equals(atual)) {
-                        outro = r.getAlvo();
-                    }
-                    if (outro != null && !visitados.contains(outro)) {
-                        visitados.add(outro);
-                        proxima.add(outro);
-                    }
-                }
-            }
-            fronteira = proxima;
-        }
-        return visitados;
     }
 }

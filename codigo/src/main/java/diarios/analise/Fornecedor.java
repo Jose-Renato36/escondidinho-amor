@@ -3,7 +3,6 @@ package diarios.analise;
 import diarios.modelo.Contrato;
 import java.math.BigDecimal;
 
-/** Uma empresa e tudo que ela recebeu no periodo, somado por CNPJ. */
 public class Fornecedor {
 
     private static final String SEM_NOME = "(nao identificada)";
@@ -19,7 +18,6 @@ public class Fornecedor {
         this.nome = nome;
     }
 
-    /** O nome da empresa aparece escrito de varias formas; guarda o primeiro que for util. */
     public void somar(Contrato c) {
         total = total.add(c.getValor());
         contratos++;
@@ -36,7 +34,6 @@ public class Fornecedor {
     public BigDecimal getTotal() { return total; }
     public int getContratos()    { return contratos; }
 
-    /** Data (aaaa-mm-dd) do diario mais antigo em que a empresa aparece contratada. */
     public String getPrimeiraData() { return primeiraData; }
 
     public String getTotalFormatado() {

@@ -15,10 +15,6 @@ import javafx.scene.Scene;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 
-/**
- * Janela desktop (JavaFX): abre o banco, carrega janela.fxml e mostra. Usa a mesma Aplicacao
- * do painel web: a logica de leitura, analise e coleta nao foi duplicada, so ganhou outra tela.
- */
 public class Janela extends Application {
 
     private final Aplicacao app = new Aplicacao();

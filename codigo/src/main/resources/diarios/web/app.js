@@ -1,4 +1,3 @@
-/* So o indispensavel: sem este arquivo o painel continua funcionando (os formularios tem botao). */
 (function () {
     var CHAVE = 'diarios-tema';
     var raiz = document.documentElement;
@@ -6,13 +5,11 @@
     function guardado() {
         try { return localStorage.getItem(CHAVE); } catch (e) { return null; }
     }
-    // aplicado antes de a pagina ser desenhada, para nao piscar
     if (guardado()) {
         raiz.setAttribute('data-theme', guardado());
     }
 
     document.addEventListener('DOMContentLoaded', function () {
-        // escolher numa lista ou marcar uma caixa ja aplica
         document.querySelectorAll('[data-envia]').forEach(function (campo) {
             campo.addEventListener('change', function () {
                 campo.form.submit();
@@ -24,7 +21,7 @@
                 var atual = raiz.getAttribute('data-theme') || (escuroDoSistema ? 'dark' : 'light');
                 var novo = atual === 'dark' ? 'light' : 'dark';
                 raiz.setAttribute('data-theme', novo);
-                try { localStorage.setItem(CHAVE, novo); } catch (e) { /* sem memoria, so nesta pagina */ }
+                try { localStorage.setItem(CHAVE, novo); } catch (e) {  }
             });
         });
         var escolhido = document.querySelector('.lista tr.escolhido');

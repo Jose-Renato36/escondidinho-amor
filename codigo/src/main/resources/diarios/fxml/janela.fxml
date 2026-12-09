@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!-- A moldura da janela: menu a esquerda, cabecalho e filtros no alto, e a area onde entra cada tela. -->
-
 <?import atlantafx.base.controls.ToggleSwitch?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
@@ -15,8 +13,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.shape.SVGPath?>
 
-<BorderPane fx:id="raiz"
-            xmlns:fx="http://javafx.com/fxml"
+<BorderPane xmlns:fx="http://javafx.com/fxml"
             fx:controller="diarios.desktop.controller.JanelaController">
 
     <fx:define>
@@ -24,7 +21,6 @@
     </fx:define>
 
     <left>
-        <!-- o texto de cada item vem da propria tela; o desenho de 16x16 ajuda a reconhecer de relance -->
         <VBox spacing="3" prefWidth="214" minWidth="214" styleClass="lateral">
             <Label text="Diários Oficiais" styleClass="label, marca"/>
             <Label text="gastos e normas das cidades" styleClass="label, sub, text-small"/>

@@ -17,7 +17,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** O filtro por estado, municipio e periodo, e a releitura que aproveita o que ja foi lido. */
 class TestesFiltros {
 
     private static Aplicacao app;
@@ -76,10 +75,10 @@ class TestesFiltros {
     @DisplayName("reler a pasta aproveita o diario que nao mudou e o texto bruto continua acessivel")
     void releituraAproveitaOQueJaLeu() {
         Diario antes = app.getDiarios().get(1);
-        int atos = app.getCobertura().getTotalAtos();
+        int atos = visao(null, Periodo.tudo()).getCobertura().getTotalAtos();
         app.processarPasta();
         assertSame(antes, app.getDiarios().get(1));
-        assertEquals(atos, app.getCobertura().getTotalAtos());
+        assertEquals(atos, visao(null, Periodo.tudo()).getCobertura().getTotalAtos());
         assertTrue(antes.getTextoBruto().length() > 1000, "texto bruto relido do arquivo");
     }
 

@@ -1,4 +1,3 @@
-/* Mesmas cores e medidas da janela. Claro por padrao; escuro pelo sistema ou pelo botao. */
 :root {
     --fundo: #ffffff; --fundo-suave: #f6f8fa; --fundo-fundo: #eef1f4; --borda: #d0d7de;
     --texto: #1f2328; --sub: #59636e; --destaque: #0969da; --destaque-fundo: #ddf4ff; --sobre-destaque: #ffffff;
@@ -110,7 +109,6 @@ input[type="number"] { width: 80px; }
 .chip-ruim { background: var(--ruim-fundo); color: var(--ruim); }
 .chip-neutro { background: var(--fundo-fundo); color: var(--texto); }
 
-/* lista a esquerda e detalhe a direita; em tela estreita um embaixo do outro */
 .mestre { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .lista { min-width: 0; }
 .detalhe { display: flex; flex-direction: column; gap: 12px; position: sticky; top: 12px; max-height: calc(100vh - 24px);
@@ -167,6 +165,6 @@ td a strong { color: var(--texto); }
     .barra-trilho { grid-column: 1 / -1; grid-row: 2; }
     .estreito > table { display: block; overflow-x: auto; }
     .lista { max-height: none; overflow: visible; }
-    .extra { display: none; } /* data, municipio e assunto continuam no detalhe */
+    .extra { display: none; }
     th, td { padding-left: 6px; padding-right: 6px; }
 }

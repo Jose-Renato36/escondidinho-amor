@@ -4,10 +4,6 @@ import diarios.extratores.Extrator;
 import diarios.modelo.Ato;
 import diarios.modelo.TipoFato;
 
-/**
- * Do que trata um ato. O titulo manda quando e claro ("Extrato do contrato", "Notificacao");
- * so depois o programa procura palavras no texto.
- */
 public class Assunto {
 
     public static final String CONTRATACAO = "CONTRATACAO";
@@ -53,7 +49,6 @@ public class Assunto {
         "fica revogad", "ficam revogad", "nova redacao", "decreta:", "resolve:"
     };
 
-    /** Calcula uma vez por ato: as telas perguntam isso o tempo todo. */
     public static String de(Ato ato) {
         String assunto = ato.getAssunto();
         if (assunto == null) {
@@ -83,7 +78,6 @@ public class Assunto {
         }
 
         String texto = Extrator.semAcento(ato.getTexto().toLowerCase());
-        // "notificado:" e o jeito das multas; a palavra solta aparece em muita portaria
         if (texto.contains("notificado:") && (texto.contains("multa") || texto.contains("penalidade"))) {
             return NOTIFICACAO;
         }

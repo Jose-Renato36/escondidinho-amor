@@ -12,7 +12,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Empresas contratadas; ao lado, a ficha da Receita, os sinais de atencao e os contratos. */
 class PaginaEmpresas implements Pagina {
 
     private final Contexto contexto;
@@ -42,7 +41,6 @@ class PaginaEmpresas implements Pagina {
                 + "M10.5 8 H12.5 V9.5 H10.5 Z M10.5 11 H12.5 V12.5 H10.5 Z";
     }
 
-    /** Os CNPJs validos do recorte que ainda nao foram consultados na Receita. */
     List<String> semFicha(Pedido p) {
         List<String> faltam = new ArrayList<>();
         for (Fornecedor f : p.visao.getPainel().ranking()) {

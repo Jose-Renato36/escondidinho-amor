@@ -7,7 +7,6 @@ import diarios.modelo.Relacao;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Quem altera, revoga, prorroga ou cita qual norma. Por padrao so o que muda alguma coisa. */
 class PaginaNormas implements Pagina {
 
     private static final int LIMITE = 300;

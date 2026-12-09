@@ -6,7 +6,6 @@ import diarios.modelo.Diario;
 import java.util.ArrayList;
 import java.util.List;
 
-/** O que envolve toda pagina: menu, titulo, barra de filtros e o aviso de trabalho em andamento. */
 class Moldura {
 
     private static final int SEGUNDOS_ENTRE_ATUALIZACOES = 3;
@@ -19,7 +18,6 @@ class Moldura {
         this.paginas = paginas;
     }
 
-    /** @param atual a pagina marcada no menu, ou null para paginas fora dele */
     String montar(Pagina atual, Pedido pedido, String titulo, String descricao, String corpo) {
         StringBuilder h = new StringBuilder();
         boolean trabalhando = contexto.app.isOcupado() || !contexto.getConsultando().isEmpty();

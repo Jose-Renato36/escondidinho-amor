@@ -15,10 +15,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * O que as telas consultam: o recorte escolhido no filtro, os atos por identidade e as fichas
- * das empresas. Guarda o que ja procurou, para as tabelas nao irem ao banco a cada linha.
- */
 public final class Acervo {
 
     private final Aplicacao app;
@@ -38,7 +34,6 @@ public final class Acervo {
         recalcular();
     }
 
-    /** O recorte atual: e dele que as telas tiram numeros, listas e graficos. */
     public Visao visao() {
         return visao;
     }
@@ -58,7 +53,6 @@ public final class Acervo {
         recalcular();
     }
 
-    /** Chamado quando os diarios mudam. */
     public void recarregar() {
         atos.clear();
         donos.clear();
@@ -93,7 +87,6 @@ public final class Acervo {
         return donos.get(ato);
     }
 
-    /** A ficha ja guardada no banco, ou null. Nunca usa a rede. */
     public Empresa ficha(String cnpj) {
         Optional<Empresa> guardada = fichas.get(cnpj);
         if (guardada == null) {
@@ -107,12 +100,10 @@ public final class Acervo {
         return guardada.orElse(null);
     }
 
-    /** Depois de uma consulta na Receita: a ficha pode ter acabado de chegar ao banco. */
     public void esquecerFichas() {
         fichas.clear();
     }
 
-    /** A razao social da Receita quando ja foi consultada; senao o nome lido no diario. */
     public String nomeDaEmpresa(String cnpj, String nomeLido) {
         Empresa e = ficha(cnpj);
         if (e != null && !e.getRazaoSocial().isEmpty()) {

@@ -11,7 +11,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Como usar, o glossario (glossario.txt) e como o programa leu cada diario. */
 class PaginaAjuda implements Pagina {
 
     private static final int LIMITE_DO_TEXTO = 200_000;
@@ -49,7 +48,6 @@ class PaginaAjuda implements Pagina {
         return false;
     }
 
-    /** Cada linha do arquivo: termo = explicacao. Linhas com # sao comentarios. */
     static List<String[]> lerGlossario() {
         List<String[]> lista = new ArrayList<>();
         try (InputStream entrada = PaginaAjuda.class.getResourceAsStream("/diarios/glossario.txt")) {
@@ -58,7 +56,7 @@ class PaginaAjuda implements Pagina {
             }
             for (String linha : new String(entrada.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
                 int sep = linha.indexOf('=');
-                if (!linha.startsWith("#") && sep > 0) {
+                if (sep > 0) {
                     lista.add(new String[] {linha.substring(0, sep).trim(), linha.substring(sep + 1).trim()});
                 }
             }
@@ -116,7 +114,6 @@ class PaginaAjuda implements Pagina {
         h.append("</tbody></table>");
     }
 
-    /** O texto de um diario, limpo e bruto, com CPF mascarado. */
     String diario(String arquivo) {
         Diario d = contexto.app.diarioDoArquivo(arquivo);
         if (d == null) {

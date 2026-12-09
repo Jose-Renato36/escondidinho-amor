@@ -42,7 +42,7 @@ public class Coletor {
     }
 
     public ResultadoColeta coletar(Municipio municipio, String desde, String ate) {
-        ResultadoColeta r = new ResultadoColeta(municipio);
+        ResultadoColeta r = new ResultadoColeta();
         String url = "?territory_ids=" + municipio.getCodigo()
                 + "&published_since=" + desde + "&published_until=" + ate
                 + "&size=" + LIMITE;
@@ -52,18 +52,15 @@ public class Coletor {
             resposta = consultarApi(url, "consulta");
         } catch (ColetaException e) {
             r.marcarFalhaDeRede(e.getMessage());
-            r.anotar(municipio.getNome() + ": " + e.getMessage());
             return r;
         }
 
         List<String> gazetas = Json.objetos(resposta, "gazettes");
         if (gazetas.isEmpty()) {
-            r.anotar(municipio.getNome() + ": nenhuma edicao de " + desde + " a " + ate);
             return r;
         }
 
         for (String gazeta : gazetas) {
-            r.contarEdicao();
             baixarEdicao(municipio, gazeta, r);
         }
         return r;
@@ -102,7 +99,6 @@ public class Coletor {
 
         if (urlTexto.isEmpty()) {
             r.contarSemTexto();
-            r.anotar(nome + ": so PDF, sem texto");
             return;
         }
 
@@ -110,7 +106,6 @@ public class Coletor {
                 + sufixoDeEdicao(gazeta) + ".txt");
         if (Files.exists(destino)) {
             r.contarJaExistia();
-            r.anotar(nome + ": ja estava na pasta");
             return;
         }
 
@@ -119,11 +114,10 @@ public class Coletor {
             Files.createDirectories(destino.getParent());
             Files.writeString(destino, texto, StandardCharsets.UTF_8);
             r.contarBaixado();
-            r.anotar(nome + ": " + (texto.length() / 1024) + " KB -> " + destino.getFileName());
         } catch (IOException e) {
-            r.anotar(nome + ": falha ao gravar - " + e.getMessage());
+            System.out.println("aviso: " + nome + ": falha ao gravar - " + e.getMessage());
         } catch (ColetaException e) {
-            r.anotar(nome + ": " + e.getMessage());
+            System.out.println("aviso: " + nome + ": " + e.getMessage());
         }
         esperar();
     }
@@ -147,7 +141,7 @@ public class Coletor {
             } catch (ColetaException e) {
                 boolean acabaram = tentativa >= ESPERAS_ENTRE_TENTATIVAS_MS.length;
                 if (!e.podeTentarDeNovo() || acabaram) {
-                    throw new ColetaException(url, e.getMessage()
+                    throw new ColetaException(e.getMessage()
                             + (tentativa > 0 ? " (depois de " + (tentativa + 1) + " tentativas)" : ""),
                             e.podeTentarDeNovo(), e.getEsperaSugeridaMs());
                 }
@@ -173,17 +167,17 @@ public class Coletor {
                 boolean passageiro = status == 429 || status >= 500;
                 long sugerida = resposta.headers().firstValue("Retry-After")
                         .map(this::segundosParaMs).orElse(0L);
-                throw new ColetaException(url, oQue + " respondeu HTTP " + status
+                throw new ColetaException(oQue + " respondeu HTTP " + status
                         + (status == 429 ? " (limite de pedidos da API)" : "")
                         + " [" + trechoDoCorpo(resposta.body()) + "]", passageiro, sugerida);
             }
             return resposta.body();
         } catch (IOException e) {
-            throw new ColetaException(url, oQue + " falhou: " + e.getClass().getSimpleName()
+            throw new ColetaException(oQue + " falhou: " + e.getClass().getSimpleName()
                     + " " + e.getMessage(), true, 0);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new ColetaException(url, oQue + " foi interrompido");
+            throw new ColetaException(oQue + " foi interrompido");
         }
     }
 

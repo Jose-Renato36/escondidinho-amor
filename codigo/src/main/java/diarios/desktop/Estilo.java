@@ -1,6 +1,5 @@
 package diarios.desktop;
 
-import atlantafx.base.theme.Styles;
 import diarios.modelo.Decisao;
 import diarios.analise.Rotulos;
 import javafx.animation.PauseTransition;
@@ -18,7 +17,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
-/** Pequenos componentes visuais repetidos nas telas. As cores ficam no estilo.css. */
 public final class Estilo {
 
     private static final String CSS = Estilo.class.getResource("estilo.css").toExternalForm();
@@ -26,12 +24,10 @@ public final class Estilo {
     private Estilo() {
     }
 
-    /** Caminho do arquivo estilo.css, para a cena carregar. */
     public static String css() {
         return CSS;
     }
 
-    /** Etiqueta arredondada: tipo e "ok", "aviso", "ruim" ou "neutro". */
     public static Label chip(String texto, String tipo) {
         Label l = new Label(texto);
         l.getStyleClass().addAll("chip", "chip-" + tipo);
@@ -39,7 +35,6 @@ public final class Estilo {
         return l;
     }
 
-    /** A situacao da leitura, sempre com palavra (nao so cor) e explicacao ao passar o mouse. */
     public static Label chipDaSituacao(Decisao d) {
         Label l = chip(Rotulos.situacao(d), switch (d) {
             case ACEITO -> "ok";
@@ -84,7 +79,6 @@ public final class Estilo {
         return caixa;
     }
 
-    /** O que mostrar quando nao ha nada: diz por que e o que fazer. Nunca uma area em branco. */
     public static VBox vazio(String titulo, String explicacao, Button acao) {
         Label t = titulo(titulo);
         Label e = discreto(explicacao);
@@ -100,25 +94,12 @@ public final class Estilo {
         return caixa;
     }
 
-    /** Roda a busca um instante depois de a pessoa parar de digitar, e nao a cada letra. */
     public static void aoDigitar(TextField campo, Runnable acao) {
         PauseTransition espera = new PauseTransition(Duration.millis(220));
         espera.setOnFinished(e -> acao.run());
         campo.textProperty().addListener((o, antes, agora) -> espera.playFromStart());
     }
 
-    public static Button botao(String texto, Runnable aoClicar) {
-        Button b = new Button(texto);
-        b.getStyleClass().add(Styles.BUTTON_OUTLINED);
-        b.setOnAction(e -> aoClicar.run());
-        b.setMinWidth(Region.USE_PREF_SIZE);
-        return b;
-    }
-
-    /**
-     * Uma barra horizontal com nome e valor escritos: da para ler o numero sem estimar no eixo.
-     * @param parte fracao do maior valor, de 0 a 1
-     */
     public static Button barra(String nome, String valor, double parte, String detalhe, Runnable aoClicar) {
         Label n = new Label(nome);
         n.setMinWidth(150);

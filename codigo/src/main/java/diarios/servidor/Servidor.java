@@ -17,7 +17,6 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-/** O painel no navegador: recebe os pedidos e escolhe a pagina. So atende este computador. */
 public class Servidor {
 
     private static final int PORTA_PADRAO = 8080;
@@ -38,7 +37,6 @@ public class Servidor {
         this(new Contexto(aplicacao));
     }
 
-    /** Usado pela janela JavaFX: os dois dividem a mesma conexao com o banco. */
     public Servidor(Aplicacao aplicacao, Banco banco) {
         this(new Contexto(aplicacao, banco, new ClienteBrasilApi()));
     }
@@ -185,7 +183,6 @@ public class Servidor {
                 Html.vazio("Esse endereço não existe", "Volte ao início pelo menu.", Html.botao("Início", "/", true))));
     }
 
-    /** Tudo que muda alguma coisa chega por POST e termina voltando para uma pagina. */
     private void agir(HttpExchange troca) throws IOException, SQLException {
         if (!pedidoDoProprioPainel(troca)) {
             responder(troca, 403, HTML, "pedido vindo de outro site: recusado");
@@ -229,7 +226,6 @@ public class Servidor {
         troca.close();
     }
 
-    /** Recusa nomes estranhos no cabecalho Host (outro site apontando um dominio para 127.0.0.1). */
     static boolean enderecoLocal(String host) {
         if (host == null) {
             return false;
@@ -238,13 +234,11 @@ public class Servidor {
         return nome.equals("localhost") || nome.equals("127.0.0.1") || nome.equals("[::1]");
     }
 
-    /** Um site qualquer nao pode mandar o programa coletar: a origem tem de ser o proprio painel. */
     private static boolean pedidoDoProprioPainel(HttpExchange troca) {
         String origem = troca.getRequestHeaders().getFirst("Origin");
         return origem == null || origem.equals("http://" + troca.getRequestHeaders().getFirst("Host"));
     }
 
-    /** So volta para um caminho do proprio painel. */
     static String destinoSeguro(String volta) {
         return volta.startsWith("/") && !volta.startsWith("//") && volta.indexOf('\r') < 0
                 && volta.indexOf('\n') < 0 ? volta : "/";

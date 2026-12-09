@@ -1,16 +1,12 @@
 #!/bin/bash
-# Monta o pacote portatil para Windows (dois cliques, sem instalar nada):
-#   Java de Windows (jlink) com JavaFX dentro + os jars do projeto + codigo + dados.
-# Roda em Linux/macOS com JDK 21 e Maven. Uso:  ./montar-pacote-windows.sh [pasta-de-trabalho]
-# Resultado: <pasta-de-trabalho>/projeto-diarios-javafx.zip
 set -euo pipefail
 
 JDK_VERSAO="21.0.5"
 JDK_URL="https://download.bell-sw.com/java/${JDK_VERSAO}+11/bellsoft-jdk${JDK_VERSAO}+11-windows-amd64.zip"
 JFX_URL="https://download2.gluonhq.com/openjfx/${JDK_VERSAO}/openjfx-${JDK_VERSAO}_windows-x64_bin-jmods.zip"
 
-AQUI="$(cd "$(dirname "$0")/.." && pwd)"        # pasta codigo/
-RAIZ="$(cd "$AQUI/.." && pwd)"                  # raiz do repositorio
+AQUI="$(cd "$(dirname "$0")/.." && pwd)"
+RAIZ="$(cd "$AQUI/.." && pwd)"
 TRABALHO="$(mkdir -p "${1:-$RAIZ/dist}" && cd "${1:-$RAIZ/dist}" && pwd)"
 PACOTE="$TRABALHO/projeto-diarios"
 

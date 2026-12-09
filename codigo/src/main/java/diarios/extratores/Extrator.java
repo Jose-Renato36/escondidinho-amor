@@ -12,10 +12,6 @@ public abstract class Extrator {
         this.tipo = tipo;
     }
 
-    public TipoFato getTipo() {
-        return tipo;
-    }
-
     public abstract List<Fato> extrair(String texto);
 
     protected Fato criar(String valor, int inicio, int fim) {
@@ -51,7 +47,6 @@ public abstract class Extrator {
     private static final String COM_ACENTO = "çãáâàéêíóôõú";
     private static final String SEM_ACENTO = "caaaaeeiooou";
 
-    /** Troca as letras minusculas acentuadas. Uma passada so: e chamado em textos enormes. */
     public static String semAcento(String s) {
         char[] letras = null;
         for (int i = 0; i < s.length(); i++) {

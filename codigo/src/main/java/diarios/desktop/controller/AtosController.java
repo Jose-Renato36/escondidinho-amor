@@ -34,7 +34,6 @@ import javafx.scene.control.TitledPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
 
-/** Controller da tela Atos publicados: busca e filtros, e o detalhe do ato escolhido. */
 public class AtosController implements Aba {
 
     private static final String TODOS_ASSUNTOS = "Todos os assuntos";
@@ -143,7 +142,6 @@ public class AtosController implements Aba {
         }
     }
 
-    /** Vindo de outra tela: limpa os filtros para o ato aparecer e o seleciona. */
     public void selecionar(String identidade) {
         limparFiltros();
         Ato a = acervo.ato(identidade);
@@ -159,7 +157,7 @@ public class AtosController implements Aba {
         busca.clear();
         assunto.setValue(TODOS_ASSUNTOS);
         situacao.setValue(TODAS_SITUACOES);
-        filtrar(); // na hora: quem chamou vai procurar o ato na lista
+        filtrar();
     }
 
     private void filtrar() {
@@ -174,7 +172,6 @@ public class AtosController implements Aba {
         contagem.setText("Mostrando " + filtrados.size() + " de " + Rotulos.plural(todos.size(), "ato", "atos"));
     }
 
-    /** Sem diferenca de acento ou maiuscula, e com todas as palavras digitadas, em qualquer ordem. */
     private static boolean temTodas(Ato a, String[] palavras) {
         for (String p : palavras) {
             if (!p.isEmpty() && !a.getTextoDeBusca().contains(p)) {
@@ -203,7 +200,6 @@ public class AtosController implements Aba {
         motivo.setText("Neste ato: " + a.getMotivo() + ".");
     }
 
-    /** Os dados agrupados por tipo, cada um com o trecho de onde saiu: a prova de que nao foi inventado. */
     private void mostrarDados(Ato a) {
         Diario dono = acervo.diarioDe(a);
         dados.getChildren().clear();

@@ -8,20 +8,16 @@ import diarios.modelo.Diario;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Um pedido do navegador: os parametros do endereco e o recorte (estado, municipio, periodo)
- * que eles descrevem. O filtro mora no endereco, entao voltar, recarregar e copiar o link funcionam.
- */
 class Pedido {
 
     private final String consulta;
 
-    final String uf;                       // "" = todos
-    final String municipio;                // "" = todos
+    final String uf;
+    final String municipio;
     final Periodo.Tipo tipo;
     final Periodo periodo;
-    final List<Periodo> periodos;     // os que tem diario, do mais novo para o mais antigo
-    final List<String> municipios;    // os do estado escolhido que tem diario
+    final List<Periodo> periodos;
+    final List<String> municipios;
     final Visao visao;
 
     Pedido(String consulta, Aplicacao app) {
@@ -82,7 +78,6 @@ class Pedido {
         return !uf.isEmpty() || !municipio.isEmpty() || tipo != Periodo.Tipo.TUDO;
     }
 
-    /** Os parametros do filtro atual, para levar de uma pagina a outra. */
     private List<String> filtro() {
         List<String> pares = new ArrayList<>();
         juntar(pares, "uf", uf);
@@ -100,7 +95,6 @@ class Pedido {
         }
     }
 
-    /** Endereco de uma pagina mantendo o filtro. Extras vem em pares: chave, valor, chave, valor... */
     String url(String caminho, String... extras) {
         List<String> pares = filtro();
         for (int i = 0; i + 1 < extras.length; i += 2) {
@@ -109,7 +103,6 @@ class Pedido {
         return pares.isEmpty() ? caminho : caminho + "?" + String.join("&", pares);
     }
 
-    /** Endereco com o filtro trocado: o que nao for dito continua como esta. */
     String urlComFiltro(String caminho, String novaUf, String novoMunicipio, String novoTipo, String novoInicio) {
         List<String> pares = new ArrayList<>();
         juntar(pares, "uf", novaUf);
@@ -119,7 +112,6 @@ class Pedido {
         return pares.isEmpty() ? caminho : caminho + "?" + String.join("&", pares);
     }
 
-    /** O filtro como campos escondidos, para formularios de busca. */
     String escondidos() {
         StringBuilder s = new StringBuilder();
         s.append(Html.escondido("uf", uf)).append(Html.escondido("mun", municipio))

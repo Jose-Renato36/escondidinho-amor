@@ -51,6 +51,11 @@ O navegador é uma segunda forma de ver os mesmos dados e deve ficar com as mesm
 > Os testes leem `dados/diarios/` na **raiz do repositório** (o surefire já está configurado para isso).
 > O programa grava `dados/saida/diarios.db` e `dados/estado/*`, que não vão para o git (`.gitignore`).
 
+> **Regra do professor:** o código não pode ter **nenhum comentário**. Não acrescentar comentário em
+> `.java`, `.fxml`, `.css`, `.js`, `pom.xml` nem scripts. Explicação vai nos guias `.md`. Em 09/12/2026
+> saíram os comentários, o menu de terminal (`Principal`, `PaginaHtml`, `Visualizador`, `Relatorio`) e
+> o que só ele usava.
+
 ## 3. Primeiras tarefas (nesta ordem)
 1. **Conferir o que nunca foi testado** (cada item é rápido):
    - [x] `mvn javafx:run` abre a janela? As 7 telas carregam? O modo escuro funciona?
@@ -72,7 +77,7 @@ O navegador é uma segunda forma de ver os mesmos dados e deve ficar com as mesm
 ```
 codigo/src/main/java/diarios/
   modelo/        Ato, Fato, Contrato, Diario, Relacao, Achado + enums Decisao, Acao, TipoFato
-  etapas/        Limpeza, Fragmentacao, Portao, Ingestao, Extracao (+ PaginaHtml, Visualizador: ver PLANO 6)
+  etapas/        Limpeza, Fragmentacao, Portao, Ingestao, Extracao
   extratores/    Extrator (abstrata) e as filhas: Valor, Cnpj, Data, Processo, Referencia
   analise/       PainelContratos, EscolhaDoValor, Prova, Rotulos, Visao, Periodo, Fornecedor, GrafoNormas, Interpretacao, LeituraDoAto,
                  SinaisDaEmpresa, Cobertura, Assunto

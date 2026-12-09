@@ -1,5 +1,3 @@
-/* Usa as cores do tema (AtlantaFX), entao funciona igual no claro e no escuro. */
-
 .lateral {
     -fx-background-color: -color-bg-subtle;
     -fx-border-color: -color-border-default;
@@ -16,7 +14,6 @@
     -fx-graphic-text-gap: 12;
 }
 .nav:hover { -fx-background-color: -color-bg-inset; }
-/* contorno so para quem navega pelo teclado, para nao parecer uma segunda selecao */
 .nav:focus-visible { -fx-border-color: -color-accent-emphasis; -fx-border-radius: 8; }
 .nav:focused { -fx-background-insets: 0; }
 .nav:selected {
@@ -81,7 +78,6 @@
 .trecho { -fx-fill: -color-fg-default; }
 .trecho-destaque { -fx-fill: -color-accent-fg; -fx-underline: true; }
 
-/* barras dos graficos: um so tom, porque e uma so medida */
 .linha-barra { -fx-background-color: transparent; -fx-padding: 5 8; -fx-background-radius: 6; -fx-cursor: hand; }
 .linha-barra:hover, .linha-barra:focus-visible { -fx-background-color: -color-bg-subtle; }
 .barra-cheia { -fx-background-color: -color-accent-emphasis; -fx-background-radius: 0 4 4 0; }
@@ -92,7 +88,6 @@
 
 .table-view .table-cell { -fx-alignment: CENTER_LEFT; }
 
-/* notebook comum (por exemplo 1366x768): menos folga para sobrar espaco para o conteudo */
 .compacta .cabecalho { -fx-padding: 8 20 6 20; }
 .compacta .barra-filtros { -fx-padding: 6 20; }
 .compacta .lateral { -fx-padding: 12 10 10 10; }

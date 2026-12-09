@@ -14,7 +14,7 @@ public class Diario {
     private final String municipio;
     private final String data;
     private String textoBruto;
-    private Path origem = null; // de onde reler o texto bruto, se ele for liberado
+    private Path origem = null;
     private final int linhasOriginais;
 
     private String textoLimpo = "";
@@ -26,7 +26,6 @@ public class Diario {
 
     private boolean utilizavel = true;
     private String motivoRecusa = "";
-    private String evidenciaRecusa = "";
     private boolean processado = false;
 
     public Diario(String arquivo, String municipio, String data, String textoBruto) {
@@ -69,7 +68,6 @@ public class Diario {
     public String getArquivo()          { return arquivo; }
     public String getMunicipio()        { return municipio; }
     public String getData()             { return data; }
-    /** O texto como veio do arquivo. Depois de processado ele sai da memoria e e relido do disco. */
     public String getTextoBruto() {
         if (textoBruto != null) {
             return textoBruto;
@@ -85,7 +83,6 @@ public class Diario {
         this.origem = arquivoNoDisco;
     }
 
-    /** Fim do processamento: o texto bruto ocupa memoria a toa se da para reler. */
     public void concluir() {
         processado = true;
         if (origem != null) {
@@ -94,8 +91,6 @@ public class Diario {
     }
 
     public boolean isProcessado()       { return processado; }
-    public void guardarEvidencia(String evidencia) { this.evidenciaRecusa = evidencia; }
-    public String getEvidenciaRecusa()  { return evidenciaRecusa; }
     public String getTextoLimpo()       { return textoLimpo; }
     public int getLinhasRemovidas()     { return linhasRemovidas; }
     public int getLinhasOriginais()     { return linhasOriginais; }
@@ -104,12 +99,4 @@ public class Diario {
     public List<Ato> getAtos()          { return Collections.unmodifiableList(atos); }
     public boolean isUtilizavel()       { return utilizavel; }
     public String getMotivoRecusa()     { return motivoRecusa; }
-
-    @Override
-    public String toString() {
-        if (!utilizavel) {
-            return municipio + " " + data + "  RECUSADO: " + motivoRecusa;
-        }
-        return municipio + " " + data + "  " + atos.size() + " atos";
-    }
 }

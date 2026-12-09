@@ -62,7 +62,6 @@ public class LeituraDoAto {
              .append(" dado(s) encontrado(s).");
         }
 
-        // um ato de outro assunto tambem pode mexer numa norma: isso nao pode sumir da leitura
         List<String> mudancas = mudancas(ato);
         if (!assunto.equals(Assunto.NORMA) && !mudancas.isEmpty()) {
             s.append(" Também ").append(String.join(", ", mudancas)).append(".");
@@ -125,7 +124,6 @@ public class LeituraDoAto {
         return c.getContratada() + " (" + c.getCnpj() + ")";
     }
 
-    /** "altera Portaria nº 074", uma por norma que este ato mexe. */
     private List<String> mudancas(Ato ato) {
         List<String> acoes = new ArrayList<>();
         for (Relacao r : grafo.getArestas()) {

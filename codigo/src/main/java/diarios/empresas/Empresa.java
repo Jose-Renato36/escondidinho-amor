@@ -9,15 +9,10 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 
-/**
- * A ficha de uma empresa como a Receita Federal a publica (via BrasilAPI).
- * A leitura e tolerante: campo que nao veio na resposta vira texto vazio, nao erro.
- */
 public class Empresa {
 
     private static final ObjectMapper LEITOR = new ObjectMapper();
 
-    private final String cnpj;
     private final String razaoSocial;
     private final String nomeFantasia;
     private final String situacao;
@@ -29,7 +24,6 @@ public class Empresa {
     private final BigDecimal capitalSocial;
 
     private Empresa(JsonNode j) {
-        this.cnpj = texto(j, "cnpj");
         this.razaoSocial = texto(j, "razao_social");
         this.nomeFantasia = texto(j, "nome_fantasia");
         this.situacao = texto(j, "descricao_situacao_cadastral");
@@ -42,7 +36,6 @@ public class Empresa {
         this.capitalSocial = dinheiro(j.path("capital_social"));
     }
 
-    /** Campo ausente ou ilegivel vale zero. */
     private static BigDecimal dinheiro(JsonNode campo) {
         try {
             return new BigDecimal(campo.asText("0")).setScale(2, RoundingMode.HALF_UP);
@@ -64,7 +57,6 @@ public class Empresa {
         return situacao.equalsIgnoreCase("ATIVA");
     }
 
-    /** Meses desde a abertura, ou -1 se a data nao veio ou nao e uma data. */
     public long mesesDeAtividade(LocalDate hoje) {
         try {
             return ChronoUnit.MONTHS.between(LocalDate.parse(inicioAtividade), hoje);
@@ -73,7 +65,6 @@ public class Empresa {
         }
     }
 
-    public String getCnpj()            { return cnpj; }
     public String getRazaoSocial()     { return razaoSocial; }
     public String getNomeFantasia()    { return nomeFantasia; }
     public String getSituacao()        { return situacao; }

@@ -21,14 +21,6 @@ public class Ingestao {
         this.pasta = pasta;
     }
 
-    public List<Diario> lerTodos(List<String> falhas) {
-        return lerTodos(falhas, new HashMap<>());
-    }
-
-    /**
-     * Le os diarios da pasta. Arquivo que nao mudou (mesmo nome, tamanho e data) volta do
-     * mapa ja processado, sem ser lido de novo; o mapa sai atualizado.
-     */
     public List<Diario> lerTodos(List<String> falhas, Map<String, Diario> jaLidos) {
         Map<String, Diario> atuais = new HashMap<>();
         List<Diario> lidos = new ArrayList<>();

@@ -1,8 +1,6 @@
 package diarios;
 
-import diarios.analise.Cobertura;
 import diarios.analise.GrafoNormas;
-import diarios.analise.Interpretacao;
 import diarios.analise.LeituraDoAto;
 import diarios.analise.PainelContratos;
 import diarios.coleta.Coletor;
@@ -51,13 +49,10 @@ public class Aplicacao {
     private final Coletor coletor = new Coletor(PASTA_DIARIOS);
     private final Path arquivoRodadas = Paths.get(PASTA_ESTADO, "rodadas.txt");
 
-    private List<Diario> diarios = List.of(); // so de leitura; cada processamento troca a lista inteira
-    private final Map<String, Diario> jaLidos = new HashMap<>(); // so processarPasta usa
-    private Cobertura cobertura = new Cobertura();
+    private List<Diario> diarios = List.of();
+    private final Map<String, Diario> jaLidos = new HashMap<>();
     private PainelContratos painel = new PainelContratos();
     private GrafoNormas grafo = new GrafoNormas();
-    private Interpretacao interpretacao = new Interpretacao();
-    private List<String> falhasDeLeitura = List.of();
     private String ultimoProcessamento = "-";
 
     private final List<Rodada> rodadas = new ArrayList<>();
@@ -73,7 +68,6 @@ public class Aplicacao {
         fontes.atualizarAcervo(PASTA_DIARIOS);
     }
 
-    /** synchronized proprio (e nao "this") para nao travar a tela enquanto le. */
     public void processarPasta() {
         synchronized (jaLidos) {
             lerEAnalisar();
@@ -84,8 +78,11 @@ public class Aplicacao {
         List<String> falhas = new ArrayList<>();
         List<Diario> lidos = new Ingestao(PASTA_DIARIOS).lerTodos(falhas, jaLidos);
 
+        for (String falha : falhas) {
+            System.out.println("aviso: " + falha);
+        }
+
         List<Diario> novos = new ArrayList<>();
-        Cobertura novaCobertura = new Cobertura();
         Limpeza limpeza = new Limpeza();
         Extracao extracao = new Extracao();
         Portao portao = new Portao();
@@ -99,14 +96,9 @@ public class Aplicacao {
                     extracao.extrair(d);
                     portao.avaliar(d);
                 } catch (DiarioIlegivelException e) {
-                    d.guardarEvidencia(e.getEvidencia());
+                    System.out.println("aviso: " + d.getArquivo() + " recusado: " + e.getMessage());
                 }
                 d.concluir();
-            }
-            if (d.isUtilizavel()) {
-                novaCobertura.registrarProcessado(d);
-            } else {
-                novaCobertura.registrarRecusa(d.getArquivo(), d.getMotivoRecusa(), d.getEvidenciaRecusa());
             }
         }
 
@@ -114,23 +106,14 @@ public class Aplicacao {
         novoPainel.processar(novos);
         GrafoNormas novoGrafo = new GrafoNormas();
         novoGrafo.processar(novos);
-        Interpretacao novaInterpretacao = new Interpretacao();
-        novaInterpretacao.interpretar(novos, novaCobertura, novoPainel, novoGrafo);
 
         synchronized (this) {
             diarios = Collections.unmodifiableList(novos);
-            cobertura = novaCobertura;
             painel = novoPainel;
             grafo = novoGrafo;
-            interpretacao = novaInterpretacao;
-            falhasDeLeitura = Collections.unmodifiableList(falhas);
             ultimoProcessamento = agora();
         }
         fontes.atualizarAcervo(PASTA_DIARIOS);
-    }
-
-    public Rodada coletar(int dias) {
-        return coletar(dias, false);
     }
 
     public Rodada coletar(int dias, boolean refazerTudo) {
@@ -139,7 +122,6 @@ public class Aplicacao {
         String desde = hoje.minusDays(n).toString();
         String ate = hoje.toString();
 
-        // fila: os municipios sao atendidos na ordem em que entraram, um de cada vez
         Queue<EstadoFonte> fila = new ArrayDeque<>(fontes.ligadas());
         int total = fila.size();
         Rodada rodada = new Rodada(agora(), "coleta", n, desde, ate);
@@ -151,11 +133,8 @@ public class Aplicacao {
             EstadoFonte estado = fila.poll();
             i++;
             if (!refazerTudo && estado.jaCobre(desde, ate)) {
-                ResultadoColeta pulada = new ResultadoColeta(estado.getMunicipio());
+                ResultadoColeta pulada = new ResultadoColeta();
                 pulada.marcarPulada();
-                pulada.anotar(estado.getMunicipio().getNome() + ": pulada, ja coletada ("
-                        + estado.getStatus() + " de " + estado.getCoberturaDesde() + " a "
-                        + estado.getCoberturaAte() + ")");
                 rodada.adicionar(pulada);
                 continue;
             }
@@ -315,11 +294,8 @@ public class Aplicacao {
     }
 
     public synchronized List<Diario> getDiarios()       { return diarios; }
-    public synchronized Cobertura getCobertura()             { return cobertura; }
     public synchronized PainelContratos getPainel()          { return painel; }
     public synchronized GrafoNormas getGrafo()               { return grafo; }
-    public synchronized Interpretacao getInterpretacao()     { return interpretacao; }
-    public synchronized List<String> getFalhasDeLeitura() { return falhasDeLeitura; }
     public synchronized String getUltimoProcessamento()      { return ultimoProcessamento; }
     public synchronized Rodada getUltimaRodada()             { return ultimaRodada; }
     public Fontes getFontes()                                { return fontes; }

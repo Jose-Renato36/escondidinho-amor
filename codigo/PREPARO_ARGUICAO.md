@@ -23,7 +23,7 @@ isso. Não decore: entenda, e ensaie dizendo em voz alta.
 | pessoa | pacote | o que dominar |
 |---|---|---|
 | 1 | `modelo/` + `extratores/` | `Fato`, `Ato`, `Extrator` e as filhas (herança) |
-| 2 | `etapas/` | `Limpeza`, `Fragmentacao`, `Portao`, `Ingestao`, `Relatorio` |
+| 2 | `etapas/` | `Limpeza`, `Fragmentacao`, `Portao`, `Ingestao`, `Extracao` |
 | 3 | `analise/` | `PainelContratos`, `EscolhaDoValor`, `GrafoNormas`, `Interpretacao`, `Visao` |
 | 4 | `Aplicacao` + `coleta/` + `empresas/` + `servidor/` | o fluxo e a parte "fora da aula" |
 | 5 (ou dividir a 4) | `desktop/` + `persistencia/` | a janela JavaFX, o banco SQLite e o CSV (Seção 3-B) |
@@ -73,7 +73,7 @@ isso. Não decore: entenda, e ensaie dizendo em voz alta.
   o título de um ato no parágrafo anterior e o programa perdia atos.
 - **Por que lançar exceção?** "Diário ilegível" é um resultado possível, não
   um bug. `DiarioIlegivelException` (exceção própria, Aula 05) carrega o
-  motivo e a evidência.
+  motivo.
 - **Por que 10 linhas longas como mínimo?** O diário de Aracaju (PDF
   escaneado) tem 1. O de BH tem mais de 1.000. O limite separa os dois casos.
 
@@ -95,9 +95,9 @@ isso. Não decore: entenda, e ensaie dizendo em voz alta.
   leva a aceito por omissão.
 - **E o motivo?** Toda decisão grava o motivo, inclusive as rejeitadas.
 
-### `Ingestao.java` e `Relatorio.java` (Aula 05)
-- **Onde usa arquivo?** `Ingestao` lê (`Files.readString`, `DirectoryStream`),
-  `Relatorio` grava (`BufferedWriter`).
+### `Ingestao.java` e a gravação de arquivos (Aula 05)
+- **Onde usa arquivo?** `Ingestao` lê (`Files.readString`, `DirectoryStream`); `Coletor` grava o
+  diário baixado e `Aplicacao.registrarRodada` acrescenta uma linha ao histórico (`Files.writeString`).
 - **Por que `try-with-resources`?** Fecha o arquivo sozinho, mesmo se der erro.
 - **E se a pasta não existir?** `Ingestao` captura `IOException`, anota a falha
   e devolve lista vazia; o programa não cai.
@@ -218,9 +218,8 @@ isso. Não decore: entenda, e ensaie dizendo em voz alta.
   serve só para os gráficos; as contas exatas são feitas em Java, com `BigDecimal`.
 - **Como sabe que o banco soma certo?** Há teste que compara a soma do SQL com
   `PainelContratos.total()` e o maior fornecedor do SQL com o de `ranking()`.
-- **Por que `buscarAtos` escapa `%` e `_`?** No `LIKE` eles são curingas; sem escapar,
-  quem buscasse `%` casaria com tudo. (Hoje só os testes usam esse método: a busca das telas
-  é feita em Java, para ignorar acentos.)
+- **A busca das telas usa SQL?** Não: é feita em Java, para ignorar acentos. O SQL serve aos
+  gráficos e ao cache da Receita.
 - **O que é `try (Banco b = ...)`?** *try-with-resources*: fecha a conexão sozinho,
   pelo `AutoCloseable`, mesmo se der erro.
 
@@ -269,7 +268,7 @@ pode atacar. **Saiba onde estão e tenha a resposta honesta pronta.**
 | `Comparator` | `PaginaContratos.listar` | "Diz como comparar dois itens, para ordenar por valor, nome ou data." |
 | `switch` com `->` | `Rotulos` | "Devolve um valor para cada caso; com `enum`, o compilador exige todos os casos." |
 | método `default` em interface | `Aba.focarBusca`, `Pagina.usaFiltro` | "Um corpo padrão: só quem precisa de outro comportamento sobrescreve." |
-| `Locale.ROOT` | `Principal.linhasDeContratos` | "No Windows em português o `String.format` usa vírgula; foi um erro real que só aparecia lá." |
+| `Locale.ROOT` | `Html.barra`, `PaginaGraficos` | "No Windows em português o `String.format` usa vírgula, e o CSS exige ponto." |
 | Maven (`pom.xml`) | `codigo/` | "Descreve o projeto e baixa as bibliotecas: JavaFX (controles e FXML), AtlantaFX, SQLite JDBC e Jackson, mais o JUnit para os testes." |
 | JUnit 5 | `src/test/.../Testes.java` | "Biblioteca padrão de testes em Java. `@Test` marca o método, `assertEquals` compara o esperado com o obtido, e o `mvn test` roda tudo. O GitHub Actions roda isso a cada push." |
 | Jackson | `coleta/Json`, `empresas/Empresa` | "Biblioteca que lê JSON. Antes tínhamos um leitor feito à mão (109 linhas); agora são 40, e o Jackson já trata acento escapado, `null` e aninhamento." |
@@ -350,8 +349,9 @@ mais longos antes dos curtos.
 mudou e precisa ser conferido de novo.
 
 ### Exercício D — uma consulta nova no banco
-Em `Banco.java`, acrescente `contratosPorPapel()` copiando `atosPorDecisao()` e
-trocando o SQL por `SELECT papel, COUNT(*) FROM contratos GROUP BY papel`. Depois
+Em `Banco.java`, acrescente `contratosPorPapel(municipios, de, ate)` copiando `atosPorDecisao` e
+trocando a seleção por `SELECT papel, COUNT(*) FROM contratos` e o agrupamento por
+`GROUP BY papel`. Depois
 diga onde ligaria o resultado em `graficos.fxml` (um novo cartão) e em `GraficosController.atualizar()`.
 **O que isso prova:** que dá para criar uma consulta nova sem mexer na análise.
 

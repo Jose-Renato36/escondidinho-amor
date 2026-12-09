@@ -22,7 +22,6 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
-/** Controller dos graficos, alimentados por consultas SQL no banco (GROUP BY). */
 public class GraficosController implements Aba {
 
     private static final int FORNECEDORES_NO_GRAFICO = 8;
@@ -75,7 +74,6 @@ public class GraficosController implements Aba {
     @Override
     public void atualizar() {
         try {
-            List<String> onde = acervo.municipiosDaVisao();
             String de = acervo.periodo().getDe();
             String ate = acervo.periodo().getAte();
             List<Object[]> municipios = banco.valorPorMunicipio(acervo.municipiosDaVisao(), de, ate);
@@ -127,7 +125,6 @@ public class GraficosController implements Aba {
         }
     }
 
-    /** Uma barra dividida: quanto da leitura e confiavel, com a contagem escrita embaixo. */
     private void mostrarQualidade(List<Object[]> linhas) {
         faixa.getChildren().clear();
         faixa.getColumnConstraints().clear();

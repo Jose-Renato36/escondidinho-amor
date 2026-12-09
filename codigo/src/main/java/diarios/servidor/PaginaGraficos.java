@@ -10,7 +10,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Graficos alimentados por consultas SQL no banco (WHERE e GROUP BY), nao por lacos em Java. */
 class PaginaGraficos implements Pagina {
 
     private static final int EMPRESAS_NO_GRAFICO = 8;
@@ -98,7 +97,6 @@ class PaginaGraficos implements Pagina {
         h.append("</section>");
     }
 
-    /** Uma barra dividida: quanto da leitura e confiavel, com a contagem escrita embaixo. */
     private static void qualidade(StringBuilder h, List<Object[]> linhas) {
         double total = 0;
         for (Object[] linha : linhas) {

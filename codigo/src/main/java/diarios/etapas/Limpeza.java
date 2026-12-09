@@ -40,9 +40,7 @@ public class Limpeza {
         if (longas < MINIMO_DE_LINHAS_LONGAS) {
             String motivo = "PDF sem texto extraivel (provavelmente escaneado)";
             diario.recusar(motivo);
-            throw new DiarioIlegivelException(diario.getArquivo(), motivo,
-                    longas + " linha(s) de corpo em " + linhas.length
-                    + " linhas do arquivo; o minimo esperado e " + MINIMO_DE_LINHAS_LONGAS);
+            throw new DiarioIlegivelException(motivo);
         }
     }
 

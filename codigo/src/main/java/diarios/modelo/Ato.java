@@ -67,11 +67,9 @@ public class Ato {
         this.motivo = motivo;
     }
 
-    /** Preenchido por Assunto na primeira consulta; null enquanto ninguem perguntou. */
     public String getAssunto()                 { return assunto; }
     public void guardarAssunto(String assunto) { this.assunto = assunto; }
 
-    /** Titulo e texto em minusculas e sem acento, montado so se alguem fizer uma busca. */
     public String getTextoDeBusca() {
         if (textoDeBusca == null) {
             textoDeBusca = Extrator.semAcento((titulo + "\n" + texto).toLowerCase());
@@ -103,10 +101,5 @@ public class Ato {
     @Override
     public int hashCode() {
         return getIdentidade().hashCode();
-    }
-
-    @Override
-    public String toString() {
-        return String.format("%-9s %-46s %d fatos", decisao, getIdentidade(), fatos.size());
     }
 }

@@ -11,17 +11,12 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Sinais de atencao sobre um fornecedor, por regra. Cada sinal diz o que viu e,
- * principalmente, o que isso NAO prova: e um lugar onde vale olhar, nao uma acusacao.
- */
 public class SinaisDaEmpresa {
 
     static final int MESES_DE_EMPRESA_NOVA = 12;
     static final BigDecimal VEZES_O_CAPITAL = BigDecimal.TEN;
     static final int CONTRATOS_REPETIDOS = 3;
 
-    /** @param empresa a ficha da Receita; pode ser null se ainda nao foi consultada */
     public List<Achado> avaliar(Fornecedor fornecedor, Empresa empresa) {
         List<Achado> sinais = new ArrayList<>();
         cnpjInvalido(fornecedor, sinais);

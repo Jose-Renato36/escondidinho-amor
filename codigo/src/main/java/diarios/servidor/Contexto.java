@@ -15,10 +15,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * O que as paginas compartilham entre um pedido e outro: o banco, os atos por identidade, as
- * fichas ja lidas e a consulta em lote na Receita.
- */
 class Contexto {
 
     final Aplicacao app;
@@ -30,7 +26,7 @@ class Contexto {
     private final Map<Ato, Diario> donos = new HashMap<>();
     private final Map<String, Optional<Empresa>> fichas = new HashMap<>();
 
-    private volatile String consultando = ""; // andamento da consulta em lote; vazio = parada
+    private volatile String consultando = "";
 
     Contexto(Aplicacao app) {
         this(app, abrirBanco(), new ClienteBrasilApi());
@@ -55,7 +51,6 @@ class Contexto {
         }
     }
 
-    /** Se a pasta foi relida desde o ultimo pedido, refaz os indices e a copia no banco. */
     synchronized void sincronizar() throws SQLException {
         List<Diario> atuais = app.getDiarios();
         if (atuais == indexados) {
@@ -82,7 +77,6 @@ class Contexto {
         return donos.get(ato);
     }
 
-    /** A ficha ja guardada no banco, ou null. Nunca usa a rede. */
     synchronized Empresa ficha(String cnpj) {
         Optional<Empresa> guardada = fichas.get(cnpj);
         if (guardada == null) {
@@ -96,7 +90,6 @@ class Contexto {
         return guardada.orElse(null);
     }
 
-    /** A razao social da Receita quando ja foi consultada; senao o nome lido no diario. */
     String nomeDaEmpresa(String cnpj, String nomeLido) {
         Empresa e = ficha(cnpj);
         if (e != null && !e.getRazaoSocial().isEmpty()) {
@@ -105,7 +98,6 @@ class Contexto {
         return Rotulos.empresa(nomeLido);
     }
 
-    /** Consulta uma empresa agora. Devolve "" se deu certo, ou a mensagem do erro. */
     String consultar(String cnpj) {
         try {
             empresas.buscar(cnpj);
@@ -116,7 +108,6 @@ class Contexto {
         }
     }
 
-    /** Consulta varias em segundo plano (o cliente ja espera 1 s entre chamadas). */
     synchronized boolean consultarVarias(List<String> cnpjs) {
         if (!consultando.isEmpty()) {
             return false;

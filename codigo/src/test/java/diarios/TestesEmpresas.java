@@ -29,14 +29,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * Testes da parte de empresas. A BrasilAPI de verdade nao e chamada: um servidor HTTP
- * local, ligado so durante o teste, faz o papel dela.
- *
- * ATENCAO: o JSON de exemplo abaixo foi escrito a mao, com os nomes de campo que a
- * BrasilAPI documenta. A leitura e tolerante a campo faltando, mas o formato real so
- * se confirma na primeira consulta de verdade.
- */
 class TestesEmpresas {
 
     private static final String JSON_EXEMPLO = """
@@ -90,17 +82,14 @@ class TestesEmpresas {
     @Test
     @DisplayName("Cnpj: acha a troca de digitos publicada num diario real")
     void trocaDeDigitosNoDiario() {
-        // Belo Horizonte, 25/03/2026: a mesma associacao aparece com os dois numeros.
         assertFalse(Cnpj.valido("10.987.990/0001-66"), "digitado errado no diario");
         assertTrue(Cnpj.valido("10.897.990/0001-66"), "o numero correto");
     }
 
     @Test
-    @DisplayName("Cnpj: formatar e tirar a pontuacao")
+    @DisplayName("Cnpj: tirar a pontuacao")
     void formatacao() {
         assertEquals("39316457000145", Cnpj.somenteDigitos("39.316.457/0001-45"));
-        assertEquals("39.316.457/0001-45", Cnpj.formatar("39316457000145"));
-        assertEquals("abc", Cnpj.formatar("abc"), "o que nao e CNPJ volta como veio");
     }
 
     @Test
@@ -167,7 +156,6 @@ class TestesEmpresas {
             assertEquals("EMPRESA DE EXEMPLO LTDA", servico.buscar(CNPJ_VALIDO).getRazaoSocial());
             assertEquals("EMPRESA DE EXEMPLO LTDA", servico.buscar("00000000000191").getRazaoSocial());
             assertEquals(1, pedidos.get(), "so a primeira foi para a rede");
-            assertEquals(1, banco.contar("empresas"));
         }
     }
 
@@ -180,8 +168,6 @@ class TestesEmpresas {
             assertTrue(banco.jsonDaEmpresa("00000000000191").isPresent());
         }
     }
-
-    // ---------- sinais de atencao (regras, sem rede)
 
     private static Fornecedor fornecedor(String cnpj, String data, double... valores) {
         Fornecedor f = new Fornecedor(cnpj, "FORNECEDOR");
@@ -226,15 +212,12 @@ class TestesEmpresas {
     @DisplayName("Sinais: os limites - o que fica logo abaixo nao dispara")
     void limites() throws Exception {
         SinaisDaEmpresa regras = new SinaisDaEmpresa();
-        // 12 meses exatos de atividade ja nao e "empresa nova"
         assertFalse(tem(regras.avaliar(fornecedor("00000000000191", "2026-03-25", 1),
                 empresa("ATIVA", "2025-03-25", 0)), "aberta há pouco"));
-        // 10 vezes o capital dispara, 9 nao
         assertTrue(tem(regras.avaliar(fornecedor("00000000000191", "2026-03-25", 10000),
                 empresa("ATIVA", "2010-01-01", 1000)), "capital social"));
         assertFalse(tem(regras.avaliar(fornecedor("00000000000191", "2026-03-25", 9000),
                 empresa("ATIVA", "2010-01-01", 1000)), "capital social"));
-        // sem situacao informada nao acusa "nao ativa"
         assertFalse(tem(regras.avaliar(fornecedor("00000000000191", "2026-03-25", 1),
                 empresa("", "2010-01-01", 0)), "Situacao"));
     }

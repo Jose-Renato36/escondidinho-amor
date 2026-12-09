@@ -9,7 +9,6 @@ import diarios.extratores.Extrator;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Escolher municipios, baixar publicacoes novas e ver o que aconteceu em cada busca. */
 class PaginaBuscar implements Pagina {
 
     private final Contexto contexto;
@@ -89,7 +88,6 @@ class PaginaBuscar implements Pagina {
         return h.append("</ul></details></div>").toString();
     }
 
-    /** O que esta acontecendo agora, ou o resultado da ultima busca pedida nesta sessao. */
     private void aviso(StringBuilder h, Pedido p, boolean ocupado) {
         if (ocupado) {
             h.append("<div class=\"cartao faixa-aviso\"><span class=\"girando\"></span> Buscando. ")
@@ -125,7 +123,6 @@ class PaginaBuscar implements Pagina {
                 lista.add(f);
             }
         }
-        // os marcados e os que ja tem diario primeiro: e o que a pessoa procura
         lista.sort((a, b) -> {
             int marcados = Boolean.compare(b.isLigada(), a.isLigada());
             return marcados != 0 ? marcados : Integer.compare(b.getDiariosNoAcervo(), a.getDiariosNoAcervo());

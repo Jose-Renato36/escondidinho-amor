@@ -10,17 +10,12 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Decide qual valor do ato pertence a um CNPJ e diz como chegou nele. A regra base e "o mais
- * perto"; as excecoes existem porque cada uma ja criou um contrato errado nos diarios reais.
- */
 public class EscolhaDoValor {
 
     public static final String AO_LADO = "valor mais próximo do CNPJ na mesma publicação";
     public static final String TOTAL_ROTULADO = "total indicado pelo próprio texto, em uma lista de itens";
     public static final String HOMOLOGADO = "coluna \"homologado\" da tabela de fornecedores";
 
-    /** O resultado: o numero, os trechos do texto que o sustentam e a explicacao. */
     public static final class Escolha {
         private final BigDecimal valor;
         private final List<int[]> trechos;
@@ -39,8 +34,6 @@ public class EscolhaDoValor {
 
     private static final int SEM_DIFERENCA = Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE;
 
-    // O fecho ("Belo Horizonte, 23 de marco de 2026", no comeco da linha) encerra uma publicacao.
-    // Um mesmo "ato" pode juntar varias, quando o titulo da seguinte nao e reconhecido.
     private static final Pattern FECHO = Pattern.compile(
             "^[ \\t]*\\p{Lu}[\\p{L} ]{2,40}(/[A-Z]{2})?, ?\\d{1,2} de "
             + "(janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)"
@@ -51,7 +44,6 @@ public class EscolhaDoValor {
     private static final Pattern ROTULO_TOTAL = Pattern.compile(
             "(valor global|valor total|total global|valor da adjudicação)[^0-9\\n]{0,40}$", SEM_DIFERENCA);
 
-    // tabela "Fornecedor | Estimado | Homologado | Diferenca": os numeros vem sem "R$"
     private static final Pattern CABECALHO_HOMOLOGACAO = Pattern.compile("Estimado\\s+Homologado\\s+Diferença");
     private static final String NUMERO = "(\\d{1,3}(?:\\.\\d{3})*,\\d{2})";
     private static final Pattern TRES_COLUNAS = Pattern.compile(NUMERO + "\\s+" + NUMERO + "\\s+" + NUMERO);
@@ -72,7 +64,6 @@ public class EscolhaDoValor {
     private final List<Fato> valores;
     private final List<Fato> cnpjs;
 
-    /** @param fechos posicoes dos fechos do diario, de fechosDe(): calculadas uma vez por diario */
     EscolhaDoValor(String textoDoDiario, List<Integer> fechos, Ato ato,
                    List<Fato> cnpjs, List<Fato> valores) {
         this.texto = textoDoDiario;
@@ -84,7 +75,6 @@ public class EscolhaDoValor {
         this.valores = valores;
     }
 
-    /** Onde cada ocorrencia termina, para procurar uma vez so e nao a cada CNPJ. */
     private static List<Integer> finsDe(Pattern padrao, String texto) {
         List<Integer> fins = new ArrayList<>();
         Matcher m = padrao.matcher(texto);
@@ -103,7 +93,6 @@ public class EscolhaDoValor {
         return posicoes;
     }
 
-    /** O valor do contrato daquele CNPJ, ou null se a publicacao dele nao traz um. */
     Escolha para(Fato cnpj) {
         Escolha tabela = naTabelaDeHomologacao(cnpj);
         if (tabela != null) {
@@ -126,7 +115,6 @@ public class EscolhaDoValor {
         if (melhor == null) {
             return null;
         }
-        // numa tabela de itens o vizinho e o total de uma linha: o total rotulado vale mais
         if (vemDepoisDeUnitario(melhor) && unicaEmpresaNaPublicacao(cnpj)) {
             Fato total = totalRotulado(cnpj);
             if (total != null) {
@@ -143,7 +131,6 @@ public class EscolhaDoValor {
         return new Escolha(ExtratorValor.paraNumero(valor.getValor()), trechos, como);
     }
 
-    /** CNPJ citado so no trecho "onde se le" de uma retificacao: o texto antigo, que deixou de valer. */
     boolean substituido(Fato f) {
         int ate = f.getInicio() - ato.getPosicao();
         int antigo = atoMinusculo.lastIndexOf("onde se lê", ate);
@@ -161,7 +148,6 @@ public class EscolhaDoValor {
         if (fimDoCabecalho < 0) {
             return null;
         }
-        // "Totais" fecha a tabela: um CNPJ depois disso ja esta em outro trecho
         int totais = ato.getTexto().indexOf("Totais", fimDoCabecalho);
         if (totais >= 0 && totais < posicaoNoAto) {
             return null;
@@ -177,10 +163,6 @@ public class EscolhaDoValor {
         return new Escolha(ExtratorValor.paraNumero(colunas.group(2)), trechos, HOMOLOGADO);
     }
 
-    /**
-     * "Fulana (CNPJ x) - Lote 01 com valor de R$ a, Lote 02 com valor de R$ b; Beltrana (CNPJ y)...":
-     * os lotes de cada empresa vem DEPOIS do CNPJ dela, e o contrato e a soma deles.
-     */
     private Escolha somaDosLotes(Fato cnpj) {
         List<int[]> trechos = new ArrayList<>();
         trechos.add(new int[] {cnpj.getInicio(), cnpj.getFim()});
@@ -231,7 +213,6 @@ public class EscolhaDoValor {
         return true;
     }
 
-    /** Preco unitario: vem rotulado assim, ou e o primeiro de um par "R$ unitario R$ total". */
     private boolean ehPrecoUnitario(Fato v) {
         if (ROTULO_UNITARIO.matcher(trechoAntes(v)).find()) {
             return true;

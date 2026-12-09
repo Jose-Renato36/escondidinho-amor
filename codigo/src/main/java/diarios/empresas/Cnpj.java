@@ -1,6 +1,5 @@
 package diarios.empresas;
 
-/** Operacoes sobre o numero do CNPJ, sem depender de rede. */
 public final class Cnpj {
 
     private static final int[] PESOS_1 = {5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2};
@@ -9,7 +8,6 @@ public final class Cnpj {
     private Cnpj() {
     }
 
-    /** "39.316.457/0001-45" vira "39316457000145". */
     public static String somenteDigitos(String cnpj) {
         StringBuilder s = new StringBuilder();
         for (int i = 0; cnpj != null && i < cnpj.length(); i++) {
@@ -21,7 +19,6 @@ public final class Cnpj {
         return s.toString();
     }
 
-    /** Confere os dois digitos verificadores. Numero inventado quase sempre reprova aqui. */
     public static boolean valido(String cnpj) {
         String d = somenteDigitos(cnpj);
         if (d.length() != 14 || todosIguais(d)) {
@@ -30,16 +27,6 @@ public final class Cnpj {
         int primeiro = digito(d, PESOS_1);
         int segundo = digito(d, PESOS_2);
         return primeiro == d.charAt(12) - '0' && segundo == d.charAt(13) - '0';
-    }
-
-    /** "39316457000145" vira "39.316.457/0001-45". */
-    public static String formatar(String cnpj) {
-        String d = somenteDigitos(cnpj);
-        if (d.length() != 14) {
-            return cnpj;
-        }
-        return d.substring(0, 2) + "." + d.substring(2, 5) + "." + d.substring(5, 8) + "/"
-                + d.substring(8, 12) + "-" + d.substring(12);
     }
 
     private static int digito(String d, int[] pesos) {

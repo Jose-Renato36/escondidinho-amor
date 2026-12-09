@@ -159,7 +159,7 @@ for (Diario d : lidos) {
             extracao.extrair(d);                                          // 4
             portao.avaliar(d);                                            // 5
         } catch (DiarioIlegivelException e) {
-            d.guardarEvidencia(e.getEvidencia());                         // 2b
+            System.out.println("aviso: " + d.getArquivo() + " recusado: " + e.getMessage()); // 2b
         }
         d.concluir();
     }
@@ -167,7 +167,6 @@ for (Diario d : lidos) {
 }
 novoPainel.processar(novos);                                              // 6
 novoGrafo.processar(novos);                                               // 7
-novaInterpretacao.interpretar(...);                                       // 8
 ```
 
 Siga cada número até a classe correspondente:
@@ -187,8 +186,7 @@ Leia o método `limpar`. Duas ideias:
 **Por que lançar exceção, em vez de devolver um número?** Porque "diário
 ilegível" não é um erro do programa: é um resultado possível que precisa ser
 tratado. Por isso é uma **exceção própria** (Aula 05). Veja em
-`erros/DiarioIlegivelException.java` que ela carrega o **motivo** e a
-**evidência**.
+`erros/DiarioIlegivelException.java` que ela carrega o **motivo**.
 
 ### 3. `etapas/Fragmentacao.java` — cortar em atos
 A parte mais difícil. Leia `temCorpo`:
@@ -291,7 +289,7 @@ depois com 91 atos, depois cada ato com seus fatos.
 |---|---|
 | "Mostra o uso de herança." | `Extrator` + `ExtratorCnpj` (Parte 2) |
 | "Mostra tratamento de exceção." | `Limpeza.limpar()` lança, `Aplicacao.lerEAnalisar()` captura |
-| "Onde você usa arquivos?" | `Ingestao` (lê), `Relatorio` (escreve), ambos com `try-with-resources` |
+| "Onde você usa arquivos?" | `Ingestao` (lê, com `try-with-resources`), `Coletor` (grava o diário baixado) |
 | "Onde você usa ArrayList?" | quase em todo lugar, declarado como `List`: `Ato.fatos`, `Diario.atos`... |
 | "Mostra uma fila." | `Aplicacao.coletar`: os municípios entram numa `Queue` (`ArrayDeque`) e saem na ordem com `poll()` |
 | "Mostra o encapsulamento." | `Diario`: atributos `private`, validação no construtor e `getAtos()` só de leitura |

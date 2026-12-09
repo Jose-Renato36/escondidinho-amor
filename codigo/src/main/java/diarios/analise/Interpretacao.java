@@ -1,13 +1,10 @@
 package diarios.analise;
 
-import diarios.modelo.Acao;
 import diarios.modelo.Achado;
 import diarios.modelo.Ato;
 import diarios.modelo.Contrato;
 import diarios.modelo.Decisao;
 import diarios.modelo.Diario;
-import diarios.modelo.Fato;
-import diarios.modelo.Relacao;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
@@ -23,17 +20,14 @@ public class Interpretacao {
     private static final int DUVIDA_ALTA = 25;
 
     private final List<Achado> achados = new ArrayList<>();
-    private String resumo = "";
 
     public void limpar() {
         achados.clear();
-        resumo = "";
     }
 
     public void interpretar(List<Diario> diarios, Cobertura cobertura,
                             PainelContratos painel, GrafoNormas grafo) {
         limpar();
-        montarResumo(diarios, painel, grafo);
         perfilDoDiario(diarios);
         concentracaoDeGasto(painel);
         contratoDominante(painel);
@@ -43,58 +37,6 @@ public class Interpretacao {
         normasDesatualizadas(grafo);
         buracosDeCobertura(cobertura);
         oQueNaoFoiEntendido(diarios, cobertura);
-    }
-
-    private void montarResumo(List<Diario> diarios, PainelContratos painel,
-                              GrafoNormas grafo) {
-        int atos = 0;
-        String periodo = periodoDe(diarios);
-        List<String> municipios = new ArrayList<>();
-
-        for (Diario d : diarios) {
-            if (!d.isUtilizavel()) {
-                continue;
-            }
-            atos += d.getAtos().size();
-            if (!municipios.contains(d.getMunicipio())) {
-                municipios.add(d.getMunicipio());
-            }
-        }
-        if (atos == 0) {
-            resumo = "Nenhum ato pôde ser lido no período.";
-            return;
-        }
-
-        int contratacoes = painel.getContratos().size();
-        int atosDeContrato = contarAtosDoAssunto(diarios, Assunto.CONTRATACAO);
-        int operacoes = grafo.doTipo(Acao.ALTERA).size()
-                + grafo.doTipo(Acao.REVOGA).size()
-                + grafo.doTipo(Acao.PRORROGA).size();
-        int normasAtingidas = grafo.maisAlteradas().size();
-
-        StringBuilder s = new StringBuilder();
-        s.append(periodo.contains(" a ") ? "De " : "Em ").append(periodo).append(", ");
-        if (municipios.size() == 1) {
-            s.append(Rotulos.municipio(municipios.get(0))).append(" publicou ");
-        } else {
-            s.append(municipios.size()).append(" municípios publicaram ");
-        }
-        s.append(atos).append(" atos. ");
-
-        if (contratacoes > 0) {
-            s.append("Em ").append(atosDeContrato)
-             .append(" deles há ")
-             .append(contratacoes).append(contratacoes == 1 ? " contratação" : " contratações")
-             .append(", somando ").append(Contrato.formatarReal(painel.total())).append(". ");
-        }
-        if (operacoes > 0) {
-            s.append(operacoes).append(operacoes == 1 ? " mudança atinge " : " mudanças atingem ")
-             .append(normasAtingidas)
-             .append(normasAtingidas == 1 ? " norma anterior. " : " normas anteriores. ");
-        } else {
-            s.append("Nenhuma norma anterior foi alterada. ");
-        }
-        resumo = s.toString().trim();
     }
 
     private void perfilDoDiario(List<Diario> diarios) {
@@ -144,7 +86,6 @@ public class Interpretacao {
                 + orcamento + " de orçamento."));
     }
 
-    /** Quanto a parte representa do total, em porcentagem inteira. */
     private static int porcentagem(BigDecimal parte, BigDecimal total) {
         return parte.multiply(BigDecimal.valueOf(100)).divide(total, 0, RoundingMode.HALF_UP).intValue();
     }
@@ -338,59 +279,13 @@ public class Interpretacao {
                 lista + "."));
     }
 
-    private int contarAtosDoAssunto(List<Diario> diarios, String assunto) {
-        int n = 0;
-        for (Diario d : diarios) {
-            if (!d.isUtilizavel()) {
-                continue;
-            }
-            for (Ato a : d.getAtos()) {
-                if (Assunto.de(a).equals(assunto)) {
-                    n++;
-                }
-            }
-        }
-        return n;
-    }
-
     private String resumirMotivo(String motivo) {
         int parenteses = motivo.indexOf('(');
         return parenteses > 0 ? motivo.substring(0, parenteses).trim() : motivo;
     }
 
-    private String periodoDe(List<Diario> diarios) {
-        String menor = null;
-        String maior = null;
-        for (Diario d : diarios) {
-            if (menor == null || d.getData().compareTo(menor) < 0) {
-                menor = d.getData();
-            }
-            if (maior == null || d.getData().compareTo(maior) > 0) {
-                maior = d.getData();
-            }
-        }
-        if (menor == null) {
-            return "período vazio";
-        }
-        return menor.equals(maior) ? Rotulos.data(menor) : Rotulos.data(menor) + " a " + Rotulos.data(maior);
-    }
-
-
-    public String getResumo() {
-        return resumo;
-    }
 
     public List<Achado> getAchados() {
         return Collections.unmodifiableList(achados);
-    }
-
-    public List<Achado> doNivel(String nivel) {
-        List<Achado> lista = new ArrayList<>();
-        for (Achado a : achados) {
-            if (a.getNivel().equals(nivel)) {
-                lista.add(a);
-            }
-        }
-        return lista;
     }
 }

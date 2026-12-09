@@ -44,10 +44,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
-/**
- * Controller da tela Empresas. A consulta a Receita (BrasilAPI) so acontece quando a pessoa
- * clica, e a resposta fica guardada no banco: da segunda vez nao usa a rede.
- */
 public class EmpresasController implements Aba {
 
     @FXML private SplitPane raiz;
@@ -89,7 +85,6 @@ public class EmpresasController implements Aba {
         Estilo.aoDigitar(busca, this::filtrar);
         soComAlerta.selectedProperty().addListener((o, antes, agora) -> filtrar());
 
-        // a linha de andamento so aparece quando ha o que dizer
         situacao.visibleProperty().bind(andamento.textProperty().isNotEmpty());
         for (Node parte : List.of(situacao, progresso, nadaEscolhido, ficha, erro, convite, botaoConsultar,
                 dadosDaReceita)) {
@@ -169,7 +164,6 @@ public class EmpresasController implements Aba {
         acervo.esquecerFichas();
     }
 
-    /** Vindo de outra tela: limpa os filtros para a empresa aparecer e a seleciona. */
     public void selecionar(String cnpj) {
         limparFiltros();
         marcar(cnpj);
@@ -199,7 +193,6 @@ public class EmpresasController implements Aba {
                     || (digitos.length() >= 4 && Cnpj.somenteDigitos(l.fornecedor.getCnpj()).contains(digitos))));
     }
 
-    /** Refaz a tabela; a coluna Sinais usa a ficha em cache quando ela existe. */
     private void recarregarLinhas() {
         List<Linha> linhas = new ArrayList<>();
         SinaisDaEmpresa regras = new SinaisDaEmpresa();
@@ -218,7 +211,6 @@ public class EmpresasController implements Aba {
         consultarTodas.setDisable(faltam == 0);
     }
 
-    /** Consulta uma por vez (o cliente ja espera 1 s entre chamadas) e mostra o andamento. */
     @FXML
     private void consultarTodasAsEmpresas() {
         List<Fornecedor> alvo = new ArrayList<>();
@@ -266,8 +258,6 @@ public class EmpresasController implements Aba {
         atualizar();
     }
 
-    // ---------- ficha
-
     private void mostrar(Fornecedor f) {
         nadaEscolhido.setVisible(f == null);
         ficha.setVisible(f != null);
@@ -303,7 +293,6 @@ public class EmpresasController implements Aba {
         mostrarContratos(f);
     }
 
-    /** Sem ficha ainda: explica o que a consulta traz antes de pedir o clique. */
     private void mostrarConvite(Fornecedor f) {
         boolean valido = Cnpj.valido(f.getCnpj());
         textoDoConvite.setText(valido
@@ -371,7 +360,7 @@ public class EmpresasController implements Aba {
         }
         Label r = new Label(rotulo);
         r.getStyleClass().add("ficha-rotulo");
-        r.setMinWidth(Region.USE_PREF_SIZE); // sem isso o valor longo espreme o rótulo em "..."
+        r.setMinWidth(Region.USE_PREF_SIZE);
         Label v = new Label(texto);
         v.getStyleClass().add("ficha-valor");
         v.setWrapText(true);
@@ -408,7 +397,6 @@ public class EmpresasController implements Aba {
         }
     }
 
-    /** Uma linha da tabela: o fornecedor, o nome exibido e quantos sinais ele tem hoje. */
     private static final class Linha {
         private final Fornecedor fornecedor;
         private final String nome;

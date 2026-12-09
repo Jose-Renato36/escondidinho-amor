@@ -38,9 +38,4 @@ public class Municipio {
         int i = comAcento.indexOf(c);
         return i >= 0 ? sem.charAt(i) : c;
     }
-
-    @Override
-    public String toString() {
-        return nome + " (" + uf + ")";
-    }
 }

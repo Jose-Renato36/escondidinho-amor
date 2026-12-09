@@ -1,4 +1,3 @@
-# Glossario da tela de Ajuda. Uma linha por termo:  Termo = explicacao
 Ato = Cada publicação do diário oficial: um decreto, uma portaria, um extrato de contrato, um aviso.
 Diário oficial = O jornal em que a prefeitura publica, por obrigação, o que decide e o que gasta.
 Contratação = Aqui: uma publicação que liga uma empresa (CNPJ) a um valor em contrato, compra ou repasse.

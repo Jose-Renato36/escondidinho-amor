@@ -13,7 +13,7 @@ public class Contrato {
     private final String cnpj;
     private final String contratada;
     private final String papel;
-    private final BigDecimal valor; // dinheiro: BigDecimal, que nao erra centavos como o double
+    private final BigDecimal valor;
     private final String processo;
     private final String identidadeAto;
 
@@ -36,14 +36,12 @@ public class Contrato {
         this.identidadeAto = Exigir.presente(identidadeAto, "ato");
     }
 
-    /** Guarda de onde o valor saiu: posicoes no texto limpo do diario e a explicacao. */
     public void anotarLeitura(List<int[]> posicoes, String como) {
         trechos.clear();
         trechos.addAll(posicoes);
         comoFoiLido = como;
     }
 
-    /** A mesma contratacao publicada em outro ato (ata e homologacao, por exemplo). */
     public void tambemPublicadoEm(String identidade) {
         outrasPublicacoes.add(identidade);
     }
@@ -58,7 +56,6 @@ public class Contrato {
     public String getProcesso()      { return processo; }
     public String getIdentidadeAto() { return identidadeAto; }
     public String getComoFoiLido()   { return comoFoiLido; }
-    // so de leitura: quem recebe pode percorrer, mas nao mexer no que e do contrato
     public List<int[]> getTrechos()             { return Collections.unmodifiableList(trechos); }
     public List<String> getOutrasPublicacoes()  { return Collections.unmodifiableList(outrasPublicacoes); }
 
@@ -78,11 +75,5 @@ public class Contrato {
             }
         }
         return "R$ " + comPonto + "," + centavos;
-    }
-
-    @Override
-    public String toString() {
-        return String.format("%-20s %-38s %18s  %s",
-                cnpj, contratada, formatarReal(valor), processo);
     }
 }

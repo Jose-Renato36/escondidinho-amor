@@ -16,7 +16,6 @@ public class Fragmentacao {
         "DELIBERACAO", "COMUNICADO", "RETIFICACAO"
     };
 
-    // tirada da lista acima, para uma especie nova nunca ficar de fora por causa da primeira letra
     private static final String INICIAIS = iniciaisDasEspecies();
 
     private static final int CORPO_MINIMO = 200;
@@ -77,11 +76,6 @@ public class Fragmentacao {
         diario.registrarFragmentacao(candidatos, descartados);
     }
 
-    /**
-     * "...conforme o art. 31, do / Decreto Municipal nº 15.113/2013." comeca uma linha com
-     * "Decreto", mas e o fim de uma frase. Titulo de verdade nao termina em virgula nem vem
-     * logo depois de uma linha cortada numa preposicao.
-     */
     private boolean ehContinuacaoDeFrase(String linha, String anterior) {
         if (linha.endsWith(",")) {
             return true;
@@ -97,8 +91,6 @@ public class Fragmentacao {
         return false;
     }
 
-    public int getCandidatos()  { return candidatos; }
-    public int getDescartados() { return descartados; }
 
     private boolean temCorpo(String bloco, String titulo) {
         if (bloco.length() <= titulo.length()) {
@@ -125,11 +117,9 @@ public class Fragmentacao {
     }
 
     private String especieDaLinha(String linha) {
-        // a maioria das linhas nao comeca com nenhuma dessas letras: descarta cedo, sem copiar o texto
         if (linha.isEmpty() || INICIAIS.indexOf(Character.toUpperCase(linha.charAt(0))) < 0) {
             return null;
         }
-        // semAcento so conhece minusculas: aplicar em maiusculas deixava "RESOLUÇÃO" passar batido
         String s = Extrator.semAcento(linha.toLowerCase()).toUpperCase();
         for (String e : ESPECIES) {
             if (!s.startsWith(e)) {

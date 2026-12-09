@@ -13,7 +13,6 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 
-/** Controller da Ajuda: o unico trabalho e procurar no glossario. */
 public class AjudaController implements Aba {
 
     @FXML private ScrollPane raiz;
@@ -41,7 +40,6 @@ public class AjudaController implements Aba {
         }
     }
 
-    /** Cada linha do arquivo: termo = explicacao. Linhas com # sao comentarios. */
     private static List<String[]> lerGlossario() {
         List<String[]> lista = new ArrayList<>();
         try (InputStream entrada = AjudaController.class.getResourceAsStream("/diarios/glossario.txt")) {
@@ -50,7 +48,7 @@ public class AjudaController implements Aba {
             }
             for (String linha : new String(entrada.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
                 int sep = linha.indexOf('=');
-                if (!linha.startsWith("#") && sep > 0) {
+                if (sep > 0) {
                     lista.add(new String[] {linha.substring(0, sep).trim(), linha.substring(sep + 1).trim()});
                 }
             }

@@ -16,7 +16,6 @@ import java.util.SortedSet;
 import java.util.TreeMap;
 import java.util.TreeSet;
 
-/** A primeira pagina: o essencial do recorte, e cada numero leva ao que ele conta. */
 class PaginaInicio implements Pagina {
 
     private static final int MAIORES = 5;
@@ -100,7 +99,6 @@ class PaginaInicio implements Pagina {
          .append("</span><span class=\"acao\">").append(Html.esc(acao)).append(" →</span></a>");
     }
 
-    /** "Belo Horizonte, Recife · 11/03/2026 a 29/09/2026" */
     private static String periodo(Pedido p) {
         List<String> municipios = new ArrayList<>();
         SortedSet<String> datas = new TreeSet<>();
@@ -125,7 +123,7 @@ class PaginaInicio implements Pagina {
         Map<String, Set<String>> municipios = new TreeMap<>();
         for (Diario d : p.visao.getDiarios()) {
             if (!d.isUtilizavel()) {
-                continue; // "R$ 0,00" para um diario que nem foi lido enganaria
+                continue;
             }
             String uf = Rotulos.uf(d.getMunicipio());
             total.putIfAbsent(uf, BigDecimal.ZERO);
@@ -149,7 +147,7 @@ class PaginaInicio implements Pagina {
 
     private void maiores(StringBuilder h, Pedido p) {
         List<Fornecedor> ranking = p.visao.getPainel().ranking();
-        double maior = ranking.get(0).getTotal().doubleValue(); // so para o tamanho das barras
+        double maior = ranking.get(0).getTotal().doubleValue();
         h.append("<section class=\"cartao\"><h3>Empresas com maior valor contratado</h3>");
         for (int i = 0; i < Math.min(MAIORES, ranking.size()); i++) {
             Fornecedor f = ranking.get(i);
@@ -169,7 +167,6 @@ class PaginaInicio implements Pagina {
          .append("</div></section>");
     }
 
-    /** O tipo vai escrito na etiqueta: a cor ajuda, mas nao e o unico sinal. */
     private static void achado(StringBuilder h, Achado a) {
         String borda;
         String etiqueta;

@@ -1,12 +1,3 @@
-# Gabarito: o que cada ato com CNPJ realmente diz, lido a mao no texto.
-# ANOTADO PELO CLAUDE em 02/12/2026. O GRUPO PRECISA CONFERIR antes de citar os numeros na arguicao.
-#
-# Uma linha por (ato, empresa contratada). Ato sem contratacao: cnpj = "-".
-# E contratacao quando a publicacao registra contrato, aditivo, apostila, compra, adjudicacao,
-# homologacao, patrocinio ou repasse em favor do CNPJ E informa o valor.
-# Nao e: registro cadastral, designacao de fiscal, multa, notificacao, licenca, prorrogacao sem valor.
-# valores: todos os aceitaveis, separados por "|". Com varios lotes, vale a SOMA deles.
-# posicao: inicio do ato no texto limpo (Ato.getPosicao()).
 arquivo;posicao;cnpj;valores;observacao
 belo-horizonte_2026-03-25.txt;9881;-;;licenca classista e prorrogacao de ata de registro de precos sem valor
 belo-horizonte_2026-03-25.txt;13923;-;;apostila sem CNPJ da contratada e listas de registro cadastral (SUCAF)

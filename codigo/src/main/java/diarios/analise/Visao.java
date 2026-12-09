@@ -8,10 +8,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * O recorte escolhido pela pessoa (estado, municipio, periodo): os diarios que entram e os
- * numeros calculados so com eles. Nao rele nenhum arquivo; filtra o que ja foi processado.
- */
 public final class Visao {
 
     private final List<Diario> diarios = new ArrayList<>();
@@ -20,10 +16,6 @@ public final class Visao {
     private final GrafoNormas grafo;
     private final Interpretacao interpretacao = new Interpretacao();
 
-    /**
-     * @param uf        sigla do estado, ou null para todos
-     * @param municipio apelido do municipio ("belo-horizonte"), ou null para todos
-     */
     public Visao(List<Diario> todos, PainelContratos painelCompleto, GrafoNormas grafoCompleto,
                  String uf, String municipio, Periodo periodo) {
         Set<String> atos = new HashSet<>();
@@ -37,7 +29,7 @@ public final class Visao {
             if (d.isUtilizavel()) {
                 cobertura.registrarProcessado(d);
             } else {
-                cobertura.registrarRecusa(d.getArquivo(), d.getMotivoRecusa(), d.getEvidenciaRecusa());
+                cobertura.registrarRecusa();
             }
             for (Ato a : d.getAtos()) {
                 atos.add(a.getIdentidade());

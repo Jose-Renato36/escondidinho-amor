@@ -27,7 +27,6 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
-/** Controller da primeira tela: o essencial do periodo, e cada numero leva ao que ele conta. */
 public class InicioController implements Aba {
 
     private static final int MAIORES = 5;
@@ -124,14 +123,12 @@ public class InicioController implements Aba {
         quantosAtos.setText(String.valueOf(c.getTotalAtos()));
         quantosDiarios.setText(c.getUtilizaveis() + " de " + c.getLidos());
 
-        // leitores de tela recebem o numero junto com o que o clique faz
         tileContratos.setAccessibleText(valorTotal.getText() + " " + quantasContratacoes.getText() + ". Ver contratos");
         tileEmpresas.setAccessibleText(quantasEmpresas.getText() + " empresas contratadas. Ver empresas");
         tileAtos.setAccessibleText(quantosAtos.getText() + " atos publicados. Ver atos");
         tileDiarios.setAccessibleText(quantosDiarios.getText() + " diários lidos. Buscar mais");
     }
 
-    /** "Belo Horizonte e Recife · 11/03/2026 a 29/09/2026" */
     private String periodo() {
         List<String> municipios = new ArrayList<>();
         String menor = "";
@@ -157,7 +154,6 @@ public class InicioController implements Aba {
         return onde + "  ·  " + quando;
     }
 
-    /** Filtro sem resultado: diz por que e oferece as saidas. */
     private void mostrarSemNada(Cobertura c) {
         botaoLimpar.setVisible(acervo.temFiltro());
         if (!acervo.temFiltro()) {
@@ -172,13 +168,12 @@ public class InicioController implements Aba {
                 ? "É um PDF escaneado, sem texto." : "Busque publicações desse estado ou volte a ver todos.");
     }
 
-    /** Uma barra por estado com diarios; clicar filtra o programa inteiro por ele. */
     private void mostrarPorEstado() {
         Map<String, BigDecimal> total = new TreeMap<>();
         Map<String, Set<String>> municipios = new TreeMap<>();
         for (Diario d : acervo.visao().getDiarios()) {
             if (!d.isUtilizavel()) {
-                continue; // "R$ 0,00" para um diario que nem foi lido enganaria
+                continue;
             }
             String uf = Rotulos.uf(d.getMunicipio());
             total.putIfAbsent(uf, BigDecimal.ZERO);
@@ -199,7 +194,6 @@ public class InicioController implements Aba {
         }
     }
 
-    /** Honestidade sempre visivel: leitura automatica erra, e nem todo diario pode ser lido. */
     private void mostrarAvisoDeLeitura(Cobertura c) {
         String frase = "Os dados são lidos automaticamente e podem ter erros. Antes de citar um número, "
                 + "confira o trecho do diário na tela de Contratos.";
@@ -212,7 +206,7 @@ public class InicioController implements Aba {
 
     private void mostrarMaioresEmpresas() {
         List<Fornecedor> ranking = acervo.visao().getPainel().ranking();
-        double maior = ranking.get(0).getTotal().doubleValue(); // so para o tamanho das barras
+        double maior = ranking.get(0).getTotal().doubleValue();
         barrasDeEmpresa.getChildren().clear();
         for (int i = 0; i < Math.min(MAIORES, ranking.size()); i++) {
             Fornecedor f = ranking.get(i);
@@ -230,7 +224,6 @@ public class InicioController implements Aba {
         }
     }
 
-    /** O tipo vai escrito na etiqueta: a cor ajuda, mas nao e o unico sinal. */
     private static Node cartaoDoAchado(Achado a) {
         Label etiqueta;
         String borda;

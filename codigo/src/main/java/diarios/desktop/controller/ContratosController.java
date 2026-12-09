@@ -39,14 +39,8 @@ import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
 import javafx.stage.FileChooser;
 
-/**
- * Controller da tela Contratos (o "C" do MVC).
- * A tela esta em contratos.fxml e os dados em Contrato; aqui fica o que acontece:
- * preencher a lista, filtrar, mostrar o contrato escolhido e exportar.
- */
 public class ContratosController implements Aba {
 
-    // cada campo @FXML recebe o componente que tem o mesmo fx:id no contratos.fxml
     @FXML private SplitPane raiz;
     @FXML private TextField busca;
     @FXML private Label total;
@@ -75,7 +69,6 @@ public class ContratosController implements Aba {
     private Acervo acervo;
     private Navegador navegador;
 
-    /** O FXMLLoader chama sozinho, depois de preencher os campos @FXML. */
     @FXML
     private void initialize() {
         Tabelas.ligarDuasLinhas(colunaEmpresa, this::nomeDe, c -> "CNPJ " + c.getCnpj());
@@ -89,18 +82,15 @@ public class ContratosController implements Aba {
         tabela.getSortOrder().add(colunaValor);
         tabela.getSelectionModel().selectedItemProperty().addListener((o, antes, agora) -> mostrar(agora));
 
-        // binding: o total se refaz sozinho sempre que a lista filtrada muda
         total.textProperty().bind(Bindings.createStringBinding(this::resumo, filtrados));
         Estilo.aoDigitar(busca, this::filtrar);
 
-        // o que esta escondido tambem nao ocupa espaco
         for (Node parte : List.of(nadaEscolhido, ficha, avisoRepetida, semTrecho, trecho, avisoSemNome)) {
             parte.managedProperty().bind(parte.visibleProperty());
         }
         mostrar(null);
     }
 
-    /** Entrega ao controller o que o FXML nao tem como saber: os dados e os caminhos entre telas. */
     public void iniciar(Acervo acervo, Navegador navegador) {
         this.acervo = acervo;
         this.navegador = navegador;
@@ -136,7 +126,6 @@ public class ContratosController implements Aba {
         }
     }
 
-    /** Vindo de outra tela: limpa os filtros para o contrato aparecer e o seleciona. */
     public void selecionar(Contrato contrato) {
         limparBusca();
         tabela.getSelectionModel().select(contrato);
@@ -171,7 +160,6 @@ public class ContratosController implements Aba {
         return acervo.nomeDaEmpresa(c.getCnpj(), c.getContratada());
     }
 
-    /** Preenche a ficha da direita; sem contrato, mostra o convite para escolher um. */
     private void mostrar(Contrato c) {
         nadaEscolhido.setVisible(c == null);
         ficha.setVisible(c != null);
@@ -199,7 +187,6 @@ public class ContratosController implements Aba {
         }
     }
 
-    /** O trecho do diario, com o CNPJ e o valor em destaque. */
     private void mostrarProva(Contrato c) {
         comoFoiLido.setText("CNPJ e valor em destaque. Como o valor foi lido: " + c.getComoFoiLido() + ".");
         Ato ato = acervo.ato(c.getIdentidadeAto());

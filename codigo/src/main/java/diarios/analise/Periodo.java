@@ -11,7 +11,6 @@ import java.util.Locale;
 import java.util.NavigableMap;
 import java.util.TreeMap;
 
-/** Um intervalo de datas (um dia, uma semana de segunda a domingo ou um mes). */
 public final class Periodo {
 
     public enum Tipo { TUDO, DIA, SEMANA, MES }
@@ -30,10 +29,6 @@ public final class Periodo {
         return new Periodo("0000-00-00", "9999-99-99", "Todo o período");
     }
 
-    /**
-     * So os periodos em que existe algum diario, do mais recente para o mais antigo: assim
-     * ninguem escolhe uma semana e encontra a tela vazia.
-     */
     public static List<Periodo> disponiveis(Tipo tipo, Iterable<String> datas) {
         NavigableMap<String, Periodo> porInicio = new TreeMap<>();
         for (String data : datas) {
@@ -41,7 +36,7 @@ public final class Periodo {
             try {
                 dia = LocalDate.parse(data);
             } catch (DateTimeParseException e) {
-                continue; // arquivo sem data no nome
+                continue;
             }
             Periodo p = switch (tipo) {
                 case DIA -> new Periodo(data, data, Rotulos.data(data));

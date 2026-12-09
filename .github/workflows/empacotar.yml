@@ -1,8 +1,5 @@
 name: empacotar
 
-# Monta o pacote portatil para Windows (Java embutido com JavaFX) e publica o zip como artifact.
-# Roda sob demanda: Actions > empacotar > Run workflow. Nao roda a cada push porque baixa ~260 MB.
-# ATENCAO: este workflow ainda nao foi executado no GitHub. Se falhar, corrigir aqui.
 on:
   workflow_dispatch:
 
