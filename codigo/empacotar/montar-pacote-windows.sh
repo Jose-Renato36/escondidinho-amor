@@ -41,7 +41,7 @@ cp "$AQUI"/target/diarios-oficiais-*.jar "$PACOTE/_sistema/diarios.jar"
 
 echo "4/5 copiando codigo, dados e atalhos"
 mkdir -p "$PACOTE/codigo" "$PACOTE/dados"
-(cd "$AQUI" && tar --exclude=target --exclude=empacotar -cf - .) | (cd "$PACOTE/codigo" && tar xf -)
+(cd "$AQUI" && tar --exclude=target --exclude=empacotar --exclude=GUIA_DE_ESTUDO.md --exclude=PREPARO_ARGUICAO.md -cf - .) | (cd "$PACOTE/codigo" && tar xf -)
 cp -r "$RAIZ/dados/diarios" "$PACOTE/dados/"
 cp "$RAIZ/LEIA-ME.txt" "$RAIZ/ABRIR_PAINEL.bat" "$AQUI"/empacotar/ABRIR_JANELA.bat "$PACOTE/"
 cp "$AQUI/empacotar/RODAR_TESTES.bat" "$PACOTE/_sistema/"

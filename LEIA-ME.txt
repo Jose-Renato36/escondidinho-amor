@@ -11,7 +11,7 @@ PARA USAR
 O QUE TEM AQUI
   ABRIR_JANELA.bat   abre a janela desktop (JavaFX + banco SQLite)
   ABRIR_PAINEL.bat   abre o painel no navegador
-  codigo\            o codigo-fonte para ler, mais os guias de estudo (.md)
+  codigo\            o codigo-fonte para ler, com o README.md
   dados\             os diarios coletados
   _sistema\          Java e programa compilado. NAO MEXER.
                      (dentro: RODAR_TESTES.bat, para rodar todos os testes)
