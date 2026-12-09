@@ -54,7 +54,7 @@ Para a versão no navegador, que é uma segunda forma de ver os mesmos dados: bo
 navegador** na janela, ou rode `diarios.servidor.Servidor` (abre `http://localhost:8080` e começa
 a coletar 1 dia para trás em segundo plano).
 
-Para rodar os testes, use o painel do Maven (**Lifecycle → test**): são **56 testes JUnit 5**, sobre
+Para rodar os testes, use o painel do Maven (**Lifecycle → test**): são **57 testes JUnit 5**, sobre
 os diários reais, mais servidores HTTP locais. O menu de terminal é
 `src/main/java/diarios/Principal.java`.
 

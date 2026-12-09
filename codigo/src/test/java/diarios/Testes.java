@@ -312,6 +312,33 @@ class Testes {
         conferir("multa nao entra no total", 0, p.total().signum());
     }
 
+    /** Nome da contratada lido de um termo inventado com um CNPJ e um valor. */
+    private String contratadaLida(String credor, String cnpj) {
+        String texto = "EXTRATO DO TERMO. Atracao Artistica ORQUESTRA EXEMPLO; " + credor
+                + ", inscrito no CNPJ nº " + cnpj + "; uma apresentacao no valor global de R$ 3.000,00.";
+        Diario d = new Diario("teste_2026-03-25.txt", "teste", "2026-03-25", texto);
+        d.registrarLimpeza(texto, 0);
+        d.adicionarAto(new Ato("teste", "2026-03-25", "EXTRATO", "1", "EXTRATO", texto, 0));
+        new Extracao().extrair(d);
+        PainelContratos p = new PainelContratos();
+        p.processar(List.of(d));
+        return p.getContratos().get(0).getContratada();
+    }
+
+    @Test
+    @DisplayName("PainelContratos: nome de MEI, que comeca com os numeros do proprio CNPJ")
+    void testarNomeDeMei() {
+        String cnpj = "11.222.333/0001-81";
+        conferir("nome quebrado em duas linhas", "FULANA DE TAL DA SILVA",
+                contratadaLida("Credor: 11.222.333 FULANA DE TAL DA\nSILVA", cnpj));
+        conferir("sem espaco depois dos dois-pontos", "FULANA DE TAL",
+                contratadaLida("CREDOR:11.222.333 FULANA DE TAL", cnpj));
+        conferir("numeros sem pontos", "BELTRANO D'AVILA",
+                contratadaLida("Credor: 11222333 BELTRANO D'AVILA", cnpj));
+        conferir("numeros de outro CNPJ nao contam", "(nao identificada)",
+                contratadaLida("Credor: 99.888.777 FULANA DE TAL", cnpj));
+    }
+
     @Test
     @DisplayName("pipeline completo, sobre os diarios reais")
     void testarPipelineCompleto() {

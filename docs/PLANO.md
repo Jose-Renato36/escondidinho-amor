@@ -27,7 +27,7 @@ Há duas interfaces sobre o mesmo núcleo: o painel web e a janela JavaFX.
 | Janela JavaFX | 8 telas em MVC com FXML, tema claro/escuro (AtlantaFX), detalhe do ato com a prova de cada fato |
 | Empresas | Validação de CNPJ, ficha da Receita via BrasilAPI com cache no SQLite, coluna de sinais |
 | Banco | SQLite (`dados/saida/diarios.db`) com atos, contratos, relações e cache de empresas |
-| Qualidade | 56 testes JUnit 5, rodando no GitHub Actions |
+| Qualidade | 57 testes JUnit 5, rodando no GitHub Actions |
 | Pacote | Zip portátil para Windows (Java embutido com JavaFX), montado por script |
 
 **Dados reais de teste:** diários de Belo Horizonte (25/03/2026), Recife (29/09/2026, com edição
@@ -313,7 +313,8 @@ explicar sem olhar.
 6. **Limites de dispensa de 2026**: conferir o Anexo do Decreto 12.807/2025.
 7. **GitHub Actions de empacotamento**: o workflow nunca rodou.
 8. A coleta online do Querido Diário **funcionou em sessões anteriores do grupo** (há diários de
-   Recife baixados), mas não foi testada nas sessões de desenvolvimento, que não tinham acesso à rede.
+   Recife baixados). Em 09/12/2026 foi testada também no desenvolvimento: baixou a edição de Recife
+   de 20/10/2026.
 
 ---
 

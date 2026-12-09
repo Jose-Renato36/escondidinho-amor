@@ -85,7 +85,7 @@ public class PainelContratos {
                         continue;
                     }
                     String[] papelENome = papelENomeAntesDe(d.getTextoLimpo(), cnpj.getInicio());
-                    papelENome[1] = semCabecalhoDeTabela(papelENome[1]);
+                    papelENome[1] = nomeDeMei(semCabecalhoDeTabela(papelENome[1]), d.getTextoLimpo(), cnpj);
 
                     Contrato c = new Contrato(d.getMunicipio(), d.getData(),
                             cnpj.getValor(), papelENome[1], papelENome[0],
@@ -122,6 +122,26 @@ public class PainelContratos {
         // o espaco inseparavel dos PDFs escapa do trim()
         String limpo = CABECALHO_NO_NOME.matcher(nome.replace('\u00a0', ' ')).replaceFirst("").trim();
         return limpo.length() >= NOME_MINIMO ? limpo : SEM_NOME;
+    }
+
+    /**
+     * O microempreendedor (MEI) e registrado com os oito primeiros numeros do proprio CNPJ antes
+     * do nome da pessoa: "11.222.333 FULANA DE TAL". Como os numeros tem de bater com o CNPJ,
+     * este nome vale mais que o das outras regras.
+     */
+    private String nomeDeMei(String nomeLido, String texto, Fato cnpj) {
+        String digitos = cnpj.getValor().replaceAll("\\D", "");
+        Pattern mei = Pattern.compile("(?<![\\d./])" + digitos.substring(0, 2) + "\\.?"
+                + digitos.substring(2, 5) + "\\.?" + digitos.substring(5, 8)
+                + " +(\\p{Lu}[\\p{L}' .-]{4,90}?) *(?=[,;(]| [-–] |(?i:inscrit|cnpj|cpf))");
+        String antes = texto.substring(Math.max(0, cnpj.getInicio() - JANELA_PAPEL), cnpj.getInicio())
+                .replace('\n', ' ').replace('\u00a0', ' ');
+        String nome = nomeLido;
+        Matcher achado = mei.matcher(antes);
+        while (achado.find()) {
+            nome = achado.group(1).trim().replaceAll(" +", " "); // vale o mais perto do CNPJ
+        }
+        return nome;
     }
 
     private String[] papelENomeAntesDe(String texto, int posicaoCnpj) {

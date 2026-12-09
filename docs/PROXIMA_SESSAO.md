@@ -13,8 +13,15 @@ funcionando, amostras das APIs coletadas (`amostras/ACHADOS.md`) e a primeira pa
 Depois disso a janela foi redesenhada com foco em usabilidade e a leitura de contratos melhorou
 (precisão, revocação e valor 24/24 no gabarito, o que **não** vale para diário novo), e o programa
 ficou mais rápido e leve, com filtro por estado, município e período.
-**Falta:** o grupo conferir o gabarito, medir num diário novo, testar o pacote para Windows e baixar
-um diário novo pela coleta.
+**Falta:** o grupo conferir o gabarito, medir a precisão em diários novos e testar o pacote para
+Windows.
+
+**Teste com a internet** (09/12/2026): a coleta do programa baixou a edição de Recife de 20/10/2026
+(86 KB, sem falhas) e a BrasilAPI respondeu a uma consulta. Nesse diário, que as regras nunca tinham
+visto, saíram 2 contratações com CNPJ e valor certos; os outros 4 CNPJs do texto não pareceram ser
+contratação (conferência rápida: o grupo deve rever). Um nome não foi lido, o de um MEI, e a regra
+foi corrigida depois. É um diário só: indício, não medida. Como ele serviu para corrigir uma regra,
+não vale mais como "diário novo". Ele não foi acrescentado a `dados/diarios`.
 
 **Alinhamento com os slides da 2ª unidade** (09/12/2026): feito. Janela, filtros e as oito telas em
 MVC com FXML; dinheiro em `BigDecimal` (só o SQLite guarda `REAL`, para os gráficos); getters de
@@ -32,7 +39,7 @@ O navegador é uma segunda forma de ver os mesmos dados e deve ficar com as mesm
   cd escondidinho-amor
   git checkout claude/adoring-carson-hqanl6
   ```
-- Rodar os testes (esperado: **56 testes, 0 falhas**):
+- Rodar os testes (esperado: **57 testes, 0 falhas**):
   ```
   cd codigo
   mvn test
@@ -53,9 +60,9 @@ O navegador é uma segunda forma de ver os mesmos dados e deve ficar com as mesm
      Se algum campo vier vazio, **salvar a resposta** (item 2) e ajustar `Empresa.java`.
    - [ ] Pacote para Windows: baixar o artifact do workflow *empacotar* (aba Actions) ou montar com o
      script, extrair e abrir `ABRIR_JANELA.bat`. Anotar o resultado, inclusive mensagens de erro.
-   - [ ] Coleta online: aba **Coleta e fontes** → *Coletar agora* com Belo Horizonte ligada.
-         (Em 02/12 a API respondeu, mas não tem BH depois de 25/03/2026: deu `SEM_EDICAO`. Falta ver um
-         download completo com outro município.)
+   - [x] Coleta online: download completo visto em 09/12/2026, com Recife, chamando a coleta pelo
+         código. Falta só repetir pelo botão *Buscar diários agora* da tela.
+         (Em 02/12 a API respondeu, mas não tinha BH depois de 25/03/2026: deu `SEM_EDICAO`.)
 2. **Coletar amostras reais das APIs** seguindo [`amostras/README.md`](amostras/README.md) e commitar os
    JSON em `docs/amostras/`. Elas definem o desenho dos clientes do PNCP, do IBGE e do CEIS.
 3. **Escolher o ponto de partida do plano**: a recomendação é a Fase A do `PLANO.md` (gabarito e

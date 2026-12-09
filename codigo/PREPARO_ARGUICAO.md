@@ -108,6 +108,9 @@ isso. Não decore: entenda, e ensaie dizendo em voz alta.
 - **Quanto custa?** A procura é um laço dentro de outro, O(n²) no pior caso; a ordenação é
   O(n log n). Com dezenas de fornecedores é instantâneo; com milhares, um `HashMap` por CNPJ
   resolveria a procura.
+- **Como lê o nome de um MEI?** Ele vem como os oito primeiros números do CNPJ seguidos do nome da
+  pessoa. `nomeDeMei` só aceita se esses números forem os do próprio CNPJ. Esse erro apareceu num
+  diário que o programa nunca tinha visto; há teste com nomes inventados (`testarNomeDeMei`).
 - **Por que agrupar por CNPJ e não por nome?** O nome vem escrito de várias
   formas; o CNPJ não.
 - **O que são os papéis (NOTIFICANTE, CONTRATADA)?** Descobrem se o CNPJ é
@@ -373,9 +376,10 @@ diga onde ligaria o resultado em `graficos.fxml` (um novo cartão) e em `Grafico
   reprocessar tudo, e é o que alimenta os gráficos.
 - **O que acontece se o diário vier vazio?** `Limpeza` lança
   `DiarioIlegivelException`, o diário é recusado com motivo e o programa segue.
-- **Como você sabe que o programa acerta?** 56 testes JUnit 5 sobre diários reais; um deles
+- **Como você sabe que o programa acerta?** 57 testes JUnit 5 sobre diários reais; um deles
   compara as contratações com um gabarito anotado à mão (precisão, revocação e valor 24/24, medidos nos
-  mesmos diários usados para corrigir as regras; em diário novo esperamos erros). E a página do ato mostra cada
+  mesmos diários usados para corrigir as regras; em diário novo esperamos erros, e o primeiro que
+  testamos revelou um). E a página do ato mostra cada
   fato com o trecho original.
 - **O que é o "fecho"?** A linha "Belo Horizonte, 23 de março de 2026" encerra uma publicação. O
   `EscolhaDoValor` não pareia um CNPJ com um valor que está do outro lado dessa linha, porque um
